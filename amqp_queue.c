@@ -862,17 +862,21 @@ static PHP_METHOD(amqp_queue_class, consume)
         zend_fcall_info_args(&fci, &params);
         /* Initialize the return value pointer */
 
+        ZVAL_UNDEF(&retval);
         fci.retval = &retval;
 
         zend_call_function(&fci, &fci_cache);
+
+        /* Check if user land function wants to bail */
+        bool bail = EG(exception) || Z_TYPE_P(&retval) == IS_FALSE;
 
         /* Clean up our mess */
         zend_fcall_info_args_clear(&fci, 1);
         zval_ptr_dtor(&params);
         zval_ptr_dtor(&message);
+        zval_ptr_dtor(&retval);
 
-        /* Check if user land function wants to bail */
-        if (EG(exception) || Z_TYPE_P(&retval) == IS_FALSE) {
+        if (bail) {
             break;
         }
     }
