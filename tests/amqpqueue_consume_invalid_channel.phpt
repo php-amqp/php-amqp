@@ -6,6 +6,7 @@ if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 ?>
 --FILE--
 <?php
+// Channel 0 always reaches the extension's check, librabbitmq >= 0.18 already rejects ids above channel-max itself
 foreach ([0, 500] as $deliverChannel) {
     $broker = proc_open(
         [PHP_BINARY, '-n', __DIR__ . '/_fake_broker.php.inc', (string) $deliverChannel],
@@ -25,7 +26,7 @@ foreach ([0, 500] as $deliverChannel) {
             echo "Callback must not be called", PHP_EOL;
             return false;
         });
-    } catch (AMQPQueueException $e) {
+    } catch (AMQPException $e) {
         echo get_class($e), ': ', $e->getMessage(), PHP_EOL;
     }
 
@@ -36,9 +37,9 @@ foreach ([0, 500] as $deliverChannel) {
 }
 ?>
 ==DONE==
---EXPECT--
+--EXPECTREGEX--
 AMQPQueueException: Received delivery on invalid channel 0
-bool(false)
-AMQPQueueException: Received delivery on invalid channel 500
-bool(false)
+bool\(false\)
+(AMQPQueueException: Received delivery on invalid channel 500|AMQPException: invalid AMQP data)
+bool\(false\)
 ==DONE==

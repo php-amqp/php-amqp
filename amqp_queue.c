@@ -727,6 +727,18 @@ static PHP_METHOD(amqp_queue_class, consume)
                 }
             }
 
+            /* Other library errors carry no message yet, without this the exception would get a stale or empty one */
+            if (AMQP_RESPONSE_LIBRARY_EXCEPTION == res.reply_type &&
+                AMQP_STATUS_UNEXPECTED_STATE != res.library_error) {
+                php_amqp_error_advanced(
+                    res,
+                    &PHP_AMQP_G(error_message),
+                    channel_resource->connection_resource,
+                    channel_resource,
+                    0
+                );
+            }
+
             /* Mark connection resource as closed to prevent sending any further requests */
             channel_resource->connection_resource->is_connected = '\0';
             php_amqp_disconnect_force(channel_resource->connection_resource);
