@@ -310,8 +310,8 @@ static PHP_METHOD(amqp_exchange_class, setArgument)
         case IS_LONG:
         case IS_DOUBLE:
         case IS_STRING:
-            zend_hash_str_add(PHP_AMQP_READ_THIS_PROP_ARR("arguments"), key, key_len, value);
             Z_TRY_ADDREF_P(value);
+            zend_hash_str_update(PHP_AMQP_READ_THIS_PROP_ARR_SEPARATED("arguments"), key, key_len, value);
             break;
         default:
             zend_throw_exception(
@@ -337,7 +337,9 @@ static PHP_METHOD(amqp_exchange_class, removeArgument)
         RETURN_THROWS();
     }
 
-    zend_hash_str_del(PHP_AMQP_READ_THIS_PROP_ARR("arguments"), key, key_len);
+    if (zend_hash_str_exists(PHP_AMQP_READ_THIS_PROP_ARR("arguments"), key, key_len)) {
+        zend_hash_str_del(PHP_AMQP_READ_THIS_PROP_ARR_SEPARATED("arguments"), key, key_len);
+    }
 }
 /* }}} */
 

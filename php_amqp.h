@@ -306,8 +306,22 @@ struct _amqp_connection_object {
 #define PHP_AMQP_READ_THIS_PROP_STRLEN(name)                                                                           \
     (Z_TYPE_P(PHP_AMQP_READ_THIS_PROP(name)) == IS_STRING ? Z_STRLEN_P(PHP_AMQP_READ_THIS_PROP(name)) : 0)
 #define PHP_AMQP_READ_THIS_PROP_ARR(name) Z_ARRVAL_P(PHP_AMQP_READ_THIS_PROP(name))
+/* Use when modifying the array in place: it may be shared with copies handed out to userland or be immutable */
+#define PHP_AMQP_READ_THIS_PROP_ARR_SEPARATED(name) php_amqp_separate_array(PHP_AMQP_READ_THIS_PROP(name))
 #define PHP_AMQP_READ_THIS_PROP_LONG(name) Z_LVAL_P(PHP_AMQP_READ_THIS_PROP(name))
 #define PHP_AMQP_READ_THIS_PROP_DOUBLE(name) Z_DVAL_P(PHP_AMQP_READ_THIS_PROP(name))
+
+static inline HashTable *php_amqp_separate_array(zval *array)
+{
+    /* Before PHP 8 array properties default to null and only become arrays in the constructor */
+    if (Z_TYPE_P(array) != IS_ARRAY) {
+        zval_ptr_dtor(array);
+        array_init(array);
+    } else {
+        SEPARATE_ARRAY(array);
+    }
+    return Z_ARRVAL_P(array);
+}
 
 
 static inline amqp_connection_object *php_amqp_connection_object_fetch(zend_object *obj)
