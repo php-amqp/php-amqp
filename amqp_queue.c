@@ -730,7 +730,12 @@ static PHP_METHOD(amqp_queue_class, consume)
         ZVAL_UNDEF(&message);
         convert_amqp_envelope_to_zval(&envelope, &message);
 
-        current_channel_resource = channel_resource->connection_resource->slots[envelope.channel - 1];
+        /* The channel id comes from the broker, only trust it within the negotiated range */
+        if (envelope.channel > 0 && envelope.channel <= channel_resource->connection_resource->max_slots) {
+            current_channel_resource = channel_resource->connection_resource->slots[envelope.channel - 1];
+        } else {
+            current_channel_resource = NULL;
+        }
 
         if (!current_channel_resource) {
             // This should never happen, but just in case
