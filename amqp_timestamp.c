@@ -46,6 +46,12 @@ static PHP_METHOD(amqp_timestamp_class, __construct)
         RETURN_THROWS();
     }
 
+    /* NAN compares false to everything and would pass the range checks below */
+    if (zend_isnan(timestamp)) {
+        zend_throw_exception(amqp_value_exception_class_entry, "The timestamp parameter must be a number.", 0);
+        return;
+    }
+
     if (timestamp < AMQP_TIMESTAMP_MIN) {
         zend_throw_exception_ex(
             amqp_value_exception_class_entry,
