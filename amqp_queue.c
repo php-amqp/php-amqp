@@ -349,6 +349,9 @@ static PHP_METHOD(amqp_queue_class, declareQueue)
     PHP_AMQP_VERIFY_CHANNEL_RESOURCE(channel_resource, "Could not declare queue.");
 
     arguments = php_amqp_type_convert_zval_to_amqp_table(PHP_AMQP_READ_THIS_PROP("arguments"));
+    if (!arguments) {
+        RETURN_THROWS();
+    }
 
     amqp_queue_declare_ok_t *r = amqp_queue_declare(
         channel_resource->connection_resource->connection_state,
@@ -427,6 +430,9 @@ static PHP_METHOD(amqp_queue_class, bind)
 
     if (zvalArguments) {
         arguments = php_amqp_type_convert_zval_to_amqp_table(zvalArguments);
+        if (!arguments) {
+            RETURN_THROWS();
+        }
     }
 
     amqp_queue_bind(
@@ -598,6 +604,9 @@ static PHP_METHOD(amqp_queue_class, consume)
     if (!(AMQP_JUST_CONSUME & flags)) {
         /* Set up the consume loop */
         arguments = php_amqp_type_convert_zval_to_amqp_table(PHP_AMQP_READ_THIS_PROP("arguments"));
+        if (!arguments) {
+            RETURN_THROWS();
+        }
 
         amqp_basic_consume_ok_t *r = amqp_basic_consume(
             channel_resource->connection_resource->connection_state,
@@ -1182,6 +1191,9 @@ static PHP_METHOD(amqp_queue_class, unbind)
 
     if (zvalArguments) {
         arguments = php_amqp_type_convert_zval_to_amqp_table(zvalArguments);
+        if (!arguments) {
+            RETURN_THROWS();
+        }
     }
 
     amqp_queue_unbind(

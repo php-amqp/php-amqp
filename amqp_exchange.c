@@ -379,6 +379,9 @@ static PHP_METHOD(amqp_exchange_class, declareExchange)
     }
 
     arguments = php_amqp_type_convert_zval_to_amqp_table(PHP_AMQP_READ_THIS_PROP("arguments"));
+    if (!arguments) {
+        RETURN_THROWS();
+    }
 
     amqp_exchange_declare(
         channel_resource->connection_resource->connection_state,
@@ -616,6 +619,9 @@ static PHP_METHOD(amqp_exchange_class, publish)
         convert_to_array(tmp);
 
         headers = php_amqp_type_convert_zval_to_amqp_table(tmp);
+        if (!headers) {
+            RETURN_THROWS();
+        }
 
         props._flags |= AMQP_BASIC_HEADERS_FLAG;
         props.headers = *headers;
@@ -720,6 +726,9 @@ static PHP_METHOD(amqp_exchange_class, bind)
 
     if (zvalArguments) {
         arguments = php_amqp_type_convert_zval_to_amqp_table(zvalArguments);
+        if (!arguments) {
+            RETURN_THROWS();
+        }
     }
 
     amqp_exchange_bind(
@@ -782,6 +791,9 @@ static PHP_METHOD(amqp_exchange_class, unbind)
 
     if (zvalArguments) {
         arguments = php_amqp_type_convert_zval_to_amqp_table(zvalArguments);
+        if (!arguments) {
+            RETURN_THROWS();
+        }
     }
 
     amqp_exchange_unbind(
