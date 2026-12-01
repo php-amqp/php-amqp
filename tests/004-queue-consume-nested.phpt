@@ -8,8 +8,24 @@ elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable
 --FILE--
 <?php
 
+function describe(AMQPEnvelope $message, AMQPQueue $queue)
+{
+    return sprintf(
+        "%s [%s] %s: %s queue",
+        substr($message->getExchangeName(), 0, 3),
+        $message->getBody(),
+        substr($queue->getName(), 0, 2),
+        $message->getConsumerTag() == $queue->getConsumerTag() ? 'valid' : 'not valid'
+    );
+}
+
+// The broker interleaves deliveries of both channels freely, so collect them and print them in a stable order
 function test(AMQPChannel $channel1)
 {
+    $deliveries = [];
+    $outer = 0;
+    $nested = 0;
+
     $ex1 = new AMQPExchange($channel1);
     $ex1->setName('ex1-' . bin2hex(random_bytes(32)));
     $ex1->setType(AMQP_EX_TYPE_FANOUT);
@@ -28,11 +44,12 @@ function test(AMQPChannel $channel1)
         $ex1->publish("message 1 - {$i}");
     }
 
-    $q1->consume(function (\AMQPEnvelope $message, \AMQPQueue $queue)  use (&$cnt1, &$cnt2, &$nested_publish) {
+    $q1->consume(function (\AMQPEnvelope $message, \AMQPQueue $queue)  use (&$cnt1, &$cnt2, &$nested_publish, &$deliveries, &$outer, &$nested) {
 
         $queue->ack($message->getDeliveryTag());
 
-        printf("1: %s [%s] %s - %s (%s): %s queue\n", $message->getExchangeName(), $message->getBody(), $message->getConsumerTag(), $queue->getConsumerTag(), $queue->getName(), $message->getConsumerTag() == $queue->getConsumerTag() ? 'valid' : 'not valid');
+        $deliveries[] = describe($message, $queue);
+        $outer++;
 
         $channel2 = new \AMQPChannel($queue->getConnection());
 
@@ -53,8 +70,9 @@ function test(AMQPChannel $channel1)
             $nested_publish = false;
         }
 
-        $q2->consume(function (AMQPEnvelope $message, AMQPQueue $queue) use (&$cnt2) {
-            printf("2: %s [%s] %s - %s (%s): %s queue\n", $message->getExchangeName(), $message->getBody(), $message->getConsumerTag(), $queue->getConsumerTag(), $queue->getName(), $message->getConsumerTag() == $queue->getConsumerTag() ? 'valid' : 'not valid');
+        $q2->consume(function (AMQPEnvelope $message, AMQPQueue $queue) use (&$cnt2, &$deliveries, &$nested) {
+            $deliveries[] = describe($message, $queue);
+            $nested++;
             $queue->ack($message->getDeliveryTag());
 
             return --$cnt2 > 1;
@@ -62,6 +80,10 @@ function test(AMQPChannel $channel1)
 
         return --$cnt1 > 1;
     });
+
+    sort($deliveries);
+    echo implode(PHP_EOL, $deliveries), PHP_EOL;
+    printf("outer callback: %d, nested callback: %d\n", $outer, $nested);
 }
 
 $cnn1 = new AMQPConnection();
@@ -89,22 +111,24 @@ test($channel2);
 
 
 ?>
---EXPECTF--
+--EXPECT--
 With default prefetch = 3
-1: ex1-%s [message 1 - 0] amq.ctag-%s - amq.ctag-%s (q1-%s): valid queue
-2: ex1-%s [message 1 - 1] amq.ctag-%s - amq.ctag-%s (q1-%s): valid queue
-2: ex1-%s [message 1 - 2] amq.ctag-%s - amq.ctag-%s (q1-%s): valid queue
-2: ex1-%s [message 1 - 3] amq.ctag-%s - amq.ctag-%s (q1-%s): valid queue
-1: ex2-%s [message 2 - 0] amq.ctag-%s - amq.ctag-%s (q2-%s): valid queue
-2: ex2-%s [message 2 - 1] amq.ctag-%s - amq.ctag-%s (q2-%s): valid queue
-1: ex2-%s [message 2 - 2] amq.ctag-%s - amq.ctag-%s (q2-%s): valid queue
-2: ex2-%s [message 2 - 3] amq.ctag-%s - amq.ctag-%s (q2-%s): valid queue
+ex1 [message 1 - 0] q1: valid queue
+ex1 [message 1 - 1] q1: valid queue
+ex1 [message 1 - 2] q1: valid queue
+ex1 [message 1 - 3] q1: valid queue
+ex2 [message 2 - 0] q2: valid queue
+ex2 [message 2 - 1] q2: valid queue
+ex2 [message 2 - 2] q2: valid queue
+ex2 [message 2 - 3] q2: valid queue
+outer callback: 3, nested callback: 5
 With prefetch = 1
-1: ex1-%s [message 1 - 0] amq.ctag-%s - amq.ctag-%s (q1-%s): valid queue
-2: ex1-%s [message 1 - 1] amq.ctag-%s - amq.ctag-%s (q1-%s): valid queue
-2: ex2-%s [message 2 - 0] amq.ctag-%s - amq.ctag-%s (q2-%s): valid queue
-2: ex2-%s [message 2 - 1] amq.ctag-%s - amq.ctag-%s (q2-%s): valid queue
-1: ex2-%s [message 2 - 2] amq.ctag-%s - amq.ctag-%s (q2-%s): valid queue
-2: ex%d-%s [message %d - %d] amq.ctag-%s - amq.ctag-%s (q%d-%s): valid queue
-1: ex%d-%s [message %d - %d] amq.ctag-%s - amq.ctag-%s (q%d-%s): valid queue
-2: ex1-%s [message 1 - 3] amq.ctag-%s - amq.ctag-%s (q1-%s): valid queue
+ex1 [message 1 - 0] q1: valid queue
+ex1 [message 1 - 1] q1: valid queue
+ex1 [message 1 - 2] q1: valid queue
+ex1 [message 1 - 3] q1: valid queue
+ex2 [message 2 - 0] q2: valid queue
+ex2 [message 2 - 1] q2: valid queue
+ex2 [message 2 - 2] q2: valid queue
+ex2 [message 2 - 3] q2: valid queue
+outer callback: 3, nested callback: 5
