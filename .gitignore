@@ -33,6 +33,7 @@ infra/tools/run-tests.php
 tests/*
 !tests/*.phpt
 !tests/_test_helpers.php.inc
+!tests/_fake_broker.php.inc
 php_test_results_*
 tmp-php.ini
 *.tgz
