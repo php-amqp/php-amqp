@@ -224,16 +224,21 @@ static void php_amqp_clean_callbacks(amqp_channel_callbacks *callbacks)
 }
 
 
-void amqp_channel_free(zend_object *object)
+static void php_amqp_release_channel_resource(amqp_channel_object *channel)
 {
-    amqp_channel_object *channel = PHP_AMQP_FETCH_CHANNEL(object);
-
     if (channel->channel_resource != NULL) {
         php_amqp_close_channel(channel->channel_resource, 0);
 
         efree(channel->channel_resource);
         channel->channel_resource = NULL;
     }
+}
+
+void amqp_channel_free(zend_object *object)
+{
+    amqp_channel_object *channel = PHP_AMQP_FETCH_CHANNEL(object);
+
+    php_amqp_release_channel_resource(channel);
 
     if (channel->gc_data) {
         efree(channel->gc_data);
@@ -298,6 +303,9 @@ static PHP_METHOD(amqp_channel_class, __construct)
     zval_ptr_dtor(&consumers);
 
     channel = PHP_AMQP_GET_CHANNEL(getThis());
+
+    /* Close the channel opened by a previous constructor call, it would otherwise stay registered with the connection */
+    php_amqp_release_channel_resource(channel);
 
     /* Set the prefetch count */
     zend_update_property_long(
