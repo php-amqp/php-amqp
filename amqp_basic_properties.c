@@ -647,7 +647,7 @@ bool php_amqp_basic_properties_value_to_zval_internal(amqp_field_value_t *value,
             break;
 
         case AMQP_FIELD_KIND_U64:
-            if (value->value.u64 > LONG_MAX) {
+            if (value->value.u64 > (uint64_t) ZEND_LONG_MAX) {
                 ZVAL_DOUBLE(result, value->value.u64);
             } else {
                 ZVAL_LONG(result, value->value.u64);
