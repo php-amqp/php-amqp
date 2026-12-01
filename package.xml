@@ -79,6 +79,7 @@ https://github.com/php-amqp/php-amqp/compare/v2.2.0...latest
             <file name="tests/003-channel-consumers.phpt" role="test"/>
             <file name="tests/004-queue-consume-nested.phpt" role="test"/>
             <file name="tests/004-queue-consume-orphaned.phpt" role="test"/>
+            <file name="tests/amqp_headers_wire_types.phpt" role="test"/>
             <file name="tests/amqp_version.phpt" role="test"/>
             <file name="tests/amqpbasicproperties.phpt" role="test"/>
             <file name="tests/amqpbasicproperties_nullability.phpt" role="test"/>
