@@ -4,7 +4,8 @@ Serializing an integer-keyed array with an unsupported value warns instead of cr
 amqp
 --SKIPIF--
 <?php
-if (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable is not set";
+if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
+elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable is not set";
 ?>
 --FILE--
 <?php
