@@ -1698,7 +1698,7 @@ static PHP_METHOD(amqp_connection_class, getSaslMethod)
 set sasl method */
 static PHP_METHOD(amqp_connection_class, setSaslMethod)
 {
-    long method;
+    zend_long method;
 
     /* Get the port from the method params */
     if (zend_parse_parameters(ZEND_NUM_ARGS(), "l", &method) == FAILURE) {
