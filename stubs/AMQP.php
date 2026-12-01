@@ -94,6 +94,13 @@ const AMQP_NOWAIT = 8192;
 const AMQP_REQUEUE = 16384;
 
 /**
+ * If set during a call to {@link AMQPQueue::consume()}, consumption ends as soon as no delivery is pending instead of
+ * waiting for the read timeout and throwing an {@link AMQPQueueException}. Only the wait for the next delivery is
+ * non-blocking: a delivery already being received is read to completion.
+ */
+const AMQP_NB_CONSUME = 32768;
+
+/**
  * A direct exchange type.
  */
 const AMQP_EX_TYPE_DIRECT = 'direct';

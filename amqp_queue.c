@@ -656,17 +656,21 @@ static PHP_METHOD(amqp_queue_class, consume)
     struct timeval tv = {0};
     struct timeval *tv_ptr = &tv;
 
-    double read_timeout = PHP_AMQP_READ_OBJ_PROP_DOUBLE(
-        amqp_connection_class_entry,
-        PHP_AMQP_READ_THIS_PROP("connection"),
-        "readTimeout"
-    );
+    /* With AMQP_NB_CONSUME the zero timeval only bounds the wait for the next basic.deliver frame. Once a delivery
+     * started, librabbitmq reads its header and body frames to completion. */
+    if (!(AMQP_NB_CONSUME & flags)) {
+        double read_timeout = PHP_AMQP_READ_OBJ_PROP_DOUBLE(
+            amqp_connection_class_entry,
+            PHP_AMQP_READ_THIS_PROP("connection"),
+            "readTimeout"
+        );
 
-    if (read_timeout > 0) {
-        tv.tv_sec = (long int) read_timeout;
-        tv.tv_usec = (long int) ((read_timeout - tv.tv_sec) * 1000000);
-    } else {
-        tv_ptr = NULL;
+        if (read_timeout > 0) {
+            tv.tv_sec = (long int) read_timeout;
+            tv.tv_usec = (long int) ((read_timeout - tv.tv_sec) * 1000000);
+        } else {
+            tv_ptr = NULL;
+        }
     }
 
     while (1) {
@@ -703,8 +707,12 @@ static PHP_METHOD(amqp_queue_class, consume)
 
                 // Special case consumer timeout: do not close connection but end consumption
                 if (AMQP_STATUS_TIMEOUT == res.library_error) {
-                    zend_throw_exception(amqp_queue_exception_class_entry, "Consumer timeout exceed", 0);
                     php_amqp_maybe_release_buffers_on_channel(channel_resource->connection_resource, channel_resource);
+
+                    // In non-blocking mode, no pending delivery is the expected way to end consumption
+                    if (!(AMQP_NB_CONSUME & flags)) {
+                        zend_throw_exception(amqp_queue_exception_class_entry, "Consumer timeout exceed", 0);
+                    }
                     return;
                 }
 
