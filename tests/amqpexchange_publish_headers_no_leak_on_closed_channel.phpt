@@ -1,7 +1,5 @@
 --TEST--
 AMQPExchange::publish() - headers table is not built (nor leaked) when the channel is unavailable
---EXTENSIONS--
-amqp
 --SKIPIF--
 <?php
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
@@ -25,7 +23,7 @@ try {
     $exchange->publish('body', 'rk', AMQP_NOPARAM, ['headers' => ['x-foo' => str_repeat('A', 4096)]]);
     echo "no exception\n";
 } catch (AMQPChannelException $e) {
-    echo $e::class, ': ', $e->getMessage(), "\n";
+    echo get_class($e), ': ', $e->getMessage(), "\n";
 }
 ?>
 --EXPECT--

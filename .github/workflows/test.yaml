@@ -170,6 +170,8 @@ jobs:
         run: phpize && ./configure && make
 
       - name: Run minimal test suite
+        # Explicit bash enables pipefail so a failing `make test` is not masked by `tee`
+        shell: bash
         run: make test | tee result-minimal.txt
         env:
           # Reset defaults to a) only run local tests, b) don’t run memory checks as the full test suite run will do so
@@ -178,6 +180,7 @@ jobs:
           PHP_AMQP_SSL_HOST: ''
 
       - name: Test full test suite
+        shell: bash
         run: make test | tee result-full.txt
 
       - name: Benchmark PHP extension
