@@ -784,6 +784,7 @@ static PHP_METHOD(amqp_queue_class, consume)
                 "Orphaned channel. Please, report a bug.",
                 0
             );
+            zval_ptr_dtor(&message);
             amqp_destroy_envelope(&envelope);
             break;
         }
@@ -805,6 +806,7 @@ static PHP_METHOD(amqp_queue_class, consume)
                 "Invalid channel consumers, forgot to call channel constructor?",
                 0
             );
+            zval_ptr_dtor(&message);
             amqp_destroy_envelope(&envelope);
             break;
         }
