@@ -363,6 +363,12 @@ amqp_table_t *php_amqp_type_convert_zval_to_amqp_table(zval *php_array)
 
     php_amqp_type_zval_to_amqp_table_internal(php_array, amqp_table, 0);
 
+    /* Serialization failed (e.g. maximum depth reached or AMQPValue::toAmqpValue() threw), never send a partial table */
+    if (EG(exception)) {
+        php_amqp_type_free_amqp_table(amqp_table);
+        return NULL;
+    }
+
     return amqp_table;
 }
 
