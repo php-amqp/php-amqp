@@ -82,9 +82,17 @@ jobs:
           Get-Content "$env:APPDATA\RabbitMQ\log\*.log" -ErrorAction SilentlyContinue
           throw 'RabbitMQ did not start'
 
+      # The builder uses the ref in file names, so branches like "feat/x" must not contain slashes
+      - name: Sanitize ref
+        id: ref
+        shell: bash
+        run: echo "ref=${GITHUB_REF_NAME//\//-}" >> "$GITHUB_OUTPUT"
+
       - name: Build and test PHP extension
         uses: php/php-windows-builder/extension@1.10.0
         with:
+          # Pull requests are handled by the builder itself
+          extension-ref: ${{ github.event_name != 'pull_request' && steps.ref.outputs.ref || '' }}
           php-version: ${{ matrix.php-version }}
           arch: ${{ matrix.arch }}
           ts: ${{ matrix.ts }}
