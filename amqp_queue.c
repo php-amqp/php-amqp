@@ -294,8 +294,8 @@ static PHP_METHOD(amqp_queue_class, setArgument)
         case IS_DOUBLE:
         case IS_STRING:
         case IS_ARRAY:
-            zend_hash_str_add(PHP_AMQP_READ_THIS_PROP_ARR("arguments"), key, key_len, value);
             Z_TRY_ADDREF_P(value);
+            zend_hash_str_update(PHP_AMQP_READ_THIS_PROP_ARR_SEPARATED("arguments"), key, key_len, value);
             break;
         default:
         err:
@@ -325,7 +325,7 @@ static PHP_METHOD(amqp_queue_class, removeArgument)
     }
 
     if (zend_hash_str_exists_ind(PHP_AMQP_READ_THIS_PROP_ARR("arguments"), key, key_len)) {
-        zend_hash_str_del_ind(PHP_AMQP_READ_THIS_PROP_ARR("arguments"), key, key_len);
+        zend_hash_str_del_ind(PHP_AMQP_READ_THIS_PROP_ARR_SEPARATED("arguments"), key, key_len);
     }
 }
 /* }}} */
