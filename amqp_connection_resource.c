@@ -236,6 +236,30 @@ static void php_amqp_close_channel_from_server(
 }
 
 
+void php_amqp_handle_server_close(
+    amqp_connection_resource *connection,
+    const amqp_frame_t *frame,
+    zend_class_entry *exception_ce
+)
+{
+    amqp_rpc_reply_t reply = {0};
+    amqp_channel_resource *channel = NULL;
+    if (frame->channel > 0 && frame->channel <= connection->max_slots) {
+        channel = connection->slots[frame->channel - 1];
+    }
+    if ((frame->payload.method.id == AMQP_CONNECTION_CLOSE_METHOD && frame->channel == 0) ||
+        (frame->payload.method.id == AMQP_CHANNEL_CLOSE_METHOD && channel)) {
+        reply.reply_type = AMQP_RESPONSE_SERVER_EXCEPTION;
+        reply.reply = frame->payload.method;
+    } else {
+        reply.reply_type = AMQP_RESPONSE_LIBRARY_EXCEPTION;
+        reply.library_error = AMQP_STATUS_WRONG_METHOD;
+    }
+
+    php_amqp_error(reply, &PHP_AMQP_G(error_message), connection, channel);
+    php_amqp_zend_throw_exception_short(reply, exception_ce);
+}
+
 int php_amqp_connection_resource_error_advanced(amqp_rpc_reply_t reply, char **message, amqp_channel_object *channel)
 {
     amqp_frame_t frame;
@@ -254,20 +278,14 @@ int php_amqp_connection_resource_error_advanced(amqp_rpc_reply_t reply, char **m
         return PHP_AMQP_RESOURCE_RESPONSE_ERROR;
     }
 
-    /* The close handlers expect the server method, not the library error that brought us here */
-    amqp_rpc_reply_t server_reply;
-    memset(&server_reply, 0, sizeof(server_reply));
-    server_reply.reply_type = AMQP_RESPONSE_SERVER_EXCEPTION;
-    server_reply.reply = frame.payload.method;
-
-    /* Connection level errors are sent on channel 0, not on the channel we are consuming from */
-    if (AMQP_FRAME_METHOD == frame.frame_type && AMQP_CONNECTION_CLOSE_METHOD == frame.payload.method.id) {
-        if (*message != NULL) {
-            efree(*message);
-        }
-
-        php_amqp_close_connection_from_server(server_reply, message, channel->channel_resource->connection_resource);
-        return PHP_AMQP_RESOURCE_RESPONSE_ERROR_CONNECTION_CLOSED;
+    if (frame.frame_type == AMQP_FRAME_METHOD && (frame.payload.method.id == AMQP_CONNECTION_CLOSE_METHOD ||
+                                                  frame.payload.method.id == AMQP_CHANNEL_CLOSE_METHOD)) {
+        php_amqp_handle_server_close(
+            channel->channel_resource->connection_resource,
+            &frame,
+            amqp_exception_class_entry
+        );
+        return PHP_AMQP_RESOURCE_RESPONSE_BREAK;
     }
 
     if (channel->channel_resource->channel_id != frame.channel) {
@@ -281,20 +299,6 @@ int php_amqp_connection_resource_error_advanced(amqp_rpc_reply_t reply, char **m
 
     if (AMQP_FRAME_METHOD == frame.frame_type) {
         switch (frame.payload.method.id) {
-            case AMQP_CHANNEL_CLOSE_METHOD: {
-                if (*message != NULL) {
-                    efree(*message);
-                }
-
-                php_amqp_close_channel_from_server(
-                    server_reply,
-                    message,
-                    channel->channel_resource->connection_resource,
-                    channel->channel_resource->channel_id
-                );
-                return PHP_AMQP_RESOURCE_RESPONSE_ERROR_CHANNEL_CLOSED;
-            }
-
             case AMQP_BASIC_ACK_METHOD:
                 /* if we've turned publisher confirms on, and we've published a message
 				 * here is a message being confirmed
