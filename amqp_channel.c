@@ -391,6 +391,7 @@ static PHP_METHOD(amqp_channel_class, __construct)
             "Could not create channel. Failed to add channel to connection slot.",
             0
         );
+        return;
     }
 
     /* Open up the channel for use */
