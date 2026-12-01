@@ -411,14 +411,14 @@ amqp_channel_t php_amqp_connection_resource_get_available_channel_id(amqp_connec
     assert(resource != NULL);
     assert(resource->slots != NULL);
 
-    /* Check if there are any open slots */
-    if (resource->used_slots >= resource->max_slots) {
-        return 0;
-    }
-
+    amqp_channel_t i;
     amqp_channel_t slot;
+    /* Start at the used slots count so a just-freed channel id is not reused right away (see gh50), but wrap
+     * around as slots are freed in any order and used_slots may stay incremented after a failed close */
+    amqp_channel_t start = resource->used_slots < resource->max_slots ? resource->used_slots : 0;
 
-    for (slot = resource->used_slots; slot < resource->max_slots; slot++) {
+    for (i = 0; i < resource->max_slots; i++) {
+        slot = (amqp_channel_t) ((start + i) % resource->max_slots);
         if (resource->slots[slot] == 0) {
             return (amqp_channel_t) (slot + 1);
         }
