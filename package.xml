@@ -86,6 +86,7 @@ https://github.com/php-amqp/php-amqp/compare/v2.2.0...latest
             <file name="tests/amqpchannel_basicRecover.phpt" role="test"/>
             <file name="tests/amqpchannel_close.phpt" role="test"/>
             <file name="tests/amqpchannel_confirmSelect.phpt" role="test"/>
+            <file name="tests/amqpchannel_confirm_replacement.phpt" role="test"/>
             <file name="tests/amqpchannel_construct_basic.phpt" role="test"/>
             <file name="tests/amqpchannel_construct_ini_global_prefetch_count.phpt" role="test"/>
             <file name="tests/amqpchannel_construct_ini_global_prefetch_size.phpt" role="test"/>
@@ -193,6 +194,7 @@ https://github.com/php-amqp/php-amqp/compare/v2.2.0...latest
             <file name="tests/amqpexchange_publish_basic.phpt" role="test"/>
             <file name="tests/amqpexchange_publish_confirms.phpt" role="test"/>
             <file name="tests/amqpexchange_publish_confirms_consume.phpt" role="test"/>
+            <file name="tests/amqpexchange_publish_conversion_exception.phpt" role="test"/>
             <file name="tests/amqpexchange_publish_empty_routing_key.phpt" role="test"/>
             <file name="tests/amqpexchange_publish_mandatory.phpt" role="test"/>
             <file name="tests/amqpexchange_publish_mandatory_consume.phpt" role="test"/>

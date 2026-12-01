@@ -161,7 +161,11 @@ void php_amqp_type_zval_to_amqp_table_internal(zval *array, amqp_table_t *amqp_t
         }
 
         if (key_len > UINT8_MAX || memchr(key, '\0', key_len)) {
-            zend_throw_exception(amqp_exception_class_entry, "AMQP table keys must fit in a short string and cannot contain NUL.", 0);
+            zend_throw_exception(
+                amqp_exception_class_entry,
+                "AMQP table keys must fit in a short string and cannot contain NUL.",
+                0
+            );
             break;
         }
         string_key = estrndup(key, key_len);
@@ -373,7 +377,7 @@ bool php_amqp_type_zval_to_amqp_value_internal(zval *value, amqp_field_value_t *
     return result;
 }
 
-amqp_table_t *php_amqp_type_convert_zval_to_amqp_table(zval *php_array)
+amqp_table_t *php_amqp_type_convert_zval_to_amqp_table(zval *php_array, zval *channel, uint64_t generation)
 {
     amqp_table_t *amqp_table;
     /* In setArguments, we are overwriting all the existing values */
@@ -382,6 +386,20 @@ amqp_table_t *php_amqp_type_convert_zval_to_amqp_table(zval *php_array)
     php_amqp_type_zval_to_amqp_table_internal(php_array, amqp_table, 0);
 
     /* Serialization failed (e.g. maximum depth reached or AMQPValue::toAmqpValue() threw), never send a partial table */
+    if (!EG(exception)) {
+        amqp_channel_resource *current = PHP_AMQP_GET_CHANNEL_RESOURCE(channel);
+        if (!current || current->generation != generation || !current->is_connected || !current->connection_resource ||
+            !current->connection_resource->is_connected) {
+            zend_throw_exception(amqp_channel_exception_class_entry, "Channel changed during argument conversion.", 0);
+        } else if (php_amqp_connection_resource_is_foreign(current->connection_resource)) {
+            zend_throw_exception(
+                amqp_connection_exception_class_entry,
+                "Cannot use the parent connection after fork.",
+                0
+            );
+        }
+    }
+
     if (EG(exception)) {
         php_amqp_type_free_amqp_table(amqp_table);
         return NULL;

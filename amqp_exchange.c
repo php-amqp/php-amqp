@@ -378,7 +378,11 @@ static PHP_METHOD(amqp_exchange_class, declareExchange)
         return;
     }
 
-    arguments = php_amqp_type_convert_zval_to_amqp_table(PHP_AMQP_READ_THIS_PROP("arguments"));
+    arguments = php_amqp_type_convert_zval_to_amqp_table(
+        PHP_AMQP_READ_THIS_PROP("arguments"),
+        PHP_AMQP_READ_THIS_PROP("channel"),
+        channel_resource->generation
+    );
     if (!arguments) {
         RETURN_THROWS();
     }
@@ -398,12 +402,13 @@ static PHP_METHOD(amqp_exchange_class, declareExchange)
     amqp_rpc_reply_t res = amqp_get_rpc_reply(channel_resource->connection_resource->connection_state);
 
     php_amqp_type_free_amqp_table(arguments);
-    php_amqp_maybe_release_buffers_on_channel(channel_resource->connection_resource, channel_resource);
 
     if (PHP_AMQP_MAYBE_ERROR(res, channel_resource, channel_resource->connection_resource)) {
         php_amqp_zend_throw_exception_short(res, amqp_exchange_exception_class_entry);
         return;
     }
+
+    php_amqp_maybe_release_buffers_on_channel(channel_resource->connection_resource, channel_resource);
 }
 /* }}} */
 
@@ -488,6 +493,10 @@ static PHP_METHOD(amqp_exchange_class, publish)
         RETURN_THROWS();
     }
 
+    channel_resource = PHP_AMQP_GET_CHANNEL_RESOURCE(PHP_AMQP_READ_THIS_PROP("channel"));
+    PHP_AMQP_VERIFY_CHANNEL_RESOURCE(channel_resource, "Could not publish to exchange.");
+    uint64_t generation = channel_resource->generation;
+
     /* By default (and for BC) content type is text/plain (may be skipped at all, then set props._flags to 0) */
     props.content_type = amqp_cstring_bytes("text/plain");
     props._flags = AMQP_BASIC_CONTENT_TYPE_FLAG;
@@ -498,6 +507,9 @@ static PHP_METHOD(amqp_exchange_class, publish)
         if (ini_arr && (tmp = zend_hash_str_find(HASH_OF(ini_arr), ZEND_STRL("content_type"))) != NULL) {
             SEPARATE_ZVAL(tmp);
             convert_to_string(tmp);
+            if (EG(exception)) {
+                RETURN_THROWS();
+            }
 
             if (Z_STRLEN_P(tmp) > 0) {
                 props.content_type = amqp_cstring_bytes(Z_STRVAL_P(tmp));
@@ -508,6 +520,9 @@ static PHP_METHOD(amqp_exchange_class, publish)
         if (ini_arr && (tmp = zend_hash_str_find(HASH_OF(ini_arr), ZEND_STRL("content_encoding"))) != NULL) {
             SEPARATE_ZVAL(tmp);
             convert_to_string(tmp);
+            if (EG(exception)) {
+                RETURN_THROWS();
+            }
 
             if (Z_STRLEN_P(tmp) > 0) {
                 props.content_encoding = amqp_cstring_bytes(Z_STRVAL_P(tmp));
@@ -518,6 +533,9 @@ static PHP_METHOD(amqp_exchange_class, publish)
         if (ini_arr && (tmp = zend_hash_str_find(HASH_OF(ini_arr), ZEND_STRL("message_id"))) != NULL) {
             SEPARATE_ZVAL(tmp);
             convert_to_string(tmp);
+            if (EG(exception)) {
+                RETURN_THROWS();
+            }
 
             if (Z_STRLEN_P(tmp) > 0) {
                 props.message_id = amqp_cstring_bytes(Z_STRVAL_P(tmp));
@@ -528,6 +546,9 @@ static PHP_METHOD(amqp_exchange_class, publish)
         if (ini_arr && (tmp = zend_hash_str_find(HASH_OF(ini_arr), ZEND_STRL("user_id"))) != NULL) {
             SEPARATE_ZVAL(tmp);
             convert_to_string(tmp);
+            if (EG(exception)) {
+                RETURN_THROWS();
+            }
 
             if (Z_STRLEN_P(tmp) > 0) {
                 props.user_id = amqp_cstring_bytes(Z_STRVAL_P(tmp));
@@ -538,6 +559,9 @@ static PHP_METHOD(amqp_exchange_class, publish)
         if (ini_arr && (tmp = zend_hash_str_find(HASH_OF(ini_arr), ZEND_STRL("app_id"))) != NULL) {
             SEPARATE_ZVAL(tmp);
             convert_to_string(tmp);
+            if (EG(exception)) {
+                RETURN_THROWS();
+            }
 
             if (Z_STRLEN_P(tmp) > 0) {
                 props.app_id = amqp_cstring_bytes(Z_STRVAL_P(tmp));
@@ -548,6 +572,9 @@ static PHP_METHOD(amqp_exchange_class, publish)
         if (ini_arr && (tmp = zend_hash_str_find(HASH_OF(ini_arr), ZEND_STRL("delivery_mode"))) != NULL) {
             SEPARATE_ZVAL(tmp);
             convert_to_long(tmp);
+            if (EG(exception)) {
+                RETURN_THROWS();
+            }
 
             props.delivery_mode = (uint8_t) Z_LVAL_P(tmp);
             props._flags |= AMQP_BASIC_DELIVERY_MODE_FLAG;
@@ -556,6 +583,9 @@ static PHP_METHOD(amqp_exchange_class, publish)
         if (ini_arr && (tmp = zend_hash_str_find(HASH_OF(ini_arr), ZEND_STRL("priority"))) != NULL) {
             SEPARATE_ZVAL(tmp);
             convert_to_long(tmp);
+            if (EG(exception)) {
+                RETURN_THROWS();
+            }
 
             props.priority = (uint8_t) Z_LVAL_P(tmp);
             props._flags |= AMQP_BASIC_PRIORITY_FLAG;
@@ -564,6 +594,9 @@ static PHP_METHOD(amqp_exchange_class, publish)
         if (ini_arr && (tmp = zend_hash_str_find(HASH_OF(ini_arr), ZEND_STRL("timestamp"))) != NULL) {
             SEPARATE_ZVAL(tmp);
             convert_to_long(tmp);
+            if (EG(exception)) {
+                RETURN_THROWS();
+            }
 
             props.timestamp = (uint64_t) Z_LVAL_P(tmp);
             props._flags |= AMQP_BASIC_TIMESTAMP_FLAG;
@@ -572,6 +605,9 @@ static PHP_METHOD(amqp_exchange_class, publish)
         if (ini_arr && (tmp = zend_hash_str_find(HASH_OF(ini_arr), ZEND_STRL("expiration"))) != NULL) {
             SEPARATE_ZVAL(tmp);
             convert_to_string(tmp);
+            if (EG(exception)) {
+                RETURN_THROWS();
+            }
 
             if (Z_STRLEN_P(tmp) > 0) {
                 props.expiration = amqp_cstring_bytes(Z_STRVAL_P(tmp));
@@ -582,6 +618,9 @@ static PHP_METHOD(amqp_exchange_class, publish)
         if (ini_arr && (tmp = zend_hash_str_find(HASH_OF(ini_arr), ZEND_STRL("type"))) != NULL) {
             SEPARATE_ZVAL(tmp);
             convert_to_string(tmp);
+            if (EG(exception)) {
+                RETURN_THROWS();
+            }
 
             if (Z_STRLEN_P(tmp) > 0) {
                 props.type = amqp_cstring_bytes(Z_STRVAL_P(tmp));
@@ -592,6 +631,9 @@ static PHP_METHOD(amqp_exchange_class, publish)
         if (ini_arr && (tmp = zend_hash_str_find(HASH_OF(ini_arr), ZEND_STRL("reply_to"))) != NULL) {
             SEPARATE_ZVAL(tmp);
             convert_to_string(tmp);
+            if (EG(exception)) {
+                RETURN_THROWS();
+            }
 
             if (Z_STRLEN_P(tmp) > 0) {
                 props.reply_to = amqp_cstring_bytes(Z_STRVAL_P(tmp));
@@ -601,6 +643,9 @@ static PHP_METHOD(amqp_exchange_class, publish)
         if (ini_arr && (tmp = zend_hash_str_find(HASH_OF(ini_arr), ZEND_STRL("correlation_id"))) != NULL) {
             SEPARATE_ZVAL(tmp);
             convert_to_string(tmp);
+            if (EG(exception)) {
+                RETURN_THROWS();
+            }
 
             if (Z_STRLEN_P(tmp) > 0) {
                 props.correlation_id = amqp_cstring_bytes(Z_STRVAL_P(tmp));
@@ -611,14 +656,21 @@ static PHP_METHOD(amqp_exchange_class, publish)
 
     channel_resource = PHP_AMQP_GET_CHANNEL_RESOURCE(PHP_AMQP_READ_THIS_PROP("channel"));
     PHP_AMQP_VERIFY_CHANNEL_RESOURCE(channel_resource, "Could not publish to exchange.");
+    if (channel_resource->generation != generation) {
+        zend_throw_exception(amqp_channel_exception_class_entry, "Channel changed during property conversion.", 0);
+        RETURN_THROWS();
+    }
 
     amqp_table_t *headers = NULL;
 
     if (ini_arr && (tmp = zend_hash_str_find(HASH_OF(ini_arr), ZEND_STRL("headers"))) != NULL) {
         SEPARATE_ZVAL(tmp);
         convert_to_array(tmp);
+        if (EG(exception)) {
+            RETURN_THROWS();
+        }
 
-        headers = php_amqp_type_convert_zval_to_amqp_table(tmp);
+        headers = php_amqp_type_convert_zval_to_amqp_table(tmp, PHP_AMQP_READ_THIS_PROP("channel"), generation);
         if (!headers) {
             RETURN_THROWS();
         }
@@ -725,7 +777,11 @@ static PHP_METHOD(amqp_exchange_class, bind)
     PHP_AMQP_VERIFY_CHANNEL_RESOURCE(channel_resource, "Could not bind to exchange.");
 
     if (zvalArguments) {
-        arguments = php_amqp_type_convert_zval_to_amqp_table(zvalArguments);
+        arguments = php_amqp_type_convert_zval_to_amqp_table(
+            zvalArguments,
+            PHP_AMQP_READ_THIS_PROP("channel"),
+            channel_resource->generation
+        );
         if (!arguments) {
             RETURN_THROWS();
         }
@@ -790,7 +846,11 @@ static PHP_METHOD(amqp_exchange_class, unbind)
     PHP_AMQP_VERIFY_CHANNEL_RESOURCE(channel_resource, "Could not unbind from exchange.");
 
     if (zvalArguments) {
-        arguments = php_amqp_type_convert_zval_to_amqp_table(zvalArguments);
+        arguments = php_amqp_type_convert_zval_to_amqp_table(
+            zvalArguments,
+            PHP_AMQP_READ_THIS_PROP("channel"),
+            channel_resource->generation
+        );
         if (!arguments) {
             RETURN_THROWS();
         }

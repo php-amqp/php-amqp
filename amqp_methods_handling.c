@@ -230,30 +230,27 @@ int php_amqp_call_basic_nack_callback(amqp_basic_nack_t *m, amqp_callback_bucket
 
 int php_amqp_call_callback_with_params(zval params, amqp_callback_bucket *cb)
 {
+    zend_fcall_info fci = cb->fci;
+    zend_fcall_info_cache fcc = cb->fcc;
     zval retval;
-    zval *retval_ptr = &retval;
-
-    int status = PHP_AMQP_RESOURCE_RESPONSE_OK;
-
-    ZVAL_NULL(&retval);
-
-    /* Convert everything to be callable */
-    zend_fcall_info_args(&cb->fci, &params);
-
-    /* Initialize the return value pointer */
-    cb->fci.retval = retval_ptr;
-
-    zend_call_function(&cb->fci, &cb->fcc);
-
-    /* Check if user land function wants to bail */
-    if (EG(exception) || Z_TYPE_P(retval_ptr) == IS_FALSE) {
-        status = PHP_AMQP_RESOURCE_RESPONSE_BREAK;
+    ZVAL_UNDEF(&retval);
+    Z_TRY_ADDREF(fci.function_name);
+    if (fci.object) {
+        GC_ADDREF(fci.object);
     }
 
-    /* Clean up our mess */
-    zend_fcall_info_args_clear(&cb->fci, 1);
-    zval_ptr_dtor(&params);
-    zval_ptr_dtor(retval_ptr);
+    zend_fcall_info_args(&fci, &params);
+    fci.retval = &retval;
+    zend_call_function(&fci, &fcc);
+    bool stop = Z_TYPE(retval) == IS_FALSE;
 
-    return status;
+    zend_fcall_info_args_clear(&fci, 1);
+    zval_ptr_dtor(&params);
+    zval_ptr_dtor(&retval);
+    zval_ptr_dtor(&fci.function_name);
+    if (fci.object) {
+        OBJ_RELEASE(fci.object);
+    }
+
+    return stop || EG(exception) ? PHP_AMQP_RESOURCE_RESPONSE_BREAK : PHP_AMQP_RESOURCE_RESPONSE_OK;
 }
