@@ -1,7 +1,5 @@
 --TEST--
 AMQPQueue::consume() - closing the channel inside the callback throws instead of crashing
---EXTENSIONS--
-amqp
 --SKIPIF--
 <?php
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
@@ -33,7 +31,7 @@ try {
     });
     echo "consume returned\n";
 } catch (AMQPQueueException $e) {
-    echo $e::class, ': ', $e->getMessage(), "\n";
+    echo get_class($e), ': ', $e->getMessage(), "\n";
 }
 ?>
 --EXPECT--

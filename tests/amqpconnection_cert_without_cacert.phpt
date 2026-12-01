@@ -1,7 +1,5 @@
 --TEST--
 AMQPConnection - TLS client cert/key without cacert is rejected instead of falling back to plaintext
---EXTENSIONS--
-amqp
 --SKIPIF--
 <?php
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
@@ -18,7 +16,7 @@ try {
     $cnn->connect();
     echo "no exception\n";
 } catch (AMQPConnectionException $e) {
-    echo $e::class, ': ', $e->getMessage(), "\n";
+    echo get_class($e), ': ', $e->getMessage(), "\n";
 }
 ?>
 --EXPECT--
