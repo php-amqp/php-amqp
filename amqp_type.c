@@ -124,6 +124,8 @@ void php_amqp_type_zval_to_amqp_table_internal(zval *array, amqp_table_t *amqp_t
     zend_ulong index;
     char *key;
     unsigned key_len;
+    /* Holds integer keys converted to strings, key points into it after the block that fills it */
+    char str[32];
     uint32_t allocated;
     ht = Z_ARRVAL_P(array);
 
@@ -146,9 +148,7 @@ void php_amqp_type_zval_to_amqp_table_internal(zval *array, amqp_table_t *amqp_t
         if (!zkey) {
             if (depth > 0) {
                 /* Convert to strings non-string keys */
-                char str[32];
-
-                key_len = snprintf(str, 32, ZEND_ULONG_FMT, index);
+                key_len = snprintf(str, sizeof(str), ZEND_ULONG_FMT, index);
                 key = str;
             } else {
                 /* Skip things that are not strings */
