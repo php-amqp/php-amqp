@@ -853,6 +853,26 @@ static PHP_METHOD(amqp_channel_class, qos)
         RETURN_THROWS();
     }
 
+    if (!php_amqp_is_valid_prefetch_size(prefetch_size)) {
+        zend_throw_exception_ex(
+            amqp_connection_exception_class_entry,
+            0,
+            "Parameter 'prefetchSize' must be between 0 and %u.",
+            PHP_AMQP_MAX_PREFETCH_SIZE
+        );
+        return;
+    }
+
+    if (!php_amqp_is_valid_prefetch_count(prefetch_count)) {
+        zend_throw_exception_ex(
+            amqp_connection_exception_class_entry,
+            0,
+            "Parameter 'prefetchCount' must be between 0 and %u.",
+            PHP_AMQP_MAX_PREFETCH_COUNT
+        );
+        return;
+    }
+
     channel_resource = PHP_AMQP_GET_CHANNEL_RESOURCE(getThis());
     PHP_AMQP_VERIFY_CHANNEL_CONNECTION_RESOURCE(channel_resource, "Could not set qos parameters.");
 
