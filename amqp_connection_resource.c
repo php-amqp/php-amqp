@@ -254,20 +254,40 @@ int php_amqp_connection_resource_error_advanced(amqp_rpc_reply_t reply, char **m
         return PHP_AMQP_RESOURCE_RESPONSE_ERROR;
     }
 
+    /* The close handlers expect the server method, not the library error that brought us here */
+    amqp_rpc_reply_t server_reply;
+    memset(&server_reply, 0, sizeof(server_reply));
+    server_reply.reply_type = AMQP_RESPONSE_SERVER_EXCEPTION;
+    server_reply.reply = frame.payload.method;
+
+    /* Connection level errors are sent on channel 0, not on the channel we are consuming from */
+    if (AMQP_FRAME_METHOD == frame.frame_type && AMQP_CONNECTION_CLOSE_METHOD == frame.payload.method.id) {
+        if (*message != NULL) {
+            efree(*message);
+        }
+
+        php_amqp_close_connection_from_server(server_reply, message, channel->channel_resource->connection_resource);
+        return PHP_AMQP_RESOURCE_RESPONSE_ERROR_CONNECTION_CLOSED;
+    }
+
     if (channel->channel_resource->channel_id != frame.channel) {
+        if (*message != NULL) {
+            efree(*message);
+        }
+
         spprintf(message, 0, "Channel mismatch");
         return PHP_AMQP_RESOURCE_RESPONSE_ERROR;
     }
 
     if (AMQP_FRAME_METHOD == frame.frame_type) {
         switch (frame.payload.method.id) {
-            case AMQP_CONNECTION_CLOSE_METHOD: {
-                php_amqp_close_connection_from_server(reply, message, channel->channel_resource->connection_resource);
-                return PHP_AMQP_RESOURCE_RESPONSE_ERROR_CONNECTION_CLOSED;
-            }
             case AMQP_CHANNEL_CLOSE_METHOD: {
+                if (*message != NULL) {
+                    efree(*message);
+                }
+
                 php_amqp_close_channel_from_server(
-                    reply,
+                    server_reply,
                     message,
                     channel->channel_resource->connection_resource,
                     channel->channel_resource->channel_id
