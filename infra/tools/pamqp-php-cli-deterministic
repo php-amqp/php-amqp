@@ -4,7 +4,7 @@ set -o errexit
 set -o nounset
 
 cache_dir=${XDG_CACHE_HOME:-${HOME}/.cache}
-cached_script=${XDG_CACHE_HOME:-${HOME}/.cache}/pamqp-php-cli-deterministic-cached.sh
+cached_script=${XDG_CACHE_HOME:-${HOME}/.cache}/pamqp-php-cli-deterministic-cached-v2.sh
 
 if ! test -f "$cached_script"; then
   extensions="json simplexml sodium"
@@ -28,9 +28,9 @@ if ! test -f "$cached_script"; then
   done
 
   mkdir -p "$cache_dir"
-  echo "php $args \$@" > $cached_script.$$
+  echo "php $args \"\$@\"" > $cached_script.$$
   chmod +x $cached_script.$$
   mv $cached_script.$$ $cached_script
 fi
 
-. $cached_script $@
+. "$cached_script" "$@"
