@@ -159,6 +159,10 @@ if test "$PHP_AMQP" != "no"; then
     AC_MSG_RESULT([${HAVE_LIBRABBITMQ_NEW_LAYOUT}])
     AC_DEFINE_UNQUOTED(HAVE_LIBRABBITMQ_NEW_LAYOUT, ${HAVE_LIBRABBITMQ_NEW_LAYOUT}, ["Librabbitmq new layout"])
 
+	AC_CHECK_FUNC([pthread_sigmask], [], [
+		PHP_CHECK_LIBRARY([pthread], [pthread_sigmask], [PHP_ADD_LIBRARY([pthread],, [AMQP_SHARED_LIBADD])])
+	])
+
 	PHP_SUBST(AMQP_SHARED_LIBADD)
 
 	AMQP_SOURCES="amqp.c amqp_envelope_exception.c amqp_type.c amqp_exchange.c amqp_queue.c amqp_connection.c amqp_connection_resource.c amqp_channel.c amqp_envelope.c amqp_basic_properties.c amqp_methods_handling.c amqp_value.c amqp_timestamp.c amqp_decimal.c"

@@ -77,6 +77,22 @@ void php_amqp_handle_server_close(
     zend_class_entry *exception_ce
 );
 
+#ifndef PHP_WIN32
+    #include <sys/socket.h>
+    #include <signal.h>
+#endif
+
+#if !defined(PHP_WIN32) && !defined(SO_NOSIGPIPE)
+typedef struct {
+    sigset_t set;
+    bool unblock;
+    bool drain;
+} php_amqp_sigpipe_guard;
+
+void php_amqp_block_sigpipe(php_amqp_sigpipe_guard *guard);
+void php_amqp_restore_sigpipe(php_amqp_sigpipe_guard *guard, bool check_pending);
+#endif
+
 /* Socket-related functions */
 int php_amqp_set_resource_read_timeout(amqp_connection_resource *resource, double read_timeout);
 int php_amqp_set_resource_write_timeout(amqp_connection_resource *resource, double write_timeout);
