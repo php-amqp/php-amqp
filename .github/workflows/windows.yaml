@@ -93,6 +93,8 @@ jobs:
         with:
           # Pull requests are handled by the builder itself
           extension-ref: ${{ github.event_name != 'pull_request' && steps.ref.outputs.ref || '' }}
+          # PHP 8.0 and 8.1 ship OpenSSL 1.1, librabbitmq must link the same version
+          libs: ${{ (matrix.php-version == '8.0' || matrix.php-version == '8.1') && 'librabbitmq.openssl1.1' || 'librabbitmq' }}
           php-version: ${{ matrix.php-version }}
           arch: ${{ matrix.arch }}
           ts: ${{ matrix.ts }}
