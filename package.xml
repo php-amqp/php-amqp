@@ -128,6 +128,7 @@ https://github.com/php-amqp/php-amqp/compare/v2.2.0...latest
             <file name="tests/amqpconnection_heartbeat_with_consumer.phpt" role="test"/>
             <file name="tests/amqpconnection_heartbeat_with_persistent.phpt" role="test"/>
             <file name="tests/amqpconnection_nullable_setters.phpt" role="test"/>
+            <file name="tests/amqpconnection_option_parsing.phpt" role="test"/>
             <file name="tests/amqpconnection_persistent_construct_basic.phpt" role="test"/>
             <file name="tests/amqpconnection_persistent_in_use.phpt" role="test"/>
             <file name="tests/amqpconnection_persistent_reusable.phpt" role="test"/>

@@ -87,23 +87,6 @@ zend_object_handlers amqp_connection_object_handlers;
         );                                                                                                             \
     }
 
-#define PHP_AMQP_EXTRACT_CONNECTION_BOOL(name)                                                                         \
-    zdata = NULL;                                                                                                      \
-    if (ini_arr && (zdata = zend_hash_str_find(HASH_OF(ini_arr), ZEND_STRL(name))) != NULL) {                          \
-        SEPARATE_ZVAL(zdata);                                                                                          \
-        convert_to_long(zdata);                                                                                        \
-    }                                                                                                                  \
-    if (zdata) {                                                                                                       \
-        zend_update_property_bool(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL(name), Z_LVAL_P(zdata));        \
-    } else {                                                                                                           \
-        zend_update_property_bool(                                                                                     \
-            this_ce,                                                                                                   \
-            PHP_AMQP_COMPAT_OBJ_P(getThis()),                                                                          \
-            ZEND_STRL(name),                                                                                           \
-            zend_ini_long_literal("amqp." name)                                                                        \
-        );                                                                                                             \
-    }
-
 static int php_amqp_connection_resource_deleter(zval *el, amqp_connection_resource *connection_resource)
 {
     if (Z_RES_P(el)->ptr == connection_resource) {
@@ -816,25 +799,48 @@ static PHP_METHOD(amqp_connection_class, __construct)
         zend_update_property_long(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("heartbeat"), Z_LVAL_P(zdata));
     }
 
-    zend_update_property_long(
-        this_ce,
-        PHP_AMQP_COMPAT_OBJ_P(getThis()),
-        ZEND_STRL("saslMethod"),
-        zend_ini_long_literal("amqp.sasl_method")
-    );
-
+    zend_long sasl_method = zend_ini_long_literal("amqp.sasl_method");
     if (ini_arr && (zdata = zend_hash_str_find(HASH_OF(ini_arr), ZEND_STRL("sasl_method"))) != NULL) {
-        SEPARATE_ZVAL(zdata);
-        convert_to_long(zdata);
-        zend_update_property_long(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("saslMethod"), Z_LVAL_P(zdata));
+        ZVAL_DEREF(zdata);
+        if (Z_TYPE_P(zdata) == IS_LONG) {
+            sasl_method = Z_LVAL_P(zdata);
+        } else if (Z_TYPE_P(zdata) != IS_STRING ||
+                   is_numeric_string(Z_STRVAL_P(zdata), Z_STRLEN_P(zdata), &sasl_method, NULL, 0) != IS_LONG) {
+            sasl_method = -1;
+        }
     }
-
+    if (!php_amqp_is_valid_sasl_method(sasl_method)) {
+        zend_throw_exception(
+            amqp_connection_exception_class_entry,
+            "Invalid SASL method given. Method must be AMQP_SASL_METHOD_PLAIN or AMQP_SASL_METHOD_EXTERNAL.",
+            0
+        );
+        RETURN_THROWS();
+    }
+    zend_update_property_long(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("saslMethod"), sasl_method);
 
     PHP_AMQP_EXTRACT_CONNECTION_STR("cacert");
     PHP_AMQP_EXTRACT_CONNECTION_STR("key");
     PHP_AMQP_EXTRACT_CONNECTION_STR("cert");
 
-    PHP_AMQP_EXTRACT_CONNECTION_BOOL("verify");
+    bool verify = true;
+    zdata = ini_arr ? zend_hash_str_find(HASH_OF(ini_arr), ZEND_STRL("verify")) : NULL;
+    if (zdata) {
+        ZVAL_DEREF(zdata);
+    }
+    if (!zdata) {
+        const char *setting = zend_ini_string_literal("amqp.verify");
+        /* The INI handler has already validated this setting. */
+        php_amqp_parse_verify(setting, strlen(setting), &verify);
+    } else if (Z_TYPE_P(zdata) == IS_TRUE || Z_TYPE_P(zdata) == IS_FALSE) {
+        verify = Z_TYPE_P(zdata) == IS_TRUE;
+    } else if (Z_TYPE_P(zdata) == IS_LONG && (Z_LVAL_P(zdata) == 0 || Z_LVAL_P(zdata) == 1)) {
+        verify = Z_LVAL_P(zdata) != 0;
+    } else if (Z_TYPE_P(zdata) != IS_STRING || !php_amqp_parse_verify(Z_STRVAL_P(zdata), Z_STRLEN_P(zdata), &verify)) {
+        zend_throw_exception(amqp_connection_exception_class_entry, "Invalid boolean value for 'verify'.", 0);
+        RETURN_THROWS();
+    }
+    zend_update_property_bool(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("verify"), verify);
 
     /* Pull the connection_name out of the $params array */
     zdata = NULL;
@@ -1711,7 +1717,7 @@ static PHP_METHOD(amqp_connection_class, setSaslMethod)
     }
 
     /* Check the method value */
-    if (method != AMQP_SASL_METHOD_PLAIN && method != AMQP_SASL_METHOD_EXTERNAL) {
+    if (!php_amqp_is_valid_sasl_method(method)) {
         zend_throw_exception(
             amqp_connection_exception_class_entry,
             "Invalid SASL method given. Method must be AMQP_SASL_METHOD_PLAIN or AMQP_SASL_METHOD_EXTERNAL.",

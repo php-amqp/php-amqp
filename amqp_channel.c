@@ -1146,7 +1146,7 @@ PHP_METHOD(amqp_channel_class, waitForBasicReturn)
         RETURN_THROWS();
     }
 
-    if (timeout < 0) {
+    if (!php_amqp_is_valid_timeout(timeout)) {
         zend_throw_exception(amqp_channel_exception_class_entry, "Timeout must be greater than or equal to zero.", 0);
         return;
     }
@@ -1297,7 +1297,7 @@ PHP_METHOD(amqp_channel_class, waitForConfirm)
         RETURN_THROWS();
     }
 
-    if (timeout < 0) {
+    if (!php_amqp_is_valid_timeout(timeout)) {
         zend_throw_exception(amqp_channel_exception_class_entry, "Timeout must be greater than or equal to zero.", 0);
         return;
     }
