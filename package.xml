@@ -45,6 +45,7 @@ https://github.com/php-amqp/php-amqp/compare/v2.2.0...latest
             <file name="benchmark.php" role="doc"/>
             <file name="CREDITS" role="doc"/>
             <file name="LICENSE" role="doc"/>
+            <file name="tests/_fake_broker.php.inc" role="test"/>
             <file name="tests/_test_helpers.php.inc" role="test"/>
             <file name="amqp.c" role="src"/>
             <file name="amqp_basic_properties.c" role="src"/>
@@ -223,6 +224,7 @@ https://github.com/php-amqp/php-amqp/compare/v2.2.0...latest
             <file name="tests/amqpqueue_consume_basic.phpt" role="test"/>
             <file name="tests/amqpqueue_consume_fork_in_callback.phpt" role="test"/>
             <file name="tests/amqpqueue_consume_multiple.phpt" role="test"/>
+            <file name="tests/amqpqueue_consume_invalid_channel.phpt" role="test"/>
             <file name="tests/amqpqueue_consume_multiple_no_doubles.phpt" role="test"/>
             <file name="tests/amqpqueue_consume_nonexistent.phpt" role="test"/>
             <file name="tests/amqpqueue_consume_null_consumer_key.phpt" role="test"/>

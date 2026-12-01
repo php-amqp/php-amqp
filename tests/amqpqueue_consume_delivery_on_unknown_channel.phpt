@@ -70,6 +70,7 @@ $q->setFlags(AMQP_AUTODELETE);
 $q->declareQueue();
 (new AMQPExchange($ch))->publish('message', $q->getName());
 
+// librabbitmq >= 0.18 already rejects deliveries on channel ids above channel-max itself
 try {
     $q->consume(function () {
         echo "callback must not be called\n";
@@ -84,6 +85,6 @@ proc_close($proxy);
 unlink($proxyFile);
 ?>
 ==DONE==
---EXPECT--
-AMQPQueueException: Orphaned channel. Please, report a bug.
+--EXPECTREGEX--
+(AMQPQueueException: Received delivery on invalid channel 5|AMQPException: invalid AMQP data)
 ==DONE==

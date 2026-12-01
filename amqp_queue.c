@@ -727,10 +727,40 @@ static PHP_METHOD(amqp_queue_class, consume)
                 }
             }
 
+            /* Other library errors carry no message yet, without this the exception would get a stale or empty one */
+            if (AMQP_RESPONSE_LIBRARY_EXCEPTION == res.reply_type &&
+                AMQP_STATUS_UNEXPECTED_STATE != res.library_error) {
+                php_amqp_error_advanced(
+                    res,
+                    &PHP_AMQP_G(error_message),
+                    channel_resource->connection_resource,
+                    channel_resource,
+                    0
+                );
+            }
+
             /* Mark connection resource as closed to prevent sending any further requests */
             channel_resource->connection_resource->is_connected = '\0';
             php_amqp_disconnect_force(channel_resource->connection_resource);
             php_amqp_zend_throw_exception_short(res, amqp_queue_exception_class_entry);
+            php_amqp_maybe_release_buffers_on_channel(channel_resource->connection_resource, channel_resource);
+
+            RETURN_THROWS();
+        }
+
+        // The channel comes from the broker, validate it before using it as a slot index
+        if (envelope.channel == 0 || envelope.channel > channel_resource->connection_resource->max_slots) {
+            zend_throw_exception_ex(
+                amqp_queue_exception_class_entry,
+                0,
+                "Received delivery on invalid channel %d",
+                envelope.channel
+            );
+            amqp_destroy_envelope(&envelope);
+
+            /* Broker violated the protocol, the connection cannot be trusted anymore */
+            channel_resource->connection_resource->is_connected = '\0';
+            php_amqp_disconnect_force(channel_resource->connection_resource);
             php_amqp_maybe_release_buffers_on_channel(channel_resource->connection_resource, channel_resource);
 
             RETURN_THROWS();
