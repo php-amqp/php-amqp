@@ -113,29 +113,34 @@ static int php_amqp_connection_resource_deleter(zval *el, amqp_connection_resour
     return ZEND_HASH_APPLY_KEEP;
 }
 
+/* Strings are length-prefixed so that separators inside values cannot make different parameters produce the same key */
+#define PHP_AMQP_HASH_STR(str) ((str) ? strlen(str) : 0), ((str) ? (str) : "")
+
 static size_t php_amqp_get_connection_hash(amqp_connection_params *params, char **hash)
 {
     return spprintf(
         hash,
         0,
-        "amqp_conn_res_h:%s_p:%d_v:%s_l:%s_p:%s_f:%d_c:%d_h:%d_cacert:%s_cert:%s_key:%s_verify:%d_sasl_method:%d_"
-        "connection_name:%s",
-        params->host,
+        "amqp_conn_res_h:%zu:%s_p:%d_v:%zu:%s_l:%zu:%s_p:%zu:%s_f:%d_c:%d_h:%d_cacert:%zu:%s_cert:%zu:%s_key:%zu:%s_"
+        "verify:%d_sasl_method:%d_connection_name:%zu:%s",
+        PHP_AMQP_HASH_STR(params->host),
         params->port,
-        params->vhost,
-        params->login,
-        params->password,
+        PHP_AMQP_HASH_STR(params->vhost),
+        PHP_AMQP_HASH_STR(params->login),
+        PHP_AMQP_HASH_STR(params->password),
         params->frame_max,
         params->channel_max,
         params->heartbeat,
-        params->cacert,
-        params->cert,
-        params->key,
+        PHP_AMQP_HASH_STR(params->cacert),
+        PHP_AMQP_HASH_STR(params->cert),
+        PHP_AMQP_HASH_STR(params->key),
         params->verify,
         params->sasl_method,
-        params->connection_name
+        PHP_AMQP_HASH_STR(params->connection_name)
     );
 }
+
+#undef PHP_AMQP_HASH_STR
 
 static void php_amqp_cleanup_connection_resource(amqp_connection_resource *connection_resource)
 {
