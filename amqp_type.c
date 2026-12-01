@@ -290,7 +290,9 @@ bool php_amqp_type_zval_to_amqp_value_internal(zval *value, amqp_field_value_t *
                 );
 
                 field->kind = AMQP_FIELD_KIND_TIMESTAMP;
-                field->value.u64 = Z_DVAL(result_zv);
+                /* AMQPTimestamp::MAX is 2^64, which is out of range for uint64_t and converts differently per platform */
+                field->value.u64 =
+                    Z_DVAL(result_zv) >= 18446744073709551616.0 ? UINT64_MAX : (uint64_t) Z_DVAL(result_zv);
 
                 zval_ptr_dtor(&result_zv);
 
