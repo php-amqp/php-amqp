@@ -376,13 +376,10 @@ int php_amqp_set_resource_rpc_timeout(amqp_connection_resource *resource, double
 #if AMQP_VERSION_MAJOR * 100 + AMQP_VERSION_MINOR * 10 + AMQP_VERSION_PATCH >= 90
     struct timeval rpc_timeout;
 
-    if (timeout == 0.)
-        return 1;
-
     rpc_timeout.tv_sec = (int) floor(timeout);
     rpc_timeout.tv_usec = (int) ((timeout - floor(timeout)) * 1.e+6);
 
-    if (AMQP_STATUS_OK != amqp_set_rpc_timeout(resource->connection_state, &rpc_timeout)) {
+    if (AMQP_STATUS_OK != amqp_set_rpc_timeout(resource->connection_state, timeout == 0.0 ? NULL : &rpc_timeout)) {
         zend_throw_exception(amqp_connection_exception_class_entry, "Cannot set rpc_timeout", 0);
         return 0;
     }
@@ -510,6 +507,11 @@ amqp_connection_resource *connection_resource_constructor(amqp_connection_params
 
     /* Create the connection */
     resource->connection_state = amqp_new_connection();
+    if (!resource->connection_state) {
+        pefree(resource, persistent);
+        zend_throw_exception(amqp_connection_exception_class_entry, "Could not allocate AMQP connection state.", 0);
+        return NULL;
+    }
 
     /* Create socket object */
     if (params->cacert) {
