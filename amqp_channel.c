@@ -1137,6 +1137,8 @@ PHP_METHOD(amqp_channel_class, waitForBasicReturn)
     assert(channel_resource->channel_id > 0);
 
     while (1) {
+        /* The return callback may have closed the channel or the connection */
+        PHP_AMQP_VERIFY_CHANNEL_RESOURCE(channel_resource, "Could not wait for basic.return method.");
         /* The callback may have forked: a child returning into this loop must not read from the parent's socket */
         PHP_AMQP_VERIFY_CONNECTION_OWNER(
             channel_resource->connection_resource,
@@ -1290,6 +1292,8 @@ PHP_METHOD(amqp_channel_class, waitForConfirm)
         {AMQP_BASIC_ACK_METHOD, AMQP_BASIC_NACK_METHOD, AMQP_BASIC_RETURN_METHOD, 0};
 
     while (1) {
+        /* The confirm or return callbacks may have closed the channel or the connection */
+        PHP_AMQP_VERIFY_CHANNEL_RESOURCE(channel_resource, "Could not wait for confirm methods.");
         /* The callback may have forked: a child returning into this loop must not read from the parent's socket */
         PHP_AMQP_VERIFY_CONNECTION_OWNER(channel_resource->connection_resource, "Could not wait for confirm methods.");
 
