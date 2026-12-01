@@ -115,4 +115,6 @@ pamqp-stubs-validate
 Say we want to release "1.10.11" next. We first run `./infra/tools/pamqp-release-cut 1.10.11`. This will update the
 version numbers and pre-populate the changelog with the latest git commits between the previous version and now. It will
 prompt you to edit the changelog. Once the release is done it tells you what to do next.
+Pushing the tag triggers the Windows workflow, which builds the DLLs and uploads them to a draft GitHub release for the
+tag. Review and publish that release.
 Run `./infra/tools/pamqp-release-finalize 1.10.12dev` to bring latest back into development mode afterward.
