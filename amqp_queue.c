@@ -521,7 +521,9 @@ static PHP_METHOD(amqp_queue_class, get)
     if (PHP_AMQP_MAYBE_ERROR(res, channel_resource, channel_resource->connection_resource)) {
         php_amqp_zend_throw_exception_short(res, amqp_queue_exception_class_entry);
         php_amqp_maybe_release_buffers_on_channel(channel_resource->connection_resource, channel_resource);
-        amqp_destroy_envelope(&envelope);
+        /* amqp_read_message() already released the message on failure, destroying the envelope would free it twice */
+        amqp_bytes_free(envelope.exchange);
+        amqp_bytes_free(envelope.routing_key);
         return;
     }
 
