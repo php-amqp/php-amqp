@@ -69,3 +69,11 @@ function consumeThings($message, $queue) {
     var_dump($message);
     return false;
 }
+
+function librabbitmq_version() {
+    ob_start();
+    (new ReflectionExtension('amqp'))->info();
+    preg_match('/librabbitmq version => (\S+)/', ob_get_clean(), $matches);
+
+    return $matches[1];
+}

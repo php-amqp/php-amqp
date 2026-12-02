@@ -517,8 +517,21 @@ amqp_connection_resource *connection_resource_constructor(amqp_connection_params
         return NULL;
     }
 
+#if AMQP_VERSION < AMQP_VERSION_CODE(0, 14, 0, 0)
+    if (params->default_ca) {
+        zend_throw_exception(
+            amqp_connection_exception_class_entry,
+            "Socket error: using the default CA certificates requires librabbitmq 0.14.0 or later.",
+            0
+        );
+        connection_resource_destructor(resource, persistent);
+
+        return NULL;
+    }
+#endif
+
     /* Create socket object */
-    if (params->cacert) {
+    if (params->cacert || params->default_ca) {
         resource->socket = amqp_ssl_socket_new(resource->connection_state);
 
         if (!resource->socket) {
@@ -533,7 +546,7 @@ amqp_connection_resource *connection_resource_constructor(amqp_connection_params
         }
 
 
-        if (amqp_ssl_socket_set_cacert(resource->socket, params->cacert) != AMQP_STATUS_OK) {
+        if (params->cacert && amqp_ssl_socket_set_cacert(resource->socket, params->cacert) != AMQP_STATUS_OK) {
             zend_throw_exception(
                 amqp_connection_exception_class_entry,
                 "Socket error: could not set CA certificate.",
@@ -543,6 +556,19 @@ amqp_connection_resource *connection_resource_constructor(amqp_connection_params
 
             return NULL;
         }
+
+#if AMQP_VERSION >= AMQP_VERSION_CODE(0, 14, 0, 0)
+        if (params->default_ca && amqp_ssl_socket_enable_default_verify_paths(resource->socket) != AMQP_STATUS_OK) {
+            zend_throw_exception(
+                amqp_connection_exception_class_entry,
+                "Socket error: could not load the default CA certificates.",
+                0
+            );
+            connection_resource_destructor(resource, persistent);
+
+            return NULL;
+        }
+#endif
 
 #if AMQP_VERSION_MAJOR * 100 + AMQP_VERSION_MINOR * 10 + AMQP_VERSION_PATCH >= 80
         amqp_ssl_socket_set_verify_peer(resource->socket, params->verify);
@@ -570,7 +596,8 @@ amqp_connection_resource *connection_resource_constructor(amqp_connection_params
         if (params->cert || params->key) {
             zend_throw_exception(
                 amqp_connection_exception_class_entry,
-                "Socket error: a TLS client certificate or key was configured without a CA certificate (cacert); "
+                "Socket error: a TLS client certificate or key was configured without a CA certificate (cacert or "
+                "default_ca); "
                 "refusing to fall back to an unencrypted connection.",
                 0
             );

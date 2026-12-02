@@ -58,6 +58,7 @@ typedef struct _amqp_connection_params {
     char *cert;
     char *key;
     int verify;
+    int default_ca;
     int sasl_method;
     char *connection_name;
 } amqp_connection_params;

@@ -37,6 +37,8 @@ class AMQPConnection
 
     private bool $verify = true;
 
+    private bool $defaultCa = false;
+
     private int $saslMethod = AMQP_SASL_METHOD_PLAIN;
 
     private ?string $connectionName;
@@ -74,6 +76,8 @@ class AMQPConnection
      *      'key'    => Path to the client key in PEM format.
      *      'verify' => Enable or disable peer verification. If peer verification is enabled then the common name in the
      *                  server certificate must match the server name. Peer verification is enabled by default.
+     *      'default_ca' => Use the default CA certificates of the system to verify the peer. Can be combined with
+     *                      'cacert'. Requires librabbitmq 0.14.0 or later. Disabled by default.
      *
      *      'connection_name' => A user determined name for the connection
      * )
@@ -446,6 +450,27 @@ class AMQPConnection
      * Enable or disable peer verification
      */
     public function setVerify(bool $verify): void
+    {
+    }
+
+    /**
+     * Get whether the default CA certificates of the system are used to verify the peer
+     */
+    public function isDefaultCaEnabled(): bool
+    {
+    }
+
+    /**
+     * Use the default CA certificates of the system to verify the peer. Requires librabbitmq 0.14.0 or later.
+     */
+    public function enableDefaultCa(): void
+    {
+    }
+
+    /**
+     * Do not use the default CA certificates of the system to verify the peer
+     */
+    public function disableDefaultCa(): void
     {
     }
 

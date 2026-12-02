@@ -45,7 +45,7 @@ $cnn->connect();
 echo ($cnn->isConnected() ? 'connected' : 'disconnected'), PHP_EOL;
 ?>
 --EXPECTF--
-object(AMQPConnection)#1 (18) {
+object(AMQPConnection)#1 (19) {
   ["login":"AMQPConnection":private]=>
   string(5) "guest"
   ["password":"AMQPConnection":private]=>
@@ -78,6 +78,8 @@ object(AMQPConnection)#1 (18) {
   string(%d) "%s/sasl-client/cert.pem"
   ["verify":"AMQPConnection":private]=>
   bool(true)
+  ["defaultCa":"AMQPConnection":private]=>
+  bool(false)
   ["saslMethod":"AMQPConnection":private]=>
   int(1)
   ["connectionName":"AMQPConnection":private]=>
@@ -85,7 +87,7 @@ object(AMQPConnection)#1 (18) {
 }
 connected
 
-object(AMQPConnection)#2 (18) {
+object(AMQPConnection)#2 (19) {
   ["login":"AMQPConnection":private]=>
   string(5) "guest"
   ["password":"AMQPConnection":private]=>
@@ -118,6 +120,8 @@ object(AMQPConnection)#2 (18) {
   string(%d) "%s/sasl-client/cert.pem"
   ["verify":"AMQPConnection":private]=>
   bool(true)
+  ["defaultCa":"AMQPConnection":private]=>
+  bool(false)
   ["saslMethod":"AMQPConnection":private]=>
   int(1)
   ["connectionName":"AMQPConnection":private]=>
