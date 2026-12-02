@@ -244,6 +244,16 @@ void amqp_channel_free(zend_object *object)
         efree(channel->gc_data);
     }
 
+    if (channel->ack_consumers) {
+        zend_hash_destroy(channel->ack_consumers);
+        FREE_HASHTABLE(channel->ack_consumers);
+    }
+
+    if (channel->cancelled_consumers) {
+        zend_hash_destroy(channel->cancelled_consumers);
+        FREE_HASHTABLE(channel->cancelled_consumers);
+    }
+
     php_amqp_clean_callbacks(&channel->callbacks);
 
     zend_object_std_dtor(&channel->zo);
