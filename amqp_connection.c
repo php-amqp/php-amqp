@@ -146,16 +146,12 @@ static void php_amqp_cleanup_connection_resource(amqp_connection_resource *conne
             );
         }
 
-        zend_list_delete(resource);
-    } else {
-        if (connection_resource->is_persistent) {
-            connection_resource->resource = NULL;
-        }
-
-        if (connection_resource->resource != NULL) {
-            zend_list_delete(resource);
-        }
+    } else if (connection_resource->is_persistent) {
+        connection_resource->resource = NULL;
     }
+
+    /* Every checkout registers a request handle, including persistent transports. */
+    zend_list_delete(resource);
 }
 
 static void php_amqp_disconnect(amqp_connection_resource *resource)
@@ -1499,16 +1495,17 @@ static PHP_METHOD(amqp_connection_class, setRpcTimeout)
     /* Get the connection object out of the store */
     connection = PHP_AMQP_GET_CONNECTION(getThis());
 
-    zend_update_property_double(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("rpcTimeout"), rpc_timeout);
-
     if (PHP_AMQP_IS_CONNECTED_IN_THIS_PROCESS(connection)) {
         if (php_amqp_set_resource_rpc_timeout(connection->connection_resource, rpc_timeout) == 0) {
 
             php_amqp_disconnect_force(connection->connection_resource);
 
-            zend_throw_exception(amqp_connection_exception_class_entry, "Could not set connect timeout", 0);
+            zend_throw_exception(amqp_connection_exception_class_entry, "Could not set RPC timeout", 0);
+            return;
         }
     }
+
+    zend_update_property_double(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("rpcTimeout"), rpc_timeout);
 }
 /* }}} */
 
