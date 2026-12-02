@@ -20,7 +20,7 @@ var_dump($ch);
 --EXPECTF--
 object(AMQPChannel)#2 (6) {
   ["connection":"AMQPChannel":private]=>
-  object(AMQPConnection)#1 (18) {
+  object(AMQPConnection)#1 (19) {
     ["login":"AMQPConnection":private]=>
     string(5) "guest"
     ["password":"AMQPConnection":private]=>
@@ -53,6 +53,8 @@ object(AMQPChannel)#2 (6) {
     NULL
     ["verify":"AMQPConnection":private]=>
     bool(true)
+    ["defaultCa":"AMQPConnection":private]=>
+    bool(false)
     ["saslMethod":"AMQPConnection":private]=>
     int(0)
     ["connectionName":"AMQPConnection":private]=>
@@ -72,7 +74,7 @@ object(AMQPChannel)#2 (6) {
 }
 object(AMQPChannel)#2 (6) {
   ["connection":"AMQPChannel":private]=>
-  object(AMQPConnection)#1 (18) {
+  object(AMQPConnection)#1 (19) {
     ["login":"AMQPConnection":private]=>
     string(5) "guest"
     ["password":"AMQPConnection":private]=>
@@ -105,6 +107,8 @@ object(AMQPChannel)#2 (6) {
     NULL
     ["verify":"AMQPConnection":private]=>
     bool(true)
+    ["defaultCa":"AMQPConnection":private]=>
+    bool(false)
     ["saslMethod":"AMQPConnection":private]=>
     int(0)
     ["connectionName":"AMQPConnection":private]=>
