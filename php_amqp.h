@@ -511,6 +511,8 @@ bool php_amqp_is_valid_identifier(zend_string *val);
 bool php_amqp_is_valid_credential(zend_string *val);
 bool php_amqp_is_valid_port(zend_long val);
 bool php_amqp_is_valid_timeout(double timeout);
+bool php_amqp_parse_verify(const char *text, size_t length, bool *verify);
+bool php_amqp_is_valid_sasl_method(zend_long method);
 bool php_amqp_is_valid_channel_max(zend_long val);
 bool php_amqp_is_valid_frame_size_max(zend_long val);
 bool php_amqp_is_valid_heartbeat(zend_long val);

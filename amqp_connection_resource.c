@@ -347,7 +347,7 @@ int php_amqp_set_resource_read_timeout(amqp_connection_resource *resource, doubl
     if (timeout == 0.) {
         read_timeout = 0;
     } else {
-        read_timeout = (int) (max(timeout * 1.e+3 - .5e+3, 1.));
+        read_timeout = (DWORD) (max(timeout * 1.e+3 - .5e+3, 1.));
     }
 #else
     struct timeval read_timeout;
@@ -401,7 +401,7 @@ int php_amqp_set_resource_write_timeout(amqp_connection_resource *resource, doub
     if (timeout == 0.) {
         write_timeout = 0;
     } else {
-        write_timeout = (int) (max(timeout * 1.e+3 - .5e+3, 1.));
+        write_timeout = (DWORD) (max(timeout * 1.e+3 - .5e+3, 1.));
     }
 #else
     struct timeval write_timeout;
