@@ -20,8 +20,8 @@ if test "$PHP_AMQP" != "no"; then
                 PHP_REF_FOUND_VERNUM=`${PHP_CONFIG} --vernum`
         fi
 
-	if test "$PHP_REF_FOUND_VERNUM" -lt "50600"; then
-		AC_MSG_ERROR([PHP version not supported, >= 5.6 required, but $PHP_REF_FOUND_VERSION found])
+	if test "$PHP_REF_FOUND_VERNUM" -lt "70400"; then
+		AC_MSG_ERROR([PHP version not supported, >= 7.4 required, but $PHP_REF_FOUND_VERSION found])
 	else
 		AC_MSG_RESULT([supported ($PHP_REF_FOUND_VERSION)])
 	fi
@@ -104,55 +104,29 @@ if test "$PHP_AMQP" != "no"; then
 		dnl # --with-amqp -> add include path
 		PHP_ADD_INCLUDE($AMQP_DIR/include)
 
-		old_CFLAGS=$CFLAGS
-		CFLAGS="$CFLAGS -I$AMQP_DIR/include"
+		AS_IF([test "$HAVE_LIBRABBITMQ_NEW_LAYOUT" = 1],
+			[amqp_header=rabbitmq-c/amqp.h], [amqp_header=amqp.h])
+		saved_CPPFLAGS=$CPPFLAGS
+		CPPFLAGS="-I$AMQP_DIR/include $CPPFLAGS"
+		AC_MSG_CHECKING([for librabbitmq headers version 0.8.0 or greater])
+		AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[
+			#include <$amqp_header>
+			#if AMQP_VERSION < AMQP_VERSION_CODE(0, 8, 0, 0)
+			#error librabbitmq is too old
+			#endif
+		]], [])], [AC_MSG_RESULT([yes])], [AC_MSG_ERROR([librabbitmq headers version 0.8.0 or greater required])])
+		AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[
+			#include <$amqp_header>
+			#if AMQP_VERSION < AMQP_VERSION_CODE(0, 10, 0, 0)
+			#error librabbitmq predates 0.10.0
+			#endif
+		]], [])], [], [AC_MSG_WARN([librabbitmq 0.10.0 or greater recommended])])
+		CPPFLAGS=$saved_CPPFLAGS
 
-		AC_CACHE_CHECK(for librabbitmq version, ac_cv_librabbitmq_version, [
-			AC_RUN_IFELSE([AC_LANG_SOURCE([[
-				#include "amqp.h"
-				#include <stdio.h>
-
-				int main ()
-				{
-					FILE *testfile = fopen("conftestval", "w");
-
-					if (NULL == testfile) {
-						return 1;
-					}
-
-					fprintf(testfile, "%s\n", AMQ_VERSION_STRING);
-					fclose(testfile);
-
-					return 0;
-				}
-			]])],[ac_cv_librabbitmq_version=`cat ./conftestval`],[ac_cv_librabbitmq_version=NONE],[ac_cv_librabbitmq_version=NONE])
-		])
-
-		CFLAGS=$old_CFLAGS
-
-		if test "$ac_cv_librabbitmq_version" != "NONE"; then
-			ac_IFS=$IFS
-			IFS=.
-			set $ac_cv_librabbitmq_version
-			IFS=$ac_IFS
-			LIBRABBITMQ_API_VERSION=`expr [$]1 \* 1000000 + [$]2 \* 1000 + [$]3`
-
-			if test "$LIBRABBITMQ_API_VERSION" -lt 8000 ; then
-				 AC_MSG_ERROR([librabbitmq must be version 0.8.0 or greater, $ac_cv_librabbitmq_version version given instead])
-			fi
-
-			if test "$LIBRABBITMQ_API_VERSION" -lt 10000 ; then
-				 AC_MSG_WARN([librabbitmq 0.10.0 or greater recommended, current version is $ac_cv_librabbitmq_version])
-			fi
-		else
-			AC_MSG_ERROR([could not determine librabbitmq version])
-		fi
-
-		dnl # --with-amqp -> check for lib and symbol presence
-		LIBNAME=rabbitmq
-		LIBSYMBOL=rabbitmq
-
-		PHP_ADD_LIBRARY_WITH_PATH($LIBNAME, $AMQP_DIR/$PHP_LIBDIR, AMQP_SHARED_LIBADD)
+		PHP_CHECK_LIBRARY([rabbitmq], [amqp_new_connection], [],
+			[AC_MSG_ERROR([cannot link librabbitmq from $AMQP_DIR/$PHP_LIBDIR])],
+			[-L$AMQP_DIR/$PHP_LIBDIR])
+		PHP_ADD_LIBRARY_WITH_PATH([rabbitmq], [$AMQP_DIR/$PHP_LIBDIR], [AMQP_SHARED_LIBADD])
 	fi
 
 	AC_MSG_CHECKING([for new librabbitmq layout])
