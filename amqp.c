@@ -262,6 +262,7 @@ PHP_INI_BEGIN()
     PHP_INI_ENTRY("amqp.cert", DEFAULT_CERT, PHP_INI_ALL, NULL)
     PHP_INI_ENTRY("amqp.key", DEFAULT_KEY, PHP_INI_ALL, NULL)
     PHP_INI_ENTRY("amqp.verify", DEFAULT_VERIFY, PHP_INI_ALL, onUpdateVerify)
+    PHP_INI_ENTRY("amqp.default_ca", DEFAULT_DEFAULT_CA, PHP_INI_ALL, NULL)
     PHP_INI_ENTRY("amqp.sasl_method", "0", PHP_INI_ALL, onUpdateSaslMethod)
     STD_PHP_INI_ENTRY(
         "amqp.serialization_depth",

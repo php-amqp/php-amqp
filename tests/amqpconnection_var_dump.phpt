@@ -23,7 +23,7 @@ var_dump($cnn);
 ?>
 --EXPECTF--
 bool(false)
-object(AMQPConnection)#1 (18) {
+object(AMQPConnection)#1 (19) {
   ["login":"AMQPConnection":private]=>
   string(5) "guest"
   ["password":"AMQPConnection":private]=>
@@ -56,6 +56,8 @@ object(AMQPConnection)#1 (18) {
   NULL
   ["verify":"AMQPConnection":private]=>
   bool(true)
+  ["defaultCa":"AMQPConnection":private]=>
+  bool(false)
   ["saslMethod":"AMQPConnection":private]=>
   int(0)
   ["connectionName":"AMQPConnection":private]=>
@@ -63,7 +65,7 @@ object(AMQPConnection)#1 (18) {
 }
 bool(true)
 bool(true)
-object(AMQPConnection)#1 (18) {
+object(AMQPConnection)#1 (19) {
   ["login":"AMQPConnection":private]=>
   string(5) "guest"
   ["password":"AMQPConnection":private]=>
@@ -96,13 +98,15 @@ object(AMQPConnection)#1 (18) {
   NULL
   ["verify":"AMQPConnection":private]=>
   bool(true)
+  ["defaultCa":"AMQPConnection":private]=>
+  bool(false)
   ["saslMethod":"AMQPConnection":private]=>
   int(0)
   ["connectionName":"AMQPConnection":private]=>
   NULL
 }
 bool(false)
-object(AMQPConnection)#1 (18) {
+object(AMQPConnection)#1 (19) {
   ["login":"AMQPConnection":private]=>
   string(5) "guest"
   ["password":"AMQPConnection":private]=>
@@ -135,6 +139,8 @@ object(AMQPConnection)#1 (18) {
   NULL
   ["verify":"AMQPConnection":private]=>
   bool(true)
+  ["defaultCa":"AMQPConnection":private]=>
+  bool(false)
   ["saslMethod":"AMQPConnection":private]=>
   int(0)
   ["connectionName":"AMQPConnection":private]=>
