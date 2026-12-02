@@ -29,6 +29,11 @@
 #else
     #include <amqp.h>
 #endif
+/* ZEND_LONG_FMT expands to PRId64/PRId32, which PHP 7.4 on Windows does not pull in */
+#if HAVE_INTTYPES_H || defined(PHP_WIN32)
+    #include <inttypes.h>
+#endif
+
 #include "Zend/zend_interfaces.h"
 #include "Zend/zend_exceptions.h"
 #include "amqp_value.h"
