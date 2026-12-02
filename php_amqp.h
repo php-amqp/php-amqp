@@ -279,6 +279,7 @@ struct _amqp_connection_object {
 #define DEFAULT_CERT ""
 #define DEFAULT_KEY ""
 #define DEFAULT_VERIFY "1"
+#define DEFAULT_DEFAULT_CA "0"
 #define DEFAULT_SERIALIZATION_DEPTH "128"
 
 #define IS_PASSIVE(bitmask) (AMQP_PASSIVE & (bitmask)) ? 1 : 0
