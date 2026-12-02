@@ -1144,7 +1144,7 @@ PHP_METHOD(amqp_channel_class, waitForBasicReturn)
 {
     amqp_channel_object *channel;
     amqp_channel_resource *channel_resource;
-    amqp_method_t method;
+    amqp_frame_t frame;
 
     int status;
 
@@ -1191,7 +1191,7 @@ PHP_METHOD(amqp_channel_class, waitForBasicReturn)
             channel_resource->connection_resource->connection_state,
             channel_resource->channel_id,
             AMQP_BASIC_RETURN_METHOD,
-            &method,
+            &frame,
             tv_ptr
         );
 
@@ -1207,12 +1207,15 @@ PHP_METHOD(amqp_channel_class, waitForBasicReturn)
             amqp_rpc_reply_t res;
 
             if (AMQP_RESPONSE_SERVER_EXCEPTION == status) {
-                res.reply_type = AMQP_RESPONSE_SERVER_EXCEPTION;
-                res.reply = method;
-            } else {
-                res.reply_type = AMQP_RESPONSE_LIBRARY_EXCEPTION;
-                res.library_error = status;
+                php_amqp_handle_server_close(
+                    channel_resource->connection_resource,
+                    &frame,
+                    amqp_queue_exception_class_entry
+                );
+                return;
             }
+            res.reply_type = AMQP_RESPONSE_LIBRARY_EXCEPTION;
+            res.library_error = status;
 
             php_amqp_error(res, &PHP_AMQP_G(error_message), channel_resource->connection_resource, channel_resource);
 
@@ -1226,7 +1229,7 @@ PHP_METHOD(amqp_channel_class, waitForBasicReturn)
             return;
         }
 
-        status = php_amqp_handle_basic_return(&PHP_AMQP_G(error_message), channel, &method);
+        status = php_amqp_handle_basic_return(&PHP_AMQP_G(error_message), channel, &frame.payload.method);
 
         if (EG(exception) || PHP_AMQP_RESOURCE_RESPONSE_BREAK == status) {
             break;
@@ -1294,7 +1297,7 @@ PHP_METHOD(amqp_channel_class, waitForConfirm)
 {
     amqp_channel_object *channel;
     amqp_channel_resource *channel_resource;
-    amqp_method_t method;
+    amqp_frame_t frame;
 
     int status;
 
@@ -1345,7 +1348,7 @@ PHP_METHOD(amqp_channel_class, waitForConfirm)
             channel_resource->connection_resource->connection_state,
             channel_resource->channel_id,
             expected_methods,
-            &method,
+            &frame,
             tv_ptr
         );
 
@@ -1361,12 +1364,15 @@ PHP_METHOD(amqp_channel_class, waitForConfirm)
             amqp_rpc_reply_t res;
 
             if (AMQP_RESPONSE_SERVER_EXCEPTION == status) {
-                res.reply_type = AMQP_RESPONSE_SERVER_EXCEPTION;
-                res.reply = method;
-            } else {
-                res.reply_type = AMQP_RESPONSE_LIBRARY_EXCEPTION;
-                res.library_error = status;
+                php_amqp_handle_server_close(
+                    channel_resource->connection_resource,
+                    &frame,
+                    amqp_channel_exception_class_entry
+                );
+                return;
             }
+            res.reply_type = AMQP_RESPONSE_LIBRARY_EXCEPTION;
+            res.library_error = status;
 
             php_amqp_error(res, &PHP_AMQP_G(error_message), channel_resource->connection_resource, channel_resource);
 
@@ -1380,15 +1386,15 @@ PHP_METHOD(amqp_channel_class, waitForConfirm)
             return;
         }
 
-        switch (method.id) {
+        switch (frame.payload.method.id) {
             case AMQP_BASIC_ACK_METHOD:
-                status = php_amqp_handle_basic_ack(&PHP_AMQP_G(error_message), channel, &method);
+                status = php_amqp_handle_basic_ack(&PHP_AMQP_G(error_message), channel, &frame.payload.method);
                 break;
             case AMQP_BASIC_NACK_METHOD:
-                status = php_amqp_handle_basic_nack(&PHP_AMQP_G(error_message), channel, &method);
+                status = php_amqp_handle_basic_nack(&PHP_AMQP_G(error_message), channel, &frame.payload.method);
                 break;
             case AMQP_BASIC_RETURN_METHOD:
-                status = php_amqp_handle_basic_return(&PHP_AMQP_G(error_message), channel, &method);
+                status = php_amqp_handle_basic_return(&PHP_AMQP_G(error_message), channel, &frame.payload.method);
                 break;
             default:
                 status = AMQP_STATUS_WRONG_METHOD;

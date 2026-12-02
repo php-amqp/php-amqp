@@ -52,6 +52,6 @@ var_dump($cnn->isConnected());
 ?>
 ==DONE==
 --EXPECTF--
-AMQPException: Server connection error: 320, message: CONNECTION_FORCED - %s
+AMQPConnectionException: Server connection error: 320, message: CONNECTION_FORCED - %s
 bool(false)
 ==DONE==

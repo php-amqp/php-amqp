@@ -42,32 +42,24 @@ int amqp_simple_wait_method_list_noblock(
     amqp_connection_state_t state,
     amqp_channel_t expected_channel,
     amqp_method_number_t *expected_methods,
-    amqp_method_t *output,
+    amqp_frame_t *frame,
     struct timeval *timeout
 )
 {
-    amqp_frame_t frame;
-    int res = amqp_simple_wait_frame_noblock(state, &frame, timeout);
-
-    if (AMQP_STATUS_OK != res) {
+    int res = amqp_simple_wait_frame_noblock(state, frame, timeout);
+    if (res != AMQP_STATUS_OK) {
         return res;
     }
-
-    if (AMQP_FRAME_METHOD != frame.frame_type || expected_channel != frame.channel ||
-        !amqp_id_in_reply_list(frame.payload.method.id, expected_methods)) {
-
-        if (AMQP_CHANNEL_CLOSE_METHOD == frame.payload.method.id ||
-            AMQP_CONNECTION_CLOSE_METHOD == frame.payload.method.id) {
-
-            *output = frame.payload.method;
-
-            return AMQP_RESPONSE_SERVER_EXCEPTION;
-        }
-
+    if (frame->frame_type != AMQP_FRAME_METHOD) {
         return AMQP_STATUS_WRONG_METHOD;
     }
-
-    *output = frame.payload.method;
+    if (frame->payload.method.id == AMQP_CHANNEL_CLOSE_METHOD ||
+        frame->payload.method.id == AMQP_CONNECTION_CLOSE_METHOD) {
+        return AMQP_RESPONSE_SERVER_EXCEPTION;
+    }
+    if (frame->channel != expected_channel || !amqp_id_in_reply_list(frame->payload.method.id, expected_methods)) {
+        return AMQP_STATUS_WRONG_METHOD;
+    }
     return AMQP_STATUS_OK;
 }
 
@@ -76,14 +68,14 @@ int amqp_simple_wait_method_noblock(
     amqp_connection_state_t state,
     amqp_channel_t expected_channel,
     amqp_method_number_t expected_method,
-    amqp_method_t *output,
+    amqp_frame_t *frame,
     struct timeval *timeout
 )
 {
     amqp_method_number_t expected_methods[] = {0, 0};
     expected_methods[0] = expected_method;
 
-    return amqp_simple_wait_method_list_noblock(state, expected_channel, expected_methods, output, timeout);
+    return amqp_simple_wait_method_list_noblock(state, expected_channel, expected_methods, frame, timeout);
 }
 
 

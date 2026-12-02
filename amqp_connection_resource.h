@@ -72,6 +72,12 @@ int php_amqp_connection_resource_error(
 );
 int php_amqp_connection_resource_error_advanced(amqp_rpc_reply_t reply, char **message, amqp_channel_object *channel);
 
+void php_amqp_handle_server_close(
+    amqp_connection_resource *connection,
+    const amqp_frame_t *frame,
+    zend_class_entry *exception_ce
+);
+
 /* Socket-related functions */
 int php_amqp_set_resource_read_timeout(amqp_connection_resource *resource, double read_timeout);
 int php_amqp_set_resource_write_timeout(amqp_connection_resource *resource, double write_timeout);

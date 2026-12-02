@@ -775,10 +775,14 @@ static PHP_METHOD(amqp_queue_class, consume)
                 }
 
                 // Handle a potentially recoverable error
-                if (AMQP_STATUS_UNEXPECTED_STATE == res.library_error &&
-                    PHP_AMQP_RESOURCE_RESPONSE_OK <=
-                        php_amqp_connection_resource_error_advanced(res, &PHP_AMQP_G(error_message), channel)) {
-                    continue;
+                if (AMQP_STATUS_UNEXPECTED_STATE == res.library_error) {
+                    int status = php_amqp_connection_resource_error_advanced(res, &PHP_AMQP_G(error_message), channel);
+                    if (EG(exception)) {
+                        return;
+                    }
+                    if (status >= PHP_AMQP_RESOURCE_RESPONSE_OK) {
+                        continue;
+                    }
                 }
             }
 
