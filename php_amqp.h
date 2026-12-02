@@ -174,6 +174,7 @@ extern zend_module_entry amqp_module_entry;
 #define PHP_AMQP_CONNECTION_RES_NAME "AMQP Connection Resource"
 
 struct _amqp_channel_resource {
+    uint64_t generation;
     char is_connected;
     amqp_channel_t channel_id;
     amqp_connection_resource *connection_resource;
@@ -460,6 +461,7 @@ char *error_message;
 zend_long error_code;
 zend_long deserialization_depth;
 zend_long serialization_depth;
+uint64_t channel_generation;
 ZEND_END_MODULE_GLOBALS(amqp)
 
 ZEND_EXTERN_MODULE_GLOBALS(amqp)
