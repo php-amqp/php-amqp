@@ -14,7 +14,8 @@ foreach (glob(__DIR__ . '/*.phpt') as $test) {
         continue;
     }
 
-    if (strpos($content, "\n--SKIPIF--\n") == false) {
+    // Git on Windows checks tests out with CRLF line endings
+    if (!preg_match('/\R--SKIPIF--\R/', $content)) {
         printf("%s does not contain SKIPIF section\n", basename($test));
         continue;
     }
