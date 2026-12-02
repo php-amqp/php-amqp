@@ -198,6 +198,8 @@ struct _amqp_channel_object {
     zval *gc_data;
     int gc_data_count;
     amqp_channel_resource *channel_resource;
+    HashTable *ack_consumers;       /* tags of active consumers started without AMQP_AUTOACK */
+    HashTable *cancelled_consumers; /* tags of such consumers cancelled while deliveries were still buffered locally */
     zend_object zo;
 };
 
@@ -277,6 +279,7 @@ struct _amqp_connection_object {
 #define DEFAULT_CERT ""
 #define DEFAULT_KEY ""
 #define DEFAULT_VERIFY "1"
+#define DEFAULT_DEFAULT_CA "0"
 #define DEFAULT_SERIALIZATION_DEPTH "128"
 
 #define IS_PASSIVE(bitmask) (AMQP_PASSIVE & (bitmask)) ? 1 : 0
