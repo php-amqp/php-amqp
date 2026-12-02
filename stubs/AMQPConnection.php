@@ -95,7 +95,7 @@ class AMQPConnection
      * Cannot reliably detect dropped connections or unusual socket errors, as it does not actively
      * engage the socket.
      *
-     * @return boolean TRUE if connected, FALSE otherwise.
+     * @return bool TRUE if connected, FALSE otherwise.
      */
     public function isConnected(): bool
     {
@@ -107,7 +107,7 @@ class AMQPConnection
      * When no connection is established, it will always return FALSE. The same disclaimer as for
      * {@see AMQPConnection::isConnected()} applies.
      *
-     * @return boolean TRUE if persistently connected, FALSE otherwise.
+     * @return bool TRUE if persistently connected, FALSE otherwise.
      */
     public function isPersistent(): bool
     {
@@ -260,7 +260,7 @@ class AMQPConnection
     /**
      * Set the port used to connect to the AMQP broker.
      *
-     * @param integer $port The port used to connect to the AMQP broker.
+     * @param int $port The port used to connect to the AMQP broker.
      *
      * @throws AMQPConnectionException If port is longer not between
      *                                 1 and 65535.

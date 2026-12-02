@@ -51,7 +51,7 @@ class AMQPEnvelope extends AMQPBasicProperties
     /**
      * Get the delivery tag of the message.
      *
-     * @return integer|null The delivery tag of the message.
+     * @return int|null The delivery tag of the message.
      */
     public function getDeliveryTag(): ?int
     {
@@ -95,8 +95,6 @@ class AMQPEnvelope extends AMQPBasicProperties
      * Check whether specific message header exists.
      *
      * @param string $headerName Name of the header to check.
-     *
-     * @return boolean
      */
     public function hasHeader(string $headerName): bool
     {

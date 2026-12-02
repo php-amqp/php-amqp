@@ -6,7 +6,7 @@
 interface AMQPValue
 {
     /**
-     * @return bool|int|double|string|null|array|AMQPValue|AMQPDecimal|AMQPTimestamp
+     * @return bool|int|float|string|null|array|AMQPValue|AMQPDecimal|AMQPTimestamp
      */
     public function toAmqpValue();
 }
