@@ -679,18 +679,9 @@ static PHP_METHOD(amqp_exchange_class, publish)
         props.headers = *headers;
     }
 
-#ifndef PHP_WIN32
-    /* Start ignoring SIGPIPE */
-    struct sigaction oldact;
-    struct sigaction act = {0};
-
-    act.sa_flags = SA_ONSTACK;
-    act.sa_handler = SIG_IGN;
-
-    /* Start ignoring SIGPIPE */
-    if (sigaction(SIGPIPE, &act, &oldact) == -1) {
-        perror("sigaction");
-    }
+#if !defined(PHP_WIN32) && !defined(SO_NOSIGPIPE)
+    php_amqp_sigpipe_guard guard;
+    php_amqp_block_sigpipe(&guard);
 #endif
 
     zval *exchange_name = PHP_AMQP_READ_THIS_PROP("name");
@@ -713,13 +704,8 @@ static PHP_METHOD(amqp_exchange_class, publish)
         php_amqp_type_free_amqp_table(headers);
     }
 
-#ifndef PHP_WIN32
-    /* End ignoring of SIGPIPEs */
-    oldact.sa_flags |= SA_ONSTACK;
-
-    if (sigaction(SIGPIPE, &oldact, NULL) == -1) {
-        perror("sigaction");
-    }
+#if !defined(PHP_WIN32) && !defined(SO_NOSIGPIPE)
+    php_amqp_restore_sigpipe(&guard, status != AMQP_STATUS_OK);
 #endif
 
     if (status != AMQP_STATUS_OK) {

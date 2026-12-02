@@ -335,6 +335,35 @@ int php_amqp_connection_resource_error_advanced(amqp_rpc_reply_t reply, char **m
     return PHP_AMQP_RESOURCE_RESPONSE_ERROR;
 }
 
+#if !defined(PHP_WIN32) && !defined(SO_NOSIGPIPE)
+    #include <pthread.h>
+    #include <errno.h>
+    #include <time.h>
+
+void php_amqp_block_sigpipe(php_amqp_sigpipe_guard *guard)
+{
+    sigset_t previous, pending;
+    sigemptyset(&guard->set);
+    sigaddset(&guard->set, SIGPIPE);
+    guard->unblock = pthread_sigmask(SIG_BLOCK, &guard->set, &previous) == 0 && !sigismember(&previous, SIGPIPE);
+    guard->drain = guard->unblock && sigpending(&pending) == 0 && !sigismember(&pending, SIGPIPE);
+}
+
+void php_amqp_restore_sigpipe(php_amqp_sigpipe_guard *guard, bool check_pending)
+{
+    int saved_errno = errno;
+    if (check_pending && guard->drain) {
+        struct timespec zero = {0, 0};
+        while (sigtimedwait(&guard->set, NULL, &zero) == -1 && errno == EINTR) {
+        }
+    }
+    if (guard->unblock) {
+        pthread_sigmask(SIG_UNBLOCK, &guard->set, NULL);
+    }
+    errno = saved_errno;
+}
+#endif
+
 /* Socket-related functions */
 int php_amqp_set_resource_read_timeout(amqp_connection_resource *resource, double timeout)
 {
@@ -638,6 +667,16 @@ amqp_connection_resource *connection_resource_constructor(amqp_connection_params
         return NULL;
     }
 
+#if !defined(PHP_WIN32) && defined(SO_NOSIGPIPE)
+    int enabled = 1;
+    if (setsockopt(amqp_get_sockfd(resource->connection_state), SOL_SOCKET, SO_NOSIGPIPE, &enabled, sizeof(enabled)) !=
+        0) {
+        zend_throw_exception(amqp_connection_exception_class_entry, "Could not configure socket SIGPIPE handling.", 0);
+        connection_resource_destructor(resource, persistent);
+        return NULL;
+    }
+#endif
+
     if (!php_amqp_set_resource_read_timeout(resource, params->read_timeout)) {
         connection_resource_destructor(resource, persistent);
         return NULL;
@@ -786,22 +825,9 @@ static void connection_resource_destructor(amqp_connection_resource *resource, i
 {
     assert(resource != NULL);
 
-#ifndef PHP_WIN32
-    /*
-	If we are trying to close the connection and the connection already closed, it will throw
-	SIGPIPE, which is fine, so ignore all SIGPIPES
-	*/
-
-    struct sigaction oldact;
-    struct sigaction act = {0};
-
-    act.sa_flags = SA_ONSTACK;
-    act.sa_handler = SIG_IGN;
-
-    /* Start ignoring SIGPIPE */
-    if (sigaction(SIGPIPE, &act, &oldact) == -1) {
-        perror("sigaction");
-    }
+#if !defined(PHP_WIN32) && !defined(SO_NOSIGPIPE)
+    php_amqp_sigpipe_guard guard;
+    php_amqp_block_sigpipe(&guard);
 #endif
 
     if (resource->parent) {
@@ -836,13 +862,8 @@ static void connection_resource_destructor(amqp_connection_resource *resource, i
         amqp_destroy_connection(resource->connection_state);
     }
 
-#ifndef PHP_WIN32
-    /* End ignoring of SIGPIPEs */
-    oldact.sa_flags |= SA_ONSTACK;
-
-    if (sigaction(SIGPIPE, &oldact, NULL) == -1) {
-        perror("sigaction");
-    }
+#if !defined(PHP_WIN32) && !defined(SO_NOSIGPIPE)
+    php_amqp_restore_sigpipe(&guard, true);
 #endif
 
     pefree(resource, persistent);

@@ -201,6 +201,7 @@ https://github.com/php-amqp/php-amqp/compare/v2.2.0...latest
             <file name="tests/amqpexchange_publish_mandatory_consume.phpt" role="test"/>
             <file name="tests/amqpexchange_publish_mandatory_multiple_channels_pitfall.phpt" role="test"/>
             <file name="tests/amqpexchange_publish_null_routing_key.phpt" role="test"/>
+            <file name="tests/amqpexchange_publish_signal_policy.phpt" role="test"/>
             <file name="tests/amqpexchange_publish_with_decimal_header.phpt" role="test"/>
             <file name="tests/amqpexchange_publish_with_null.phpt" role="test"/>
             <file name="tests/amqpexchange_publish_with_properties.phpt" role="test"/>
