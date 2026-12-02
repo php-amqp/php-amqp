@@ -3,7 +3,8 @@ Test the tests
 --FILE--
 <?php
 foreach (glob(__DIR__ . '/*.phpt') as $test) {
-    if ($test === __FILE__ . 't') {
+    // glob() and __FILE__ use different directory separators on Windows
+    if (basename($test) === basename(__FILE__) . 't') {
         continue;
     }
 
