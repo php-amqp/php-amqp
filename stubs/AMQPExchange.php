@@ -102,10 +102,10 @@ class AMQPExchange
      *
      * @param string $exchangeName Optional name of exchange to delete. If not specified it uses the name of the
      *                             exchange object
-     * @param integer $flags Optionally AMQP_IFUNUSED can be specified
-     *                       to indicate the exchange should not be
-     *                       deleted until no clients are connected to
-     *                       it.
+     * @param int $flags Optionally AMQP_IFUNUSED can be specified
+     *                   to indicate the exchange should not be
+     *                   deleted until no clients are connected to
+     *                   it.
      *
      * @throws AMQPExchangeException On failure.
      * @throws AMQPChannelException If the channel is not open.
@@ -120,7 +120,7 @@ class AMQPExchange
      *
      * @param string $argumentName The key to look up.
      * @throws AMQPExchangeException If key does not exist
-     * @return bool|int|double|string|null
+     * @return bool|int|float|string|null
      */
     public function getArgument(string $argumentName)
     {
@@ -130,8 +130,6 @@ class AMQPExchange
      * Check whether argument associated with the given key exists.
      *
      * @param string $argumentName The key to look up.
-     *
-     * @return boolean
      */
     public function hasArgument(string $argumentName): bool
     {
@@ -182,8 +180,8 @@ class AMQPExchange
      * @param string $message The message to publish.
      * @param string|null $routingKey The optional routing key to which to
      *                                publish to.
-     * @param integer $flags One or more of AMQP_MANDATORY and
-     *                       AMQP_IMMEDIATE.
+     * @param int $flags One or more of AMQP_MANDATORY and
+     *                   AMQP_IMMEDIATE.
      * @param array $headers One of content_type, content_encoding,
      *                       message_id, user_id, app_id, delivery_mode,
      *                       priority, timestamp, expiration, type
@@ -204,7 +202,7 @@ class AMQPExchange
      * Set the value for the given key.
      *
      * @param string $argumentName Name of the argument to set.
-     * @param bool|int|double|string|null $argumentValue Value of the argument to set.
+     * @param bool|int|float|string|null $argumentValue Value of the argument to set.
      */
     public function setArgument(string $argumentName, $argumentValue): void
     {
@@ -231,10 +229,10 @@ class AMQPExchange
     /**
      * Set the flags on an exchange.
      *
-     * @param integer $flags A bitmask of flags. This call currently only
-     *                       considers the following flags:
-     *                       AMQP_DURABLE, AMQP_PASSIVE
-     *                       (and AMQP_DURABLE, if librabbitmq version >= 0.5.3)
+     * @param int $flags A bitmask of flags. This call currently only
+     *                   considers the following flags:
+     *                   AMQP_DURABLE, AMQP_PASSIVE
+     *                   (and AMQP_DURABLE, if librabbitmq version >= 0.5.3)
      */
     public function setFlags(?int $flags): void
     {
