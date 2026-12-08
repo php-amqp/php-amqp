@@ -18,7 +18,7 @@ jobs:
   prep:
     name: Prepare
     continue-on-error: true
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     outputs:
       should_skip: ${{ steps.skip_check.outputs.should_skip }}
       php_versions: ${{ steps.matrix.outputs.php_versions }}
@@ -43,7 +43,7 @@ jobs:
 
   checkstyle:
     name: Check C formatting
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     needs: prep
     if: needs.prep.outputs.should_skip != 'true'
 
@@ -64,7 +64,7 @@ jobs:
 
   stubs:
     name: Check stubs php-${{ matrix.php-version }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     needs: prep
     if: needs.prep.outputs.should_skip != 'true'
 
@@ -112,7 +112,7 @@ jobs:
 
   test:
     name: ${{ matrix.test-php-args == '-m' && 'Memtest' || 'Test' }} php-${{ matrix.php-version }}${{ matrix.php-thread-safe && '-ts' || '-nts' }} librabbitmq-${{ matrix.librabbitmq-version }} ${{ matrix.compiler }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     needs: prep
     if: needs.prep.outputs.should_skip != 'true'
 
