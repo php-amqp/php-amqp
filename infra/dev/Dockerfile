@@ -20,10 +20,10 @@ RUN apt-get update -yqq
 RUN apt-get install -yqq curl
 RUN . /etc/os-release && \
     curl https://apt.llvm.org/llvm-snapshot.gpg.key > /etc/apt/trusted.gpg.d/llvm-snapshot.asc  && \
-    echo "deb https://apt.llvm.org/$VERSION_CODENAME llvm-toolchain-$VERSION_CODENAME-20 main" > /etc/apt/sources.list.d/llvm.list
+    echo "deb https://apt.llvm.org/$VERSION_CODENAME llvm-toolchain-$VERSION_CODENAME-23 main" > /etc/apt/sources.list.d/llvm.list
 RUN apt-get update -yqq
 RUN apt-get install -yqq gcc clang libtool pkg-config autoconf gdb valgrind librabbitmq-dev git unzip
-RUN apt-get install -yqq clang-format-20
+RUN apt-get install -yqq clang-format-23
 
 # Install PHP on Ubuntu
 FROM debianish AS ubuntu-php
