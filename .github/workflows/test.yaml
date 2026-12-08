@@ -78,7 +78,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install packages
-        uses: awalsh128/cache-apt-pkgs-action@e229f87d784465340debff6031d8a0debd72b2ee # v2.0.3
+        uses: awalsh128/cache-apt-pkgs-action@9b0ebd2696a96af6cadc7d8863f1facc97353a82 # v2.0.4
         with:
           packages: cmake
 
@@ -146,7 +146,7 @@ jobs:
         run: docker compose up -d rabbitmq
 
       - name: Install packages
-        uses: awalsh128/cache-apt-pkgs-action@e229f87d784465340debff6031d8a0debd72b2ee # v2.0.3
+        uses: awalsh128/cache-apt-pkgs-action@9b0ebd2696a96af6cadc7d8863f1facc97353a82 # v2.0.4
         with:
           packages: cmake valgrind libc6-dbg gcc clang
           version: ubuntu-24.04
