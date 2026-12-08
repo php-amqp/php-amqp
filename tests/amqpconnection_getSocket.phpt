@@ -1,30 +1,63 @@
 --TEST--
-AMQPConnection getSocket
+AMQPConnection::getSocket() returns a selectable stream
 --SKIPIF--
 <?php
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable is not set";
-elseif (!extension_loaded("sockets")) print "skip sockets extension is not loaded";
 ?>
 --FILE--
 <?php
 $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
+var_dump($cnn->getSocket());
+
 $cnn->connect();
 $socket = $cnn->getSocket();
-$socket = $cnn->getSocket();
-var_dump($socket);
-var_dump(socket_get_option($socket, SOL_SOCKET, SO_KEEPALIVE));
-var_dump(socket_get_option($socket, SOL_SOCKET, TCP_NODELAY));
-var_dump(socket_set_nonblock($socket));
-var_dump(socket_read($socket, 1));
-var_dump(socket_last_error($socket) === SOCKET_EWOULDBLOCK);
+var_dump(get_resource_type($socket));
+var_dump(stream_get_meta_data($socket)['stream_type']);
+
+$ch = new AMQPChannel($cnn);
+$q = new AMQPQueue($ch);
+$q->setFlags(AMQP_EXCLUSIVE);
+$q->declareQueue();
+$q->consume(null, AMQP_AUTOACK);
+
+$read = [$socket];
+$write = $except = null;
+echo "idle: ", stream_select($read, $write, $except, 0), "\n";
+
+(new AMQPExchange($ch))->publish('hello', $q->getName());
+
+$read = [$socket];
+echo "after publish: ", stream_select($read, $write, $except, 5), "\n";
+
+$q->consume(function (AMQPEnvelope $envelope) {
+    echo "received: ", $envelope->getBody(), "\n";
+    return false;
+}, AMQP_JUST_CONSUME);
+
+// Closing the stream must not close the connection socket
+fclose($socket);
+unset($socket);
+var_dump($cnn->isConnected());
+(new AMQPExchange($ch))->publish('again', $q->getName());
+$q->consume(function (AMQPEnvelope $envelope) {
+    echo "received: ", $envelope->getBody(), "\n";
+    return false;
+}, AMQP_JUST_CONSUME);
+
+$cnn->disconnect();
+var_dump($cnn->getSocket());
 ?>
---EXPECTF--
-object(Socket)#%d (0) {
-}
-int(1)
-int(0)
+==DONE==
+--EXPECT--
+NULL
+string(6) "stream"
+string(11) "amqp_socket"
+idle: 0
+after publish: 1
+received: hello
 bool(true)
-bool(false)
-bool(true)
+received: again
+NULL
+==DONE==

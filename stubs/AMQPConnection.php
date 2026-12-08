@@ -494,4 +494,18 @@ class AMQPConnection
     public function getConnectionName(): ?string
     {
     }
+
+    /**
+     * Experimental: get the connection's underlying socket as a stream, for use with stream_select().
+     * Pass it to socket_import_stream() to use it with socket_select().
+     *
+     * Do not read from, write to or reconfigure the stream. Closing it does not close the connection.
+     * A readable socket does not guarantee a complete frame, and librabbitmq may already have buffered
+     * frames while the socket is not readable. Call this again after reconnecting.
+     *
+     * @return resource|null The socket stream, or null when not connected
+     */
+    public function getSocket()
+    {
+    }
 }
