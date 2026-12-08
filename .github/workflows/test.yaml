@@ -51,7 +51,7 @@ jobs:
       - name: Install clang-format
         uses: myci-actions/add-deb-repo@11
         with:
-          repo: 'deb https://apt.llvm.org/jammy/ llvm-toolchain-jammy-20 main'
+          repo: 'deb https://apt.llvm.org/noble/ llvm-toolchain-noble-20 main'
           repo-name: llvm
           keys-asc: https://apt.llvm.org/llvm-snapshot.gpg.key
           install: clang-format-20
