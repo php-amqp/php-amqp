@@ -15,6 +15,10 @@
   lockFileMaintenance: {
     enabled: true,
   },
+  // No status checks are required on latest, so GitHub's auto-merge would merge before CI finishes.
+  // Renovate's own automerge waits for every check to pass. Squash keeps history linear.
+  platformAutomerge: false,
+  automergeStrategy: 'squash',
   customManagers: [
     {
       // Base images passed to infra/dev/Dockerfile as named build contexts
@@ -76,6 +80,11 @@
     },
   ],
   packageRules: [
+    {
+      description: 'Automerge everything except major updates once CI is green',
+      matchUpdateTypes: ['minor', 'patch', 'pin', 'pinDigest', 'digest', 'lockFileMaintenance'],
+      automerge: true,
+    },
     {
       description: 'Exact versions for dev tooling, "require" stays a range for users of the extension',
       matchManagers: ['composer'],
