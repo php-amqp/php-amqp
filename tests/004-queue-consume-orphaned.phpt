@@ -26,10 +26,10 @@ $q1->bind($ex1->getName());
 $ex1->publish("test passed");
 $ex1->publish("test orphaned");
 
+// With AMQP_AUTOACK, deliveries buffered after cancel() cannot be requeued and still surface as orphaned
 $q1->consume(function (AMQPEnvelope $message, AMQPQueue $queue) {
-    $queue->ack($message->getDeliveryTag());
     return false;
-});
+}, AMQP_AUTOACK);
 
 $q1->cancel();
 

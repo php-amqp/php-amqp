@@ -41,7 +41,8 @@ var_dump((new ReflectionClass("AMQPDecimal"))->isFinal());
 var_dump(AMQPDecimal::EXPONENT_MIN);
 var_dump(AMQPDecimal::EXPONENT_MAX);
 var_dump(AMQPDecimal::SIGNIFICAND_MIN);
-var_dump(AMQPDecimal::SIGNIFICAND_MAX === min(4294967295, PHP_INT_MAX));
+var_dump(AMQPDecimal::SIGNIFICAND_MAX === min(PHP_INT_MAX, 4294967295));
+var_dump((new AMQPDecimal(0, AMQPDecimal::SIGNIFICAND_MAX))->getSignificand() === AMQPDecimal::SIGNIFICAND_MAX);
 ?>
 
 ==END==
@@ -59,6 +60,7 @@ bool(true)
 int(0)
 int(255)
 int(0)
+bool(true)
 bool(true)
 
 ==END==

@@ -35,7 +35,7 @@ int amqp_simple_wait_method_list_noblock(
     amqp_connection_state_t state,
     amqp_channel_t expected_channel,
     amqp_method_number_t *expected_methods,
-    amqp_method_t *output,
+    amqp_frame_t *frame,
     struct timeval *timeout
 );
 
@@ -43,7 +43,7 @@ int amqp_simple_wait_method_noblock(
     amqp_connection_state_t state,
     amqp_channel_t expected_channel,
     amqp_method_number_t expected_method,
-    amqp_method_t *output,
+    amqp_frame_t *frame,
     struct timeval *timeout
 );
 

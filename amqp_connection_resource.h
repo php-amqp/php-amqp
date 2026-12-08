@@ -58,6 +58,7 @@ typedef struct _amqp_connection_params {
     char *cert;
     char *key;
     int verify;
+    int default_ca;
     int sasl_method;
     char *connection_name;
 } amqp_connection_params;
@@ -70,6 +71,28 @@ int php_amqp_connection_resource_error(
     amqp_channel_t channel_id
 );
 int php_amqp_connection_resource_error_advanced(amqp_rpc_reply_t reply, char **message, amqp_channel_object *channel);
+
+void php_amqp_handle_server_close(
+    amqp_connection_resource *connection,
+    const amqp_frame_t *frame,
+    zend_class_entry *exception_ce
+);
+
+#ifndef PHP_WIN32
+    #include <sys/socket.h>
+    #include <signal.h>
+#endif
+
+#if !defined(PHP_WIN32) && !defined(SO_NOSIGPIPE)
+typedef struct {
+    sigset_t set;
+    bool unblock;
+    bool drain;
+} php_amqp_sigpipe_guard;
+
+void php_amqp_block_sigpipe(php_amqp_sigpipe_guard *guard);
+void php_amqp_restore_sigpipe(php_amqp_sigpipe_guard *guard, bool check_pending);
+#endif
 
 /* Socket-related functions */
 int php_amqp_set_resource_read_timeout(amqp_connection_resource *resource, double read_timeout);

@@ -27,14 +27,14 @@ jobs:
     steps:
       - id: skip_check
         name: Prevent duplicate builds
-        uses: fkirc/skip-duplicate-actions@v5.3.1
+        uses: fkirc/skip-duplicate-actions@68d9818f695f5790eaca026a4c1531c4985ccc4b # v5.3.3
         with:
           skip_after_successful_duplicate: 'true'
           cancel_others: 'true'
           concurrent_skipping: 'same_content_newer'
 
       - name: Checkout
-        uses: actions/checkout@v6.0.3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Prepare matrix
         id: matrix
@@ -49,15 +49,15 @@ jobs:
 
     steps:
       - name: Install clang-format
-        uses: myci-actions/add-deb-repo@11
+        uses: myci-actions/add-deb-repo@43408b9f0225d1c64ba667d59e337c6140383bbe # 11
         with:
-          repo: 'deb https://apt.llvm.org/jammy/ llvm-toolchain-jammy-20 main'
+          repo: 'deb https://apt.llvm.org/noble/ llvm-toolchain-noble-20 main'
           repo-name: llvm
           keys-asc: https://apt.llvm.org/llvm-snapshot.gpg.key
           install: clang-format-20
 
       - name: Checkout
-        uses: actions/checkout@v6.0.3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Check style
         run: ./infra/tools/pamqp-format-check
@@ -75,19 +75,20 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v6.0.3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install packages
-        uses: awalsh128/cache-apt-pkgs-action@v1.6.0
+        uses: awalsh128/cache-apt-pkgs-action@e229f87d784465340debff6031d8a0debd72b2ee # v2.0.3
         with:
           packages: cmake
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@2.37.1
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: ${{ matrix.php-version }}
           extensions: json
           coverage: none
+          tools: composer:2.11.2
         env:
           debug: true
 
@@ -133,7 +134,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v6.0.3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Configure hostnames
         run: sudo echo "127.0.0.1 ${{ env.PHP_AMQP_SSL_HOST }}" | sudo tee -a /etc/hosts
@@ -145,17 +146,18 @@ jobs:
         run: docker compose up -d rabbitmq
 
       - name: Install packages
-        uses: awalsh128/cache-apt-pkgs-action@v1.6.0
+        uses: awalsh128/cache-apt-pkgs-action@e229f87d784465340debff6031d8a0debd72b2ee # v2.0.3
         with:
           packages: cmake valgrind libc6-dbg gcc clang
           version: ubuntu-24.04
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@2.37.1
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: ${{ matrix.php-version }}
           coverage: none
           extensions: simplexml
+          tools: none
         env:
           phpts: ${{ matrix.php-thread-safe && 'ts' || 'nts' }}
           debug: true

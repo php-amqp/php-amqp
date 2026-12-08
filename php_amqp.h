@@ -174,6 +174,7 @@ extern zend_module_entry amqp_module_entry;
 #define PHP_AMQP_CONNECTION_RES_NAME "AMQP Connection Resource"
 
 struct _amqp_channel_resource {
+    uint64_t generation;
     char is_connected;
     amqp_channel_t channel_id;
     amqp_connection_resource *connection_resource;
@@ -198,6 +199,8 @@ struct _amqp_channel_object {
     zval *gc_data;
     int gc_data_count;
     amqp_channel_resource *channel_resource;
+    HashTable *ack_consumers;       /* tags of active consumers started without AMQP_AUTOACK */
+    HashTable *cancelled_consumers; /* tags of such consumers cancelled while deliveries were still buffered locally */
     zend_object zo;
 };
 
@@ -277,6 +280,7 @@ struct _amqp_connection_object {
 #define DEFAULT_CERT ""
 #define DEFAULT_KEY ""
 #define DEFAULT_VERIFY "1"
+#define DEFAULT_DEFAULT_CA "0"
 #define DEFAULT_SERIALIZATION_DEPTH "128"
 
 #define IS_PASSIVE(bitmask) (AMQP_PASSIVE & (bitmask)) ? 1 : 0
@@ -457,6 +461,7 @@ char *error_message;
 zend_long error_code;
 zend_long deserialization_depth;
 zend_long serialization_depth;
+uint64_t channel_generation;
 ZEND_END_MODULE_GLOBALS(amqp)
 
 ZEND_EXTERN_MODULE_GLOBALS(amqp)
@@ -508,6 +513,8 @@ bool php_amqp_is_valid_identifier(zend_string *val);
 bool php_amqp_is_valid_credential(zend_string *val);
 bool php_amqp_is_valid_port(zend_long val);
 bool php_amqp_is_valid_timeout(double timeout);
+bool php_amqp_parse_verify(const char *text, size_t length, bool *verify);
+bool php_amqp_is_valid_sasl_method(zend_long method);
 bool php_amqp_is_valid_channel_max(zend_long val);
 bool php_amqp_is_valid_frame_size_max(zend_long val);
 bool php_amqp_is_valid_heartbeat(zend_long val);

@@ -95,7 +95,52 @@ bool php_amqp_is_valid_credential(zend_string *val)
 
 bool php_amqp_is_valid_port(zend_long val) { return val >= PHP_AMQP_MIN_PORT && val <= PHP_AMQP_MAX_PORT; }
 
-bool php_amqp_is_valid_timeout(double timeout) { return timeout >= 0; }
+bool php_amqp_is_valid_timeout(double timeout)
+{
+#ifdef PHP_WIN32
+    /* Socket options hold milliseconds in a DWORD. */
+    return timeout >= 0 && timeout <= (double) UINT32_MAX / 1000.0;
+#else
+    return timeout >= 0 && timeout <= INT_MAX;
+#endif
+}
+
+bool php_amqp_parse_verify(const char *text, size_t length, bool *verify)
+{
+    if (zend_binary_strcasecmp(text, length, ZEND_STRL("true")) == 0 ||
+        zend_binary_strcasecmp(text, length, ZEND_STRL("on")) == 0 ||
+        zend_binary_strcasecmp(text, length, ZEND_STRL("yes")) == 0 || (length == 1 && text[0] == '1')) {
+        *verify = true;
+        return true;
+    }
+    if (zend_binary_strcasecmp(text, length, ZEND_STRL("false")) == 0 ||
+        zend_binary_strcasecmp(text, length, ZEND_STRL("off")) == 0 ||
+        zend_binary_strcasecmp(text, length, ZEND_STRL("no")) == 0 || (length == 1 && text[0] == '0') || length == 0) {
+        *verify = false;
+        return true;
+    }
+    return false;
+}
+
+static ZEND_INI_MH(onUpdateVerify)
+{
+    bool verify;
+    return new_value && php_amqp_parse_verify(ZSTR_VAL(new_value), ZSTR_LEN(new_value), &verify) ? SUCCESS : FAILURE;
+}
+
+bool php_amqp_is_valid_sasl_method(zend_long method)
+{
+    return method == AMQP_SASL_METHOD_PLAIN || method == AMQP_SASL_METHOD_EXTERNAL;
+}
+
+static ZEND_INI_MH(onUpdateSaslMethod)
+{
+    zend_long method;
+    if (!new_value || is_numeric_string(ZSTR_VAL(new_value), ZSTR_LEN(new_value), &method, NULL, 0) != IS_LONG) {
+        return FAILURE;
+    }
+    return php_amqp_is_valid_sasl_method(method) ? SUCCESS : FAILURE;
+}
 
 bool php_amqp_is_valid_channel_max(zend_long val) { return val > 0 && val <= PHP_AMQP_DEFAULT_CHANNEL_MAX; }
 
@@ -216,8 +261,9 @@ PHP_INI_BEGIN()
     PHP_INI_ENTRY("amqp.cacert", DEFAULT_CACERT, PHP_INI_ALL, NULL)
     PHP_INI_ENTRY("amqp.cert", DEFAULT_CERT, PHP_INI_ALL, NULL)
     PHP_INI_ENTRY("amqp.key", DEFAULT_KEY, PHP_INI_ALL, NULL)
-    PHP_INI_ENTRY("amqp.verify", DEFAULT_VERIFY, PHP_INI_ALL, NULL)
-    PHP_INI_ENTRY("amqp.sasl_method", PHP_AMQP_STRINGIFY(DEFAULT_SASL_METHOD), PHP_INI_ALL, NULL)
+    PHP_INI_ENTRY("amqp.verify", DEFAULT_VERIFY, PHP_INI_ALL, onUpdateVerify)
+    PHP_INI_ENTRY("amqp.default_ca", DEFAULT_DEFAULT_CA, PHP_INI_ALL, NULL)
+    PHP_INI_ENTRY("amqp.sasl_method", "0", PHP_INI_ALL, onUpdateSaslMethod)
     STD_PHP_INI_ENTRY(
         "amqp.serialization_depth",
         DEFAULT_SERIALIZATION_DEPTH,

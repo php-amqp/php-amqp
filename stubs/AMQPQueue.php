@@ -43,10 +43,10 @@ class AMQPQueue
      * without the AMQP_AUTOACK flag through AMQPQueue::get() or
      * AMQPQueue::consume()
      *
-     * @param integer $deliveryTag The message delivery tag of which to
-     *                             acknowledge receipt.
-     * @param integer $flags The only valid flag that can be passed is
-     *                       AMQP_MULTIPLE.
+     * @param int $deliveryTag The message delivery tag of which to
+     *                         acknowledge receipt.
+     * @param int $flags The only valid flag that can be passed is
+     *                   AMQP_MULTIPLE.
      * @throws AMQPConnectionException If the connection to the broker was lost.
      * @throws AMQPChannelException If the channel is not open.
      */
@@ -109,22 +109,22 @@ class AMQPQueue
      *                                be made available to the first real callback
      *                                registered. That allows one to have a single
      *                                callback consuming from multiple queues.
-     * @param integer $flags A bitmask of any of the flags: AMQP_AUTOACK,
-     *                       AMQP_JUST_CONSUME, AMQP_NB_CONSUME. Note: when
-     *                       AMQP_JUST_CONSUME flag used all other flags
-     *                       (except AMQP_NB_CONSUME) are ignored and
-     *                       $consumerTag parameter has no sense.
-     *                       AMQP_JUST_CONSUME flag prevent from sending
-     *                       `basic.consume` request and just run $callback
-     *                       if it provided. Calling method with empty $callback
-     *                       and AMQP_JUST_CONSUME makes no sense.
-     *                       AMQP_NB_CONSUME returns as soon as no further
-     *                       message is available, instead of throwing on
-     *                       read timeout. Non-blocking between messages only:
-     *                       a message already being received is read to
-     *                       completion. The loop also keeps consuming while
-     *                       messages keep arriving, so one call may deliver
-     *                       many.
+     * @param int $flags A bitmask of any of the flags: AMQP_AUTOACK,
+     *                   AMQP_JUST_CONSUME, AMQP_NB_CONSUME. Note: when
+     *                   AMQP_JUST_CONSUME flag used all other flags
+     *                   (except AMQP_NB_CONSUME) are ignored and
+     *                   $consumerTag parameter has no sense.
+     *                   AMQP_JUST_CONSUME flag prevent from sending
+     *                   `basic.consume` request and just run $callback
+     *                   if it provided. Calling method with empty $callback
+     *                   and AMQP_JUST_CONSUME makes no sense.
+     *                   AMQP_NB_CONSUME returns as soon as no further
+     *                   message is available, instead of throwing on
+     *                   read timeout. Non-blocking between messages only:
+     *                   a message already being received is read to
+     *                   completion. The loop also keeps consuming while
+     *                   messages keep arriving, so one call may deliver
+     *                   many.
      * @param string|null $consumerTag A string describing this consumer. Used
      *                                 for canceling subscriptions with cancel().
      *
@@ -134,7 +134,7 @@ class AMQPQueue
      * @throws AMQPQueueException If timeout occurs (except with AMQP_NB_CONSUME)
      *                            or queue is not exists.
      */
-    public function consume(callable $callback = null, ?int $flags = null, ?string $consumerTag = null): void
+    public function consume(?callable $callback = null, ?int $flags = null, ?string $consumerTag = null): void
     {
     }
 
@@ -145,7 +145,7 @@ class AMQPQueue
      * @throws AMQPConnectionException If the connection to the broker was lost.
      * @throws AMQPQueueException On failure.
      *
-     * @return integer the message count.
+     * @return int the message count.
      */
     public function declareQueue(): int
     {
@@ -158,7 +158,7 @@ class AMQPQueue
      * @throws AMQPConnectionException If the connection to the broker was lost.
      * @throws AMQPQueueException On failure.
      *
-     * @return integer the message count.
+     * @return int the message count.
      */
     public function declare(): int
     {
@@ -169,15 +169,15 @@ class AMQPQueue
      *
      * This includes its entire contents of unread or unacknowledged messages.
      *
-     * @param integer $flags Optionally AMQP_IFUNUSED can be specified
-     *                       to indicate the queue should not be
-     *                       deleted until no clients are connected to
-     *                       it.
+     * @param int $flags Optionally AMQP_IFUNUSED can be specified
+     *                   to indicate the queue should not be
+     *                   deleted until no clients are connected to
+     *                   it.
      *
      * @throws AMQPChannelException If the channel is not open.
      * @throws AMQPConnectionException If the connection to the broker was lost.
      *
-     * @return integer The number of deleted messages.
+     * @return int The number of deleted messages.
      */
     public function delete(?int $flags = null): int
     {
@@ -194,11 +194,11 @@ class AMQPQueue
      * automatically be marked as acknowledged by the broker as soon as the
      * frames are sent to the client.
      *
-     * @param integer $flags A bitmask of supported flags for the
-     *                       method call. Currently, the only the
-     *                       supported flag is AMQP_AUTOACK. If this
-     *                       value is not provided, it will use the
-     *                       value of ini-setting amqp.auto_ack.
+     * @param int $flags A bitmask of supported flags for the
+     *                   method call. Currently, the only the
+     *                   supported flag is AMQP_AUTOACK. If this
+     *                   value is not provided, it will use the
+     *                   value of ini-setting amqp.auto_ack.
      *
      * @throws AMQPChannelException If the channel is not open.
      * @throws AMQPConnectionException If the connection to the broker was lost.
@@ -240,10 +240,10 @@ class AMQPQueue
      * behavior of calling this method while connected to any other broker is
      * undefined.
      *
-     * @param integer $deliveryTag Delivery tag of last message to reject.
-     * @param integer $flags AMQP_REQUEUE to requeue the message(s),
-     *                       AMQP_MULTIPLE to nack all previous
-     *                       unacked messages as well.
+     * @param int $deliveryTag Delivery tag of last message to reject.
+     * @param int $flags AMQP_REQUEUE to requeue the message(s),
+     *                   AMQP_MULTIPLE to nack all previous
+     *                   unacked messages as well.
      * @throws AMQPConnectionException If the connection to the broker was lost.
      * @throws AMQPChannelException If the channel is not open.
      */
@@ -260,8 +260,8 @@ class AMQPQueue
      * AMQPQueue::consume() and AMQPQueue::get() and using the AMQP_AUTOACK
      * flag are not eligible.
      *
-     * @param integer $deliveryTag Delivery tag of the message to reject.
-     * @param integer $flags AMQP_REQUEUE to requeue the message(s).
+     * @param int $deliveryTag Delivery tag of the message to reject.
+     * @param int $flags AMQP_REQUEUE to requeue the message(s).
      * @throws AMQPConnectionException If the connection to the broker was lost.
      * @throws AMQPChannelException If the channel is not open.
      */
@@ -303,7 +303,7 @@ class AMQPQueue
      *
      * @param string $argumentName The key to look up.
      * @throws AMQPQueueException If key does not exist
-     * @return bool|int|double|string|null|array|AMQPValue|AMQPDecimal|AMQPTimestamp
+     * @return bool|int|float|string|null|array|AMQPValue|AMQPDecimal|AMQPTimestamp
      */
     public function getArgument(string $argumentName)
     {
@@ -313,7 +313,7 @@ class AMQPQueue
      * Set a queue argument.
      *
      * @param string $argumentName The argument name to set.
-     * @param bool|int|double|string|null|array|AMQPValue|AMQPDecimal|AMQPTimestamp $argumentValue The argument value to set.
+     * @param bool|int|float|string|null|array|AMQPValue|AMQPDecimal|AMQPTimestamp $argumentValue The argument value to set.
      */
     public function setArgument(string $argumentName, $argumentValue): void
     {
@@ -352,8 +352,6 @@ class AMQPQueue
      * Check whether a queue has specific argument.
      *
      * @param string $argumentName The argument name to check.
-     *
-     * @return boolean
      */
     public function hasArgument(string $argumentName): bool
     {
@@ -362,9 +360,9 @@ class AMQPQueue
     /**
      * Set the flags on the queue.
      *
-     * @param integer|null $flags A bitmask of flags:
-     *                            AMQP_DURABLE, AMQP_PASSIVE,
-     *                            AMQP_EXCLUSIVE, AMQP_AUTODELETE.
+     * @param int|null $flags A bitmask of flags:
+     *                        AMQP_DURABLE, AMQP_PASSIVE,
+     *                        AMQP_EXCLUSIVE, AMQP_AUTODELETE.
      */
     public function setFlags(?int $flags): void
     {

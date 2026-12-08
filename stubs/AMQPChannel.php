@@ -60,8 +60,6 @@ class AMQPChannel
 
     /**
      * Return internal channel ID
-     *
-     * @return integer
      */
     public function getChannelId(): int
     {
@@ -82,8 +80,8 @@ class AMQPChannel
      * flag set, the client will not do any prefetching of data, regardless of
      * the QOS settings.
      *
-     * @param integer $size The window size, in octets, to prefetch.
-     * @param integer $count The number of messages to prefetch.
+     * @param int $size The window size, in octets, to prefetch.
+     * @param int $count The number of messages to prefetch.
      * @param bool $global TRUE for global, FALSE for consumer. FALSE by default.
      *
      * @throws AMQPConnectionException If the connection to the broker was lost.
@@ -93,8 +91,6 @@ class AMQPChannel
     }
 
     /**
-     * Rollback a transaction.
-     *
      * Rollback an existing transaction. AMQPChannel::startTransaction() must
      * be called prior to this.
      *
@@ -112,7 +108,7 @@ class AMQPChannel
      * Set the number of messages to prefetch from the broker during a call to
      * AMQPQueue::consume() or AMQPQueue::get().
      *
-     * @param integer $count The number of messages to prefetch.
+     * @param int $count The number of messages to prefetch.
      *
      * @throws AMQPConnectionException If the connection to the broker was lost.
      */
@@ -122,8 +118,6 @@ class AMQPChannel
 
     /**
      * Get the number of messages to prefetch from the broker for each consumer.
-     *
-     * @return integer
      */
     public function getPrefetchCount(): int
     {
@@ -139,7 +133,7 @@ class AMQPChannel
      * AMQPQueue::consume() or AMQPQueue::get() is done with the AMQP_AUTOACK
      * flag set, this setting will be ignored.
      *
-     * @param integer $size The window size, in octets, to prefetch.
+     * @param int $size The window size, in octets, to prefetch.
      *
      * @throws AMQPConnectionException If the connection to the broker was lost.
      */
@@ -149,8 +143,6 @@ class AMQPChannel
 
     /**
      * Get the window size to prefetch from the broker for each consumer.
-     *
-     * @return integer
      */
     public function getPrefetchSize(): int
     {
@@ -162,7 +154,7 @@ class AMQPChannel
      * Set the number of messages to prefetch from the broker during a call to
      * AMQPQueue::consume() or AMQPQueue::get().
      *
-     * @param integer $count The number of messages to prefetch.
+     * @param int $count The number of messages to prefetch.
      *
      * @throws AMQPConnectionException If the connection to the broker was lost.
      */
@@ -172,8 +164,6 @@ class AMQPChannel
 
     /**
      * Get the number of messages to prefetch from the broker across all consumers.
-     *
-     * @return integer
      */
     public function getGlobalPrefetchCount(): int
     {
@@ -189,7 +179,7 @@ class AMQPChannel
      * AMQPQueue::consume() or AMQPQueue::get() is done with the AMQP_AUTOACK
      * flag set, this setting will be ignored.
      *
-     * @param integer $size The window size, in octets, to prefetch.
+     * @param int $size The window size, in octets, to prefetch.
      *
      * @throws AMQPConnectionException If the connection to the broker was lost.
      */
@@ -199,16 +189,12 @@ class AMQPChannel
 
     /**
      * Get the window size to prefetch from the broker for all consumers.
-     *
-     * @return integer
      */
     public function getGlobalPrefetchSize(): int
     {
     }
 
     /**
-     * Start a transaction.
-     *
      * This method must be called on the given channel prior to calling
      * AMQPChannel::commitTransaction() or AMQPChannel::rollbackTransaction().
      *
@@ -252,7 +238,7 @@ class AMQPChannel
      * Note, basic.nack server method will only be delivered if an internal error occurs in the Erlang process
      * responsible for a queue (see https://www.rabbitmq.com/confirms.html for details).
      */
-    public function setConfirmCallback(?callable $ackCallback, callable $nackCallback = null): void
+    public function setConfirmCallback(?callable $ackCallback, ?callable $nackCallback = null): void
     {
     }
 

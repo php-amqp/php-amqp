@@ -138,7 +138,7 @@ static void php_amqp_destroy_fci(zend_fcall_info *fci)
     if (fci->size > 0) {
         zval_ptr_dtor(&fci->function_name);
         if (fci->object != NULL) {
-            GC_DELREF(fci->object);
+            OBJ_RELEASE(fci->object);
         }
         fci->size = 0;
     }
@@ -242,6 +242,16 @@ void amqp_channel_free(zend_object *object)
 
     if (channel->gc_data) {
         efree(channel->gc_data);
+    }
+
+    if (channel->ack_consumers) {
+        zend_hash_destroy(channel->ack_consumers);
+        FREE_HASHTABLE(channel->ack_consumers);
+    }
+
+    if (channel->cancelled_consumers) {
+        zend_hash_destroy(channel->cancelled_consumers);
+        FREE_HASHTABLE(channel->cancelled_consumers);
     }
 
     php_amqp_clean_callbacks(&channel->callbacks);
@@ -366,6 +376,7 @@ static PHP_METHOD(amqp_channel_class, __construct)
     channel_resource = (amqp_channel_resource *) ecalloc(1, sizeof(amqp_channel_resource));
     channel->channel_resource = channel_resource;
     channel_resource->parent = channel;
+    channel_resource->generation = ++PHP_AMQP_G(channel_generation);
 
     /* Figure out what the next available channel is on this connection */
     channel_resource->channel_id =
@@ -434,7 +445,7 @@ static PHP_METHOD(amqp_channel_class, __construct)
     amqp_basic_qos(
         channel_resource->connection_resource->connection_state,
         channel_resource->channel_id,
-        0,                                                        /* prefetch window size */
+        (uint32_t) PHP_AMQP_READ_THIS_PROP_LONG("prefetchSize"),  /* prefetch window size */
         (uint16_t) PHP_AMQP_READ_THIS_PROP_LONG("prefetchCount"), /* prefetch message count */
         /* NOTE that RabbitMQ has reinterpreted global flag field. See https://www.rabbitmq.com/amqp-0-9-1-reference.html#basic.qos.global for details */
         0 /* global flag */
@@ -1133,7 +1144,7 @@ PHP_METHOD(amqp_channel_class, waitForBasicReturn)
 {
     amqp_channel_object *channel;
     amqp_channel_resource *channel_resource;
-    amqp_method_t method;
+    amqp_frame_t frame;
 
     int status;
 
@@ -1146,7 +1157,7 @@ PHP_METHOD(amqp_channel_class, waitForBasicReturn)
         RETURN_THROWS();
     }
 
-    if (timeout < 0) {
+    if (!php_amqp_is_valid_timeout(timeout)) {
         zend_throw_exception(amqp_channel_exception_class_entry, "Timeout must be greater than or equal to zero.", 0);
         return;
     }
@@ -1164,15 +1175,15 @@ PHP_METHOD(amqp_channel_class, waitForBasicReturn)
     }
 
     assert(channel_resource->channel_id > 0);
+    uint64_t generation = channel_resource->generation;
 
     while (1) {
-        /* The return callback may have closed the channel or the connection */
+        channel_resource = channel->channel_resource;
         PHP_AMQP_VERIFY_CHANNEL_RESOURCE(channel_resource, "Could not wait for basic.return method.");
-        /* The callback may have forked: a child returning into this loop must not read from the parent's socket */
-        PHP_AMQP_VERIFY_CONNECTION_OWNER(
-            channel_resource->connection_resource,
-            "Could not wait for basic.return method."
-        );
+        if (channel_resource->generation != generation) {
+            zend_throw_exception(amqp_channel_exception_class_entry, "Channel changed during the callback.", 0);
+            return;
+        }
 
         php_amqp_maybe_release_buffers_on_channel(channel_resource->connection_resource, channel_resource);
 
@@ -1180,7 +1191,7 @@ PHP_METHOD(amqp_channel_class, waitForBasicReturn)
             channel_resource->connection_resource->connection_state,
             channel_resource->channel_id,
             AMQP_BASIC_RETURN_METHOD,
-            &method,
+            &frame,
             tv_ptr
         );
 
@@ -1196,12 +1207,15 @@ PHP_METHOD(amqp_channel_class, waitForBasicReturn)
             amqp_rpc_reply_t res;
 
             if (AMQP_RESPONSE_SERVER_EXCEPTION == status) {
-                res.reply_type = AMQP_RESPONSE_SERVER_EXCEPTION;
-                res.reply = method;
-            } else {
-                res.reply_type = AMQP_RESPONSE_LIBRARY_EXCEPTION;
-                res.library_error = status;
+                php_amqp_handle_server_close(
+                    channel_resource->connection_resource,
+                    &frame,
+                    amqp_queue_exception_class_entry
+                );
+                return;
             }
+            res.reply_type = AMQP_RESPONSE_LIBRARY_EXCEPTION;
+            res.library_error = status;
 
             php_amqp_error(res, &PHP_AMQP_G(error_message), channel_resource->connection_resource, channel_resource);
 
@@ -1215,10 +1229,9 @@ PHP_METHOD(amqp_channel_class, waitForBasicReturn)
             return;
         }
 
-        status = php_amqp_handle_basic_return(&PHP_AMQP_G(error_message), channel, &method);
+        status = php_amqp_handle_basic_return(&PHP_AMQP_G(error_message), channel, &frame.payload.method);
 
-        if (PHP_AMQP_RESOURCE_RESPONSE_BREAK == status) {
-            php_amqp_maybe_release_buffers_on_channel(channel_resource->connection_resource, channel_resource);
+        if (EG(exception) || PHP_AMQP_RESOURCE_RESPONSE_BREAK == status) {
             break;
         }
 
@@ -1284,7 +1297,7 @@ PHP_METHOD(amqp_channel_class, waitForConfirm)
 {
     amqp_channel_object *channel;
     amqp_channel_resource *channel_resource;
-    amqp_method_t method;
+    amqp_frame_t frame;
 
     int status;
 
@@ -1297,7 +1310,7 @@ PHP_METHOD(amqp_channel_class, waitForConfirm)
         RETURN_THROWS();
     }
 
-    if (timeout < 0) {
+    if (!php_amqp_is_valid_timeout(timeout)) {
         zend_throw_exception(amqp_channel_exception_class_entry, "Timeout must be greater than or equal to zero.", 0);
         return;
     }
@@ -1315,16 +1328,19 @@ PHP_METHOD(amqp_channel_class, waitForConfirm)
     }
 
     assert(channel_resource->channel_id > 0);
+    uint64_t generation = channel_resource->generation;
 
 
     amqp_method_number_t expected_methods[] =
         {AMQP_BASIC_ACK_METHOD, AMQP_BASIC_NACK_METHOD, AMQP_BASIC_RETURN_METHOD, 0};
 
     while (1) {
-        /* The confirm or return callbacks may have closed the channel or the connection */
+        channel_resource = channel->channel_resource;
         PHP_AMQP_VERIFY_CHANNEL_RESOURCE(channel_resource, "Could not wait for confirm methods.");
-        /* The callback may have forked: a child returning into this loop must not read from the parent's socket */
-        PHP_AMQP_VERIFY_CONNECTION_OWNER(channel_resource->connection_resource, "Could not wait for confirm methods.");
+        if (channel_resource->generation != generation) {
+            zend_throw_exception(amqp_channel_exception_class_entry, "Channel changed during the callback.", 0);
+            return;
+        }
 
         php_amqp_maybe_release_buffers_on_channel(channel_resource->connection_resource, channel_resource);
 
@@ -1332,7 +1348,7 @@ PHP_METHOD(amqp_channel_class, waitForConfirm)
             channel_resource->connection_resource->connection_state,
             channel_resource->channel_id,
             expected_methods,
-            &method,
+            &frame,
             tv_ptr
         );
 
@@ -1348,12 +1364,15 @@ PHP_METHOD(amqp_channel_class, waitForConfirm)
             amqp_rpc_reply_t res;
 
             if (AMQP_RESPONSE_SERVER_EXCEPTION == status) {
-                res.reply_type = AMQP_RESPONSE_SERVER_EXCEPTION;
-                res.reply = method;
-            } else {
-                res.reply_type = AMQP_RESPONSE_LIBRARY_EXCEPTION;
-                res.library_error = status;
+                php_amqp_handle_server_close(
+                    channel_resource->connection_resource,
+                    &frame,
+                    amqp_channel_exception_class_entry
+                );
+                return;
             }
+            res.reply_type = AMQP_RESPONSE_LIBRARY_EXCEPTION;
+            res.library_error = status;
 
             php_amqp_error(res, &PHP_AMQP_G(error_message), channel_resource->connection_resource, channel_resource);
 
@@ -1367,22 +1386,21 @@ PHP_METHOD(amqp_channel_class, waitForConfirm)
             return;
         }
 
-        switch (method.id) {
+        switch (frame.payload.method.id) {
             case AMQP_BASIC_ACK_METHOD:
-                status = php_amqp_handle_basic_ack(&PHP_AMQP_G(error_message), channel, &method);
+                status = php_amqp_handle_basic_ack(&PHP_AMQP_G(error_message), channel, &frame.payload.method);
                 break;
             case AMQP_BASIC_NACK_METHOD:
-                status = php_amqp_handle_basic_nack(&PHP_AMQP_G(error_message), channel, &method);
+                status = php_amqp_handle_basic_nack(&PHP_AMQP_G(error_message), channel, &frame.payload.method);
                 break;
             case AMQP_BASIC_RETURN_METHOD:
-                status = php_amqp_handle_basic_return(&PHP_AMQP_G(error_message), channel, &method);
+                status = php_amqp_handle_basic_return(&PHP_AMQP_G(error_message), channel, &frame.payload.method);
                 break;
             default:
                 status = AMQP_STATUS_WRONG_METHOD;
         }
 
-        if (PHP_AMQP_RESOURCE_RESPONSE_BREAK == status) {
-            php_amqp_maybe_release_buffers_on_channel(channel_resource->connection_resource, channel_resource);
+        if (EG(exception) || PHP_AMQP_RESOURCE_RESPONSE_BREAK == status) {
             break;
         }
 
