@@ -48,6 +48,7 @@ jobs:
     if: needs.prep.outputs.should_skip != 'true'
 
     steps:
+      # apt.llvm.org has no LLVM 20 for resolute, the noble packages work on it
       - name: Install clang-format
         uses: myci-actions/add-deb-repo@43408b9f0225d1c64ba667d59e337c6140383bbe # 11
         with:
@@ -149,7 +150,7 @@ jobs:
         uses: awalsh128/cache-apt-pkgs-action@e229f87d784465340debff6031d8a0debd72b2ee # v2.0.3
         with:
           packages: cmake valgrind libc6-dbg gcc clang
-          version: ubuntu-24.04
+          version: ubuntu-26.04
 
       - name: Setup PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
