@@ -1,6 +1,6 @@
 services:
   rabbitmq:
-    image: rabbitmq:3.13.6-management-alpine@sha256:611107e29cce05c2acd968325d5dcbde7e2fee404970f1ead75fdb22be2821b3
+    image: rabbitmq:3.13.7-management-alpine@sha256:606d8c0d6b3c18d1da9afc53bc7cdb2a8d5486df91b5a9830e9e07626c9ae281
     volumes:
       - type: bind
         source: ./infra/rabbitmq/rabbitmq.conf
