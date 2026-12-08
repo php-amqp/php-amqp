@@ -23,6 +23,8 @@ final /* readonly */ class AMQPDecimal implements AMQPValue
     public const SIGNIFICAND_MIN = 0;
 
     /**
+     * On 32-bit PHP, where 4294967295 is not an int, this is PHP_INT_MAX instead.
+     *
      * @var int
      */
     public const SIGNIFICAND_MAX = 4294967295;

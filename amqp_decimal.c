@@ -35,7 +35,12 @@ zend_class_entry *amqp_decimal_class_entry;
 static const zend_long AMQP_DECIMAL_EXPONENT_MIN = 0;
 static const zend_long AMQP_DECIMAL_EXPONENT_MAX = UINT8_MAX;
 static const zend_long AMQP_DECIMAL_SIGNIFICAND_MIN = 0;
+/* UINT32_MAX does not fit a 32-bit zend_long, where any non-negative value is a valid significand */
+#if SIZEOF_ZEND_LONG > 4
 static const zend_long AMQP_DECIMAL_SIGNIFICAND_MAX = UINT32_MAX;
+#else
+static const zend_long AMQP_DECIMAL_SIGNIFICAND_MAX = ZEND_LONG_MAX;
+#endif
 
 
 /* {{{ proto AMQPDecimal::__construct(int $e, int $n)

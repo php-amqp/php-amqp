@@ -3,6 +3,7 @@ AMQPDecimal
 --SKIPIF--
 <?php
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
+elseif (PHP_INT_SIZE < 8) print "skip 64-bit only, see amqpdecimal_32bit.phpt";
 ?>
 --FILE--
 <?php
