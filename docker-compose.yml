@@ -45,7 +45,7 @@ services:
       args:
         php_version: "7.4"
       additional_contexts:
-        base: docker-image://quay.io/centos/centos:stream9@sha256:11518b98d8191980149b4dbcfa32a58d220e2aae07837cc8e4186be19cb0c0d2
+        base: docker-image://quay.io/centos/centos:stream10@sha256:fa5985a9820c44fa81a329a8c0d5fbe2dcc38b82ae9baeb38e7eeaaee68b14fe
     volumes:
       - ./:/src
     depends_on:
