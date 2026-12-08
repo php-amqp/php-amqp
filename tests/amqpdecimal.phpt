@@ -31,11 +31,9 @@ try {
     echo $e->getMessage() . "\n";
 }
 
-try {
-    new AMQPDecimal(1, AMQPDecimal::SIGNIFICAND_MAX+1);
-} catch (AMQPValueException $e) {
-    echo $e->getMessage() . "\n";
-}
+// On 32-bit PHP, SIGNIFICAND_MAX is PHP_INT_MAX as 4294967295 is not an int there
+$decimal = new AMQPDecimal(AMQPDecimal::EXPONENT_MAX, AMQPDecimal::SIGNIFICAND_MAX);
+var_dump($decimal->getExponent(), $decimal->getSignificand() === AMQPDecimal::SIGNIFICAND_MAX);
 
 
 var_dump((new ReflectionClass("AMQPDecimal"))->isFinal());
@@ -43,7 +41,8 @@ var_dump((new ReflectionClass("AMQPDecimal"))->isFinal());
 var_dump(AMQPDecimal::EXPONENT_MIN);
 var_dump(AMQPDecimal::EXPONENT_MAX);
 var_dump(AMQPDecimal::SIGNIFICAND_MIN);
-var_dump(AMQPDecimal::SIGNIFICAND_MAX);
+var_dump(AMQPDecimal::SIGNIFICAND_MAX === min(PHP_INT_MAX, 4294967295));
+var_dump((new AMQPDecimal(0, AMQPDecimal::SIGNIFICAND_MAX))->getSignificand() === AMQPDecimal::SIGNIFICAND_MAX);
 ?>
 
 ==END==
@@ -55,11 +54,13 @@ bool(true)
 Decimal exponent value must be unsigned.
 Decimal significand value must be unsigned.
 Decimal exponent value must be less than 255.
-Decimal significand value must be less than 4294967295.
+int(255)
+bool(true)
 bool(true)
 int(0)
 int(255)
 int(0)
-int(4294967295)
+bool(true)
+bool(true)
 
 ==END==

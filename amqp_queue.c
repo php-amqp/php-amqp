@@ -69,6 +69,25 @@
 zend_class_entry *amqp_queue_class_entry;
 #define this_ce amqp_queue_class_entry
 
+static void php_amqp_consumer_tag_add(HashTable **tags, amqp_bytes_t tag)
+{
+    if (!*tags) {
+        ALLOC_HASHTABLE(*tags);
+        zend_hash_init(*tags, 0, NULL, NULL, 0);
+    }
+
+    zend_hash_str_add_empty_element(*tags, (const char *) tag.bytes, tag.len);
+}
+
+static bool php_amqp_consumer_tag_del(HashTable *tags, amqp_bytes_t tag)
+{
+    return tags && zend_hash_str_del(tags, (const char *) tag.bytes, tag.len) == SUCCESS;
+}
+
+static bool php_amqp_consumer_tag_exists(HashTable *tags, amqp_bytes_t tag)
+{
+    return tags && zend_hash_str_exists(tags, (const char *) tag.bytes, tag.len);
+}
 
 /* {{{ proto AMQPQueue::__construct(AMQPChannel channel)
 AMQPQueue constructor
@@ -294,8 +313,8 @@ static PHP_METHOD(amqp_queue_class, setArgument)
         case IS_DOUBLE:
         case IS_STRING:
         case IS_ARRAY:
-            zend_hash_str_add(PHP_AMQP_READ_THIS_PROP_ARR("arguments"), key, key_len, value);
             Z_TRY_ADDREF_P(value);
+            zend_hash_str_update(PHP_AMQP_READ_THIS_PROP_ARR_SEPARATED("arguments"), key, key_len, value);
             break;
         default:
         err:
@@ -325,7 +344,7 @@ static PHP_METHOD(amqp_queue_class, removeArgument)
     }
 
     if (zend_hash_str_exists_ind(PHP_AMQP_READ_THIS_PROP_ARR("arguments"), key, key_len)) {
-        zend_hash_str_del_ind(PHP_AMQP_READ_THIS_PROP_ARR("arguments"), key, key_len);
+        zend_hash_str_del_ind(PHP_AMQP_READ_THIS_PROP_ARR_SEPARATED("arguments"), key, key_len);
     }
 }
 /* }}} */
@@ -348,7 +367,14 @@ static PHP_METHOD(amqp_queue_class, declareQueue)
     channel_resource = PHP_AMQP_GET_CHANNEL_RESOURCE(PHP_AMQP_READ_THIS_PROP("channel"));
     PHP_AMQP_VERIFY_CHANNEL_RESOURCE(channel_resource, "Could not declare queue.");
 
-    arguments = php_amqp_type_convert_zval_to_amqp_table(PHP_AMQP_READ_THIS_PROP("arguments"));
+    arguments = php_amqp_type_convert_zval_to_amqp_table(
+        PHP_AMQP_READ_THIS_PROP("arguments"),
+        PHP_AMQP_READ_THIS_PROP("channel"),
+        channel_resource->generation
+    );
+    if (!arguments) {
+        RETURN_THROWS();
+    }
 
     amqp_queue_declare_ok_t *r = amqp_queue_declare(
         channel_resource->connection_resource->connection_state,
@@ -426,7 +452,14 @@ static PHP_METHOD(amqp_queue_class, bind)
     PHP_AMQP_VERIFY_CHANNEL_RESOURCE(channel_resource, "Could not bind queue.");
 
     if (zvalArguments) {
-        arguments = php_amqp_type_convert_zval_to_amqp_table(zvalArguments);
+        arguments = php_amqp_type_convert_zval_to_amqp_table(
+            zvalArguments,
+            PHP_AMQP_READ_THIS_PROP("channel"),
+            channel_resource->generation
+        );
+        if (!arguments) {
+            RETURN_THROWS();
+        }
     }
 
     amqp_queue_bind(
@@ -521,7 +554,9 @@ static PHP_METHOD(amqp_queue_class, get)
     if (PHP_AMQP_MAYBE_ERROR(res, channel_resource, channel_resource->connection_resource)) {
         php_amqp_zend_throw_exception_short(res, amqp_queue_exception_class_entry);
         php_amqp_maybe_release_buffers_on_channel(channel_resource->connection_resource, channel_resource);
-        amqp_destroy_envelope(&envelope);
+        /* amqp_read_message() already released the message on failure, destroying the envelope would free it twice */
+        amqp_bytes_free(envelope.exchange);
+        amqp_bytes_free(envelope.routing_key);
         return;
     }
 
@@ -576,6 +611,13 @@ static PHP_METHOD(amqp_queue_class, consume)
     }
 
     zval *channel_zv = PHP_AMQP_READ_THIS_PROP("channel");
+    if (EG(exception)) {
+        RETURN_THROWS();
+    }
+    channel_resource = PHP_AMQP_GET_CHANNEL_RESOURCE(channel_zv);
+    PHP_AMQP_VERIFY_CHANNEL_RESOURCE(channel_resource, "Could not get channel.");
+    uint64_t generation = channel_resource->generation;
+
     zval *consumers =
         zend_read_property(amqp_channel_class_entry, PHP_AMQP_COMPAT_OBJ_P(channel_zv), ZEND_STRL("consumers"), 0, &rv);
 
@@ -590,12 +632,17 @@ static PHP_METHOD(amqp_queue_class, consume)
 
     amqp_channel_object *channel = PHP_AMQP_GET_CHANNEL(channel_zv);
 
-    channel_resource = PHP_AMQP_GET_CHANNEL_RESOURCE(channel_zv);
-    PHP_AMQP_VERIFY_CHANNEL_RESOURCE(channel_resource, "Could not get channel.");
 
     if (!(AMQP_JUST_CONSUME & flags)) {
         /* Set up the consume loop */
-        arguments = php_amqp_type_convert_zval_to_amqp_table(PHP_AMQP_READ_THIS_PROP("arguments"));
+        arguments = php_amqp_type_convert_zval_to_amqp_table(
+            PHP_AMQP_READ_THIS_PROP("arguments"),
+            PHP_AMQP_READ_THIS_PROP("channel"),
+            channel_resource->generation
+        );
+        if (!arguments) {
+            RETURN_THROWS();
+        }
 
         amqp_basic_consume_ok_t *r = amqp_basic_consume(
             channel_resource->connection_resource->connection_state,
@@ -638,6 +685,10 @@ static PHP_METHOD(amqp_queue_class, consume)
         zend_hash_str_add(Z_ARRVAL_P(consumers), key, r->consumer_tag.len, &tmp);
         efree(key);
 
+        if (!(AMQP_AUTOACK & flags)) {
+            php_amqp_consumer_tag_add(&channel->ack_consumers, r->consumer_tag);
+        }
+
         /* Set the consumer tag name, in case it is an autogenerated consumer tag name */
         zend_update_property_stringl(
             this_ce,
@@ -656,23 +707,28 @@ static PHP_METHOD(amqp_queue_class, consume)
     struct timeval tv = {0};
     struct timeval *tv_ptr = &tv;
 
-    double read_timeout = PHP_AMQP_READ_OBJ_PROP_DOUBLE(
-        amqp_connection_class_entry,
-        PHP_AMQP_READ_THIS_PROP("connection"),
-        "readTimeout"
-    );
+    /* With AMQP_NB_CONSUME the zero timeval only bounds the wait for the next basic.deliver frame. Once a delivery
+     * started, librabbitmq reads its header and body frames to completion. */
+    if (!(AMQP_NB_CONSUME & flags)) {
+        double read_timeout = PHP_AMQP_READ_OBJ_PROP_DOUBLE(
+            amqp_connection_class_entry,
+            PHP_AMQP_READ_THIS_PROP("connection"),
+            "readTimeout"
+        );
 
-    if (read_timeout > 0) {
-        tv.tv_sec = (long int) read_timeout;
-        tv.tv_usec = (long int) ((read_timeout - tv.tv_sec) * 1000000);
-    } else {
-        tv_ptr = NULL;
+        if (read_timeout > 0) {
+            tv.tv_sec = (long int) read_timeout;
+            tv.tv_usec = (long int) ((read_timeout - tv.tv_sec) * 1000000);
+        } else {
+            tv_ptr = NULL;
+        }
     }
 
     while (1) {
         /* The consume callback below runs userland code that may close the channel
          * (clearing connection_resource); bail before dereferencing it again. */
-        if (channel_resource->connection_resource == NULL) {
+        channel_resource = PHP_AMQP_GET_CHANNEL_RESOURCE(channel_zv);
+        if (!channel_resource || channel_resource->generation != generation || !channel_resource->connection_resource) {
             zend_throw_exception(
                 amqp_queue_exception_class_entry,
                 "Channel was disconnected during the consume callback.",
@@ -694,6 +750,12 @@ static PHP_METHOD(amqp_queue_class, consume)
 
         php_amqp_maybe_release_buffers_on_channel(channel_resource->connection_resource, channel_resource);
 
+        /* Deliveries of a cancelled consumer only ever come from the local frame queue, see cancel() */
+        if (channel->cancelled_consumers &&
+            !amqp_frames_enqueued(channel_resource->connection_resource->connection_state)) {
+            zend_hash_clean(channel->cancelled_consumers);
+        }
+
         amqp_rpc_reply_t res =
             amqp_consume_message(channel_resource->connection_resource->connection_state, &envelope, tv_ptr, 0);
 
@@ -703,17 +765,37 @@ static PHP_METHOD(amqp_queue_class, consume)
 
                 // Special case consumer timeout: do not close connection but end consumption
                 if (AMQP_STATUS_TIMEOUT == res.library_error) {
-                    zend_throw_exception(amqp_queue_exception_class_entry, "Consumer timeout exceed", 0);
                     php_amqp_maybe_release_buffers_on_channel(channel_resource->connection_resource, channel_resource);
+
+                    // In non-blocking mode, no pending delivery is the expected way to end consumption
+                    if (!(AMQP_NB_CONSUME & flags)) {
+                        zend_throw_exception(amqp_queue_exception_class_entry, "Consumer timeout exceed", 0);
+                    }
                     return;
                 }
 
                 // Handle a potentially recoverable error
-                if (AMQP_STATUS_UNEXPECTED_STATE == res.library_error &&
-                    PHP_AMQP_RESOURCE_RESPONSE_OK <=
-                        php_amqp_connection_resource_error_advanced(res, &PHP_AMQP_G(error_message), channel)) {
-                    continue;
+                if (AMQP_STATUS_UNEXPECTED_STATE == res.library_error) {
+                    int status = php_amqp_connection_resource_error_advanced(res, &PHP_AMQP_G(error_message), channel);
+                    if (EG(exception)) {
+                        return;
+                    }
+                    if (status >= PHP_AMQP_RESOURCE_RESPONSE_OK) {
+                        continue;
+                    }
                 }
+            }
+
+            /* Other library errors carry no message yet, without this the exception would get a stale or empty one */
+            if (AMQP_RESPONSE_LIBRARY_EXCEPTION == res.reply_type &&
+                AMQP_STATUS_UNEXPECTED_STATE != res.library_error) {
+                php_amqp_error_advanced(
+                    res,
+                    &PHP_AMQP_G(error_message),
+                    channel_resource->connection_resource,
+                    channel_resource,
+                    0
+                );
             }
 
             /* Mark connection resource as closed to prevent sending any further requests */
@@ -725,10 +807,33 @@ static PHP_METHOD(amqp_queue_class, consume)
             RETURN_THROWS();
         }
 
+        // The channel comes from the broker, validate it before using it as a slot index
+        if (envelope.channel == 0 || envelope.channel > channel_resource->connection_resource->max_slots) {
+            zend_throw_exception_ex(
+                amqp_queue_exception_class_entry,
+                0,
+                "Received delivery on invalid channel %d",
+                envelope.channel
+            );
+            amqp_destroy_envelope(&envelope);
+
+            /* Broker violated the protocol, the connection cannot be trusted anymore */
+            channel_resource->connection_resource->is_connected = '\0';
+            php_amqp_disconnect_force(channel_resource->connection_resource);
+            php_amqp_maybe_release_buffers_on_channel(channel_resource->connection_resource, channel_resource);
+
+            RETURN_THROWS();
+        }
+
         ZVAL_UNDEF(&message);
         convert_amqp_envelope_to_zval(&envelope, &message);
 
-        current_channel_resource = channel_resource->connection_resource->slots[envelope.channel - 1];
+        /* The channel id comes from the broker, only trust it within the negotiated range */
+        if (envelope.channel > 0 && envelope.channel <= channel_resource->connection_resource->max_slots) {
+            current_channel_resource = channel_resource->connection_resource->slots[envelope.channel - 1];
+        } else {
+            current_channel_resource = NULL;
+        }
 
         if (!current_channel_resource) {
             // This should never happen, but just in case
@@ -738,6 +843,7 @@ static PHP_METHOD(amqp_queue_class, consume)
                 "Orphaned channel. Please, report a bug.",
                 0
             );
+            zval_ptr_dtor(&message);
             amqp_destroy_envelope(&envelope);
             break;
         }
@@ -759,6 +865,7 @@ static PHP_METHOD(amqp_queue_class, consume)
                 "Invalid channel consumers, forgot to call channel constructor?",
                 0
             );
+            zval_ptr_dtor(&message);
             amqp_destroy_envelope(&envelope);
             break;
         }
@@ -766,7 +873,48 @@ static PHP_METHOD(amqp_queue_class, consume)
         char *key;
         key = estrndup((char *) envelope.consumer_tag.bytes, (unsigned) envelope.consumer_tag.len);
 
-        if ((current_queue_zv = zend_hash_str_find(Z_ARRVAL_P(consumers), key, envelope.consumer_tag.len)) == NULL) {
+        if ((current_queue_zv = zend_hash_str_find(Z_ARRVAL_P(consumers), key, envelope.consumer_tag.len)) == NULL &&
+            php_amqp_consumer_tag_exists(
+                current_channel_resource->parent->cancelled_consumers,
+                envelope.consumer_tag
+            )) {
+            /* Buffered before the consumer was cancelled: hand it back to the broker like a channel close would */
+            int status = amqp_basic_reject(
+                channel_resource->connection_resource->connection_state,
+                envelope.channel,
+                envelope.delivery_tag,
+                1
+            );
+
+            zval_ptr_dtor(&message);
+            amqp_destroy_envelope(&envelope);
+            efree(key);
+
+            if (status != AMQP_STATUS_OK) {
+                /* Emulate library error */
+                amqp_rpc_reply_t reject_res;
+                reject_res.reply_type = AMQP_RESPONSE_LIBRARY_EXCEPTION;
+                reject_res.library_error = status;
+
+                php_amqp_error(
+                    reject_res,
+                    &PHP_AMQP_G(error_message),
+                    channel_resource->connection_resource,
+                    channel_resource
+                );
+                php_amqp_zend_throw_exception(
+                    reject_res,
+                    amqp_queue_exception_class_entry,
+                    PHP_AMQP_G(error_message),
+                    PHP_AMQP_G(error_code)
+                );
+                break;
+            }
+
+            continue;
+        }
+
+        if (current_queue_zv == NULL) {
             zval exception;
             ZVAL_UNDEF(&exception);
             object_init_ex(&exception, amqp_envelope_exception_class_entry);
@@ -816,22 +964,24 @@ static PHP_METHOD(amqp_queue_class, consume)
         zend_fcall_info_args(&fci, &params);
         /* Initialize the return value pointer */
 
+        ZVAL_UNDEF(&retval);
         fci.retval = &retval;
 
         zend_call_function(&fci, &fci_cache);
+
+        /* Check if user land function wants to bail */
+        bool bail = EG(exception) || Z_TYPE_P(&retval) == IS_FALSE;
 
         /* Clean up our mess */
         zend_fcall_info_args_clear(&fci, 1);
         zval_ptr_dtor(&params);
         zval_ptr_dtor(&message);
+        zval_ptr_dtor(&retval);
 
-        /* Check if user land function wants to bail */
-        if (EG(exception) || Z_TYPE_P(&retval) == IS_FALSE) {
+        if (bail || EG(exception)) {
             break;
         }
     }
-
-    php_amqp_maybe_release_buffers_on_channel(channel_resource->connection_resource, channel_resource);
 }
 /* }}} */
 
@@ -1019,9 +1169,8 @@ static PHP_METHOD(amqp_queue_class, purge)
         return;
     }
 
+    RETVAL_LONG(r->message_count);
     php_amqp_maybe_release_buffers_on_channel(channel_resource->connection_resource, channel_resource);
-
-    RETURN_LONG(r->message_count);
 }
 /* }}} */
 
@@ -1043,6 +1192,12 @@ static PHP_METHOD(amqp_queue_class, cancel)
     }
 
     zval *channel_zv = PHP_AMQP_READ_THIS_PROP("channel");
+    if (EG(exception)) {
+        RETURN_THROWS();
+    }
+    channel_resource = PHP_AMQP_GET_CHANNEL_RESOURCE(channel_zv);
+    PHP_AMQP_VERIFY_CHANNEL_RESOURCE(channel_resource, "Could not cancel queue.");
+
     zval *consumers =
         zend_read_property(amqp_channel_class_entry, PHP_AMQP_COMPAT_OBJ_P(channel_zv), ZEND_STRL("consumers"), 0, &rv);
     bool previous_consumer_tag_exists = (bool) (IS_STRING == Z_TYPE_P(PHP_AMQP_READ_THIS_PROP("consumerTag")));
@@ -1056,8 +1211,6 @@ static PHP_METHOD(amqp_queue_class, cancel)
         RETURN_THROWS();
     }
 
-    channel_resource = PHP_AMQP_GET_CHANNEL_RESOURCE(channel_zv);
-    PHP_AMQP_VERIFY_CHANNEL_RESOURCE(channel_resource, "Could not cancel queue.");
 
     if (!consumer_tag_len && (!previous_consumer_tag_exists || !PHP_AMQP_READ_THIS_PROP_STRLEN("consumerTag"))) {
         return;
@@ -1091,6 +1244,16 @@ static PHP_METHOD(amqp_queue_class, cancel)
     }
 
     zend_hash_str_del_ind(Z_ARRVAL_P(consumers), r->consumer_tag.bytes, r->consumer_tag.len);
+
+    /* The broker sends cancel-ok after the last delivery to this consumer, and while waiting for it librabbitmq queues
+     * every frame it reads. So deliveries still pending for this consumer can only be in that local queue, and once it
+     * is empty, none can show up anymore. Remember the tag until then so consume() can requeue them instead of
+     * failing with an orphaned envelope. */
+    amqp_channel_object *channel = PHP_AMQP_GET_CHANNEL(channel_zv);
+    if (php_amqp_consumer_tag_del(channel->ack_consumers, r->consumer_tag) &&
+        amqp_frames_enqueued(channel_resource->connection_resource->connection_state)) {
+        php_amqp_consumer_tag_add(&channel->cancelled_consumers, r->consumer_tag);
+    }
 
     php_amqp_maybe_release_buffers_on_channel(channel_resource->connection_resource, channel_resource);
 }
@@ -1174,7 +1337,14 @@ static PHP_METHOD(amqp_queue_class, unbind)
     PHP_AMQP_VERIFY_CHANNEL_RESOURCE(channel_resource, "Could not unbind queue.");
 
     if (zvalArguments) {
-        arguments = php_amqp_type_convert_zval_to_amqp_table(zvalArguments);
+        arguments = php_amqp_type_convert_zval_to_amqp_table(
+            zvalArguments,
+            PHP_AMQP_READ_THIS_PROP("channel"),
+            channel_resource->generation
+        );
+        if (!arguments) {
+            RETURN_THROWS();
+        }
     }
 
     amqp_queue_unbind(

@@ -647,7 +647,7 @@ bool php_amqp_basic_properties_value_to_zval_internal(amqp_field_value_t *value,
             break;
 
         case AMQP_FIELD_KIND_U64:
-            if (value->value.u64 > LONG_MAX) {
+            if (value->value.u64 > (uint64_t) ZEND_LONG_MAX) {
                 ZVAL_DOUBLE(result, value->value.u64);
             } else {
                 ZVAL_LONG(result, value->value.u64);
@@ -706,6 +706,16 @@ bool php_amqp_basic_properties_value_to_zval_internal(amqp_field_value_t *value,
             ZVAL_UNDEF(&n);
 
             ZVAL_LONG(&e, value->value.decimal.decimals);
+#if SIZEOF_ZEND_LONG == 4
+            if (value->value.decimal.value > ZEND_LONG_MAX) {
+                zend_throw_exception(
+                    amqp_value_exception_class_entry,
+                    "AMQP decimal significand exceeds PHP_INT_MAX.",
+                    0
+                );
+                return false;
+            }
+#endif
             ZVAL_LONG(&n, value->value.decimal.value);
 
             object_init_ex(result, amqp_decimal_class_entry);
@@ -759,9 +769,7 @@ void php_amqp_basic_properties_table_to_zval_internal(amqp_table_t *table, zval 
         amqp_table_entry_t *entry = &(table->entries[i]);
         ZVAL_UNDEF(&result_nested);
         if (php_amqp_basic_properties_value_to_zval_internal(&(entry->value), &result_nested, depth + 1)) {
-            char *key = estrndup(entry->key.bytes, (unsigned) entry->key.len);
-            add_assoc_zval(result, key, &result_nested);
-            efree(key);
+            add_assoc_zval_ex(result, entry->key.bytes, entry->key.len, &result_nested);
         } else if (!Z_ISUNDEF(result_nested)) {
             zval_ptr_dtor(&result_nested);
         }

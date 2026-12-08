@@ -236,6 +236,30 @@ static void php_amqp_close_channel_from_server(
 }
 
 
+void php_amqp_handle_server_close(
+    amqp_connection_resource *connection,
+    const amqp_frame_t *frame,
+    zend_class_entry *exception_ce
+)
+{
+    amqp_rpc_reply_t reply = {0};
+    amqp_channel_resource *channel = NULL;
+    if (frame->channel > 0 && frame->channel <= connection->max_slots) {
+        channel = connection->slots[frame->channel - 1];
+    }
+    if ((frame->payload.method.id == AMQP_CONNECTION_CLOSE_METHOD && frame->channel == 0) ||
+        (frame->payload.method.id == AMQP_CHANNEL_CLOSE_METHOD && channel)) {
+        reply.reply_type = AMQP_RESPONSE_SERVER_EXCEPTION;
+        reply.reply = frame->payload.method;
+    } else {
+        reply.reply_type = AMQP_RESPONSE_LIBRARY_EXCEPTION;
+        reply.library_error = AMQP_STATUS_WRONG_METHOD;
+    }
+
+    php_amqp_error(reply, &PHP_AMQP_G(error_message), connection, channel);
+    php_amqp_zend_throw_exception_short(reply, exception_ce);
+}
+
 int php_amqp_connection_resource_error_advanced(amqp_rpc_reply_t reply, char **message, amqp_channel_object *channel)
 {
     amqp_frame_t frame;
@@ -254,27 +278,27 @@ int php_amqp_connection_resource_error_advanced(amqp_rpc_reply_t reply, char **m
         return PHP_AMQP_RESOURCE_RESPONSE_ERROR;
     }
 
+    if (frame.frame_type == AMQP_FRAME_METHOD && (frame.payload.method.id == AMQP_CONNECTION_CLOSE_METHOD ||
+                                                  frame.payload.method.id == AMQP_CHANNEL_CLOSE_METHOD)) {
+        php_amqp_handle_server_close(
+            channel->channel_resource->connection_resource,
+            &frame,
+            amqp_exception_class_entry
+        );
+        return PHP_AMQP_RESOURCE_RESPONSE_BREAK;
+    }
+
     if (channel->channel_resource->channel_id != frame.channel) {
+        if (*message != NULL) {
+            efree(*message);
+        }
+
         spprintf(message, 0, "Channel mismatch");
         return PHP_AMQP_RESOURCE_RESPONSE_ERROR;
     }
 
     if (AMQP_FRAME_METHOD == frame.frame_type) {
         switch (frame.payload.method.id) {
-            case AMQP_CONNECTION_CLOSE_METHOD: {
-                php_amqp_close_connection_from_server(reply, message, channel->channel_resource->connection_resource);
-                return PHP_AMQP_RESOURCE_RESPONSE_ERROR_CONNECTION_CLOSED;
-            }
-            case AMQP_CHANNEL_CLOSE_METHOD: {
-                php_amqp_close_channel_from_server(
-                    reply,
-                    message,
-                    channel->channel_resource->connection_resource,
-                    channel->channel_resource->channel_id
-                );
-                return PHP_AMQP_RESOURCE_RESPONSE_ERROR_CHANNEL_CLOSED;
-            }
-
             case AMQP_BASIC_ACK_METHOD:
                 /* if we've turned publisher confirms on, and we've published a message
 				 * here is a message being confirmed
@@ -311,6 +335,35 @@ int php_amqp_connection_resource_error_advanced(amqp_rpc_reply_t reply, char **m
     return PHP_AMQP_RESOURCE_RESPONSE_ERROR;
 }
 
+#if !defined(PHP_WIN32) && !defined(SO_NOSIGPIPE)
+    #include <pthread.h>
+    #include <errno.h>
+    #include <time.h>
+
+void php_amqp_block_sigpipe(php_amqp_sigpipe_guard *guard)
+{
+    sigset_t previous, pending;
+    sigemptyset(&guard->set);
+    sigaddset(&guard->set, SIGPIPE);
+    guard->unblock = pthread_sigmask(SIG_BLOCK, &guard->set, &previous) == 0 && !sigismember(&previous, SIGPIPE);
+    guard->drain = guard->unblock && sigpending(&pending) == 0 && !sigismember(&pending, SIGPIPE);
+}
+
+void php_amqp_restore_sigpipe(php_amqp_sigpipe_guard *guard, bool check_pending)
+{
+    int saved_errno = errno;
+    if (check_pending && guard->drain) {
+        struct timespec zero = {0, 0};
+        while (sigtimedwait(&guard->set, NULL, &zero) == -1 && errno == EINTR) {
+        }
+    }
+    if (guard->unblock) {
+        pthread_sigmask(SIG_UNBLOCK, &guard->set, NULL);
+    }
+    errno = saved_errno;
+}
+#endif
+
 /* Socket-related functions */
 int php_amqp_set_resource_read_timeout(amqp_connection_resource *resource, double timeout)
 {
@@ -327,7 +380,7 @@ int php_amqp_set_resource_read_timeout(amqp_connection_resource *resource, doubl
     if (timeout == 0.) {
         read_timeout = 0;
     } else {
-        read_timeout = (int) (max(timeout * 1.e+3 - .5e+3, 1.));
+        read_timeout = (DWORD) (max(timeout * 1.e+3 - .5e+3, 1.));
     }
 #else
     struct timeval read_timeout;
@@ -356,13 +409,10 @@ int php_amqp_set_resource_rpc_timeout(amqp_connection_resource *resource, double
 #if AMQP_VERSION_MAJOR * 100 + AMQP_VERSION_MINOR * 10 + AMQP_VERSION_PATCH >= 90
     struct timeval rpc_timeout;
 
-    if (timeout == 0.)
-        return 1;
-
     rpc_timeout.tv_sec = (int) floor(timeout);
     rpc_timeout.tv_usec = (int) ((timeout - floor(timeout)) * 1.e+6);
 
-    if (AMQP_STATUS_OK != amqp_set_rpc_timeout(resource->connection_state, &rpc_timeout)) {
+    if (AMQP_STATUS_OK != amqp_set_rpc_timeout(resource->connection_state, timeout == 0.0 ? NULL : &rpc_timeout)) {
         zend_throw_exception(amqp_connection_exception_class_entry, "Cannot set rpc_timeout", 0);
         return 0;
     }
@@ -381,7 +431,7 @@ int php_amqp_set_resource_write_timeout(amqp_connection_resource *resource, doub
     if (timeout == 0.) {
         write_timeout = 0;
     } else {
-        write_timeout = (int) (max(timeout * 1.e+3 - .5e+3, 1.));
+        write_timeout = (DWORD) (max(timeout * 1.e+3 - .5e+3, 1.));
     }
 #else
     struct timeval write_timeout;
@@ -411,14 +461,14 @@ amqp_channel_t php_amqp_connection_resource_get_available_channel_id(amqp_connec
     assert(resource != NULL);
     assert(resource->slots != NULL);
 
-    /* Check if there are any open slots */
-    if (resource->used_slots >= resource->max_slots) {
-        return 0;
-    }
-
+    amqp_channel_t i;
     amqp_channel_t slot;
+    /* Start at the used slots count so a just-freed channel id is not reused right away (see gh50), but wrap
+     * around as slots are freed in any order and used_slots may stay incremented after a failed close */
+    amqp_channel_t start = resource->used_slots < resource->max_slots ? resource->used_slots : 0;
 
-    for (slot = resource->used_slots; slot < resource->max_slots; slot++) {
+    for (i = 0; i < resource->max_slots; i++) {
+        slot = (amqp_channel_t) ((start + i) % resource->max_slots);
         if (resource->slots[slot] == 0) {
             return (amqp_channel_t) (slot + 1);
         }
@@ -490,9 +540,27 @@ amqp_connection_resource *connection_resource_constructor(amqp_connection_params
 
     /* Create the connection */
     resource->connection_state = amqp_new_connection();
+    if (!resource->connection_state) {
+        pefree(resource, persistent);
+        zend_throw_exception(amqp_connection_exception_class_entry, "Could not allocate AMQP connection state.", 0);
+        return NULL;
+    }
+
+#if AMQP_VERSION < AMQP_VERSION_CODE(0, 14, 0, 0)
+    if (params->default_ca) {
+        zend_throw_exception(
+            amqp_connection_exception_class_entry,
+            "Socket error: using the default CA certificates requires librabbitmq 0.14.0 or later.",
+            0
+        );
+        connection_resource_destructor(resource, persistent);
+
+        return NULL;
+    }
+#endif
 
     /* Create socket object */
-    if (params->cacert) {
+    if (params->cacert || params->default_ca) {
         resource->socket = amqp_ssl_socket_new(resource->connection_state);
 
         if (!resource->socket) {
@@ -507,7 +575,7 @@ amqp_connection_resource *connection_resource_constructor(amqp_connection_params
         }
 
 
-        if (amqp_ssl_socket_set_cacert(resource->socket, params->cacert) != AMQP_STATUS_OK) {
+        if (params->cacert && amqp_ssl_socket_set_cacert(resource->socket, params->cacert) != AMQP_STATUS_OK) {
             zend_throw_exception(
                 amqp_connection_exception_class_entry,
                 "Socket error: could not set CA certificate.",
@@ -517,6 +585,19 @@ amqp_connection_resource *connection_resource_constructor(amqp_connection_params
 
             return NULL;
         }
+
+#if AMQP_VERSION >= AMQP_VERSION_CODE(0, 14, 0, 0)
+        if (params->default_ca && amqp_ssl_socket_enable_default_verify_paths(resource->socket) != AMQP_STATUS_OK) {
+            zend_throw_exception(
+                amqp_connection_exception_class_entry,
+                "Socket error: could not load the default CA certificates.",
+                0
+            );
+            connection_resource_destructor(resource, persistent);
+
+            return NULL;
+        }
+#endif
 
 #if AMQP_VERSION_MAJOR * 100 + AMQP_VERSION_MINOR * 10 + AMQP_VERSION_PATCH >= 80
         amqp_ssl_socket_set_verify_peer(resource->socket, params->verify);
@@ -544,7 +625,8 @@ amqp_connection_resource *connection_resource_constructor(amqp_connection_params
         if (params->cert || params->key) {
             zend_throw_exception(
                 amqp_connection_exception_class_entry,
-                "Socket error: a TLS client certificate or key was configured without a CA certificate (cacert); "
+                "Socket error: a TLS client certificate or key was configured without a CA certificate (cacert or "
+                "default_ca); "
                 "refusing to fall back to an unencrypted connection.",
                 0
             );
@@ -584,6 +666,16 @@ amqp_connection_resource *connection_resource_constructor(amqp_connection_params
 
         return NULL;
     }
+
+#if !defined(PHP_WIN32) && defined(SO_NOSIGPIPE)
+    int enabled = 1;
+    if (setsockopt(amqp_get_sockfd(resource->connection_state), SOL_SOCKET, SO_NOSIGPIPE, &enabled, sizeof(enabled)) !=
+        0) {
+        zend_throw_exception(amqp_connection_exception_class_entry, "Could not configure socket SIGPIPE handling.", 0);
+        connection_resource_destructor(resource, persistent);
+        return NULL;
+    }
+#endif
 
     if (!php_amqp_set_resource_read_timeout(resource, params->read_timeout)) {
         connection_resource_destructor(resource, persistent);
@@ -733,22 +825,9 @@ static void connection_resource_destructor(amqp_connection_resource *resource, i
 {
     assert(resource != NULL);
 
-#ifndef PHP_WIN32
-    /*
-	If we are trying to close the connection and the connection already closed, it will throw
-	SIGPIPE, which is fine, so ignore all SIGPIPES
-	*/
-
-    struct sigaction oldact;
-    struct sigaction act = {0};
-
-    act.sa_flags = SA_ONSTACK;
-    act.sa_handler = SIG_IGN;
-
-    /* Start ignoring SIGPIPE */
-    if (sigaction(SIGPIPE, &act, &oldact) == -1) {
-        perror("sigaction");
-    }
+#if !defined(PHP_WIN32) && !defined(SO_NOSIGPIPE)
+    php_amqp_sigpipe_guard guard;
+    php_amqp_block_sigpipe(&guard);
 #endif
 
     if (resource->parent) {
@@ -783,13 +862,8 @@ static void connection_resource_destructor(amqp_connection_resource *resource, i
         amqp_destroy_connection(resource->connection_state);
     }
 
-#ifndef PHP_WIN32
-    /* End ignoring of SIGPIPEs */
-    oldact.sa_flags |= SA_ONSTACK;
-
-    if (sigaction(SIGPIPE, &oldact, NULL) == -1) {
-        perror("sigaction");
-    }
+#if !defined(PHP_WIN32) && !defined(SO_NOSIGPIPE)
+    php_amqp_restore_sigpipe(&guard, true);
 #endif
 
     pefree(resource, persistent);

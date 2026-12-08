@@ -29,6 +29,11 @@
 #else
     #include <amqp.h>
 #endif
+/* ZEND_LONG_FMT expands to PRId64/PRId32, which PHP 7.4 on Windows does not pull in */
+#if HAVE_INTTYPES_H || defined(PHP_WIN32)
+    #include <inttypes.h>
+#endif
+
 #include "Zend/zend_interfaces.h"
 #include "Zend/zend_exceptions.h"
 #include "amqp_value.h"
@@ -123,11 +128,14 @@ void php_amqp_type_zval_to_amqp_table_internal(zval *array, amqp_table_t *amqp_t
     zend_string *zkey;
     zend_ulong index;
     char *key;
-    unsigned key_len;
-    uint32_t allocated;
-    ht = Z_ARRVAL_P(array);
+    size_t key_len;
+    /* Holds integer keys converted to strings, key points into it after the block that fills it */
+    char str[32];
+    zval snapshot;
+    ZVAL_COPY(&snapshot, array);
+    ht = Z_ARRVAL(snapshot);
 
-    allocated = zend_hash_num_elements(ht);
+    uint32_t allocated = zend_hash_num_elements(ht);
     amqp_table->entries = (amqp_table_entry_t *) ecalloc((size_t) allocated, sizeof(amqp_table_entry_t));
     amqp_table->num_entries = 0;
 
@@ -136,9 +144,7 @@ void php_amqp_type_zval_to_amqp_table_internal(zval *array, amqp_table_t *amqp_t
         amqp_table_entry_t *table_entry;
         amqp_field_value_t *field;
 
-        /* A nested AMQPValue::toAmqpValue() callback may grow this table while we
-         * iterate it; never write past the buffer sized above. */
-        if ((uint32_t) amqp_table->num_entries >= allocated) {
+        if (EG(exception) || (uint32_t) amqp_table->num_entries >= allocated) {
             break;
         }
 
@@ -146,9 +152,7 @@ void php_amqp_type_zval_to_amqp_table_internal(zval *array, amqp_table_t *amqp_t
         if (!zkey) {
             if (depth > 0) {
                 /* Convert to strings non-string keys */
-                char str[32];
-
-                key_len = snprintf(str, 32, ZEND_ULONG_FMT, index);
+                key_len = snprintf(str, sizeof(str), ZEND_LONG_FMT, (zend_long) index);
                 key = str;
             } else {
                 /* Skip things that are not strings */
@@ -161,6 +165,14 @@ void php_amqp_type_zval_to_amqp_table_internal(zval *array, amqp_table_t *amqp_t
             key = ZSTR_VAL(zkey);
         }
 
+        if (key_len > UINT8_MAX || memchr(key, '\0', key_len)) {
+            zend_throw_exception(
+                amqp_exception_class_entry,
+                "AMQP table keys must fit in a short string and cannot contain NUL.",
+                0
+            );
+            break;
+        }
         string_key = estrndup(key, key_len);
 
         /* Build the array */
@@ -175,8 +187,10 @@ void php_amqp_type_zval_to_amqp_table_internal(zval *array, amqp_table_t *amqp_t
             continue;
         }
 
-        table_entry->key = amqp_cstring_bytes(string_key);
+        table_entry->key.bytes = string_key;
+        table_entry->key.len = key_len;
     ZEND_HASH_FOREACH_END();
+    zval_ptr_dtor(&snapshot);
 }
 
 void php_amqp_type_zval_to_amqp_array_internal(zval *value, amqp_array_t *arguments, zend_ulong depth)
@@ -187,12 +201,12 @@ void php_amqp_type_zval_to_amqp_array_internal(zval *value, amqp_array_t *argume
 
     zend_ulong index;
     zend_string *zkey;
-    uint32_t allocated;
-
-    ht = Z_ARRVAL_P(value);
+    zval snapshot;
+    ZVAL_COPY(&snapshot, value);
+    ht = Z_ARRVAL(snapshot);
 
     /* Allocate all the memory necessary for storing the arguments */
-    allocated = zend_hash_num_elements(ht);
+    uint32_t allocated = zend_hash_num_elements(ht);
     arguments->entries = (amqp_field_value_t *) ecalloc((size_t) allocated, sizeof(amqp_field_value_t));
     arguments->num_entries = 0;
 
@@ -200,9 +214,7 @@ void php_amqp_type_zval_to_amqp_array_internal(zval *value, amqp_array_t *argume
         char str[32];
         char *key;
 
-        /* A nested AMQPValue::toAmqpValue() callback may grow this array while we
-         * iterate it; never write past the buffer sized above. */
-        if ((uint32_t) arguments->num_entries >= allocated) {
+        if (EG(exception) || (uint32_t) arguments->num_entries >= allocated) {
             break;
         }
 
@@ -211,7 +223,7 @@ void php_amqp_type_zval_to_amqp_array_internal(zval *value, amqp_array_t *argume
         if (zkey) {
             key = ZSTR_VAL(zkey);
         } else {
-            snprintf(str, sizeof(str), ZEND_ULONG_FMT, index);
+            snprintf(str, sizeof(str), ZEND_LONG_FMT, (zend_long) index);
             key = str;
         }
 
@@ -222,6 +234,7 @@ void php_amqp_type_zval_to_amqp_array_internal(zval *value, amqp_array_t *argume
             continue;
         }
     ZEND_HASH_FOREACH_END ();
+    zval_ptr_dtor(&snapshot);
 }
 
 bool php_amqp_type_zval_to_amqp_value_internal(zval *value, amqp_field_value_t **field_ptr, char *key, zend_ulong depth)
@@ -243,6 +256,7 @@ bool php_amqp_type_zval_to_amqp_value_internal(zval *value, amqp_field_value_t *
     result = 1;
     field = *field_ptr;
 
+    ZVAL_DEREF(value);
     switch (Z_TYPE_P(value)) {
         case IS_TRUE:
         case IS_FALSE:
@@ -260,10 +274,16 @@ bool php_amqp_type_zval_to_amqp_value_internal(zval *value, amqp_field_value_t *
         case IS_STRING:
             field->kind = AMQP_FIELD_KIND_UTF8;
 
+#if SIZE_MAX > UINT32_MAX
+            if (Z_STRLEN_P(value) > UINT32_MAX) {
+                zend_throw_exception(amqp_exception_class_entry, "AMQP string field exceeds the wire length limit.", 0);
+                return false;
+            }
+#endif
             if (Z_STRLEN_P(value)) {
                 amqp_bytes_t bytes;
                 bytes.len = (size_t) Z_STRLEN_P(value);
-                bytes.bytes = estrndup(Z_STRVAL_P(value), (unsigned) Z_STRLEN_P(value));
+                bytes.bytes = estrndup(Z_STRVAL_P(value), Z_STRLEN_P(value));
 
                 field->value.bytes = bytes;
             } else {
@@ -290,7 +310,9 @@ bool php_amqp_type_zval_to_amqp_value_internal(zval *value, amqp_field_value_t *
                 );
 
                 field->kind = AMQP_FIELD_KIND_TIMESTAMP;
-                field->value.u64 = Z_DVAL(result_zv);
+                /* AMQPTimestamp::MAX is 2^64, which is out of range for uint64_t and converts differently per platform */
+                field->value.u64 =
+                    Z_DVAL(result_zv) >= 18446744073709551616.0 ? UINT64_MAX : (uint64_t) Z_DVAL(result_zv);
 
                 zval_ptr_dtor(&result_zv);
 
@@ -322,6 +344,7 @@ bool php_amqp_type_zval_to_amqp_value_internal(zval *value, amqp_field_value_t *
                 break;
             } else if (instanceof_function(Z_OBJCE_P(value), amqp_value_class_entry)) {
                 zval result_zv;
+                ZVAL_UNDEF(&result_zv);
                 zend_call_method_with_0_params(
                     PHP_AMQP_COMPAT_OBJ_P(value),
                     Z_OBJCE_P(value),
@@ -329,6 +352,10 @@ bool php_amqp_type_zval_to_amqp_value_internal(zval *value, amqp_field_value_t *
                     "toamqpvalue",
                     &result_zv
                 );
+                if (EG(exception)) {
+                    zval_ptr_dtor(&result_zv);
+                    return false;
+                }
                 bool recursion_res = php_amqp_type_zval_to_amqp_value_internal(&result_zv, field_ptr, key, depth + 1);
                 zval_ptr_dtor(&result_zv);
 
@@ -355,13 +382,33 @@ bool php_amqp_type_zval_to_amqp_value_internal(zval *value, amqp_field_value_t *
     return result;
 }
 
-amqp_table_t *php_amqp_type_convert_zval_to_amqp_table(zval *php_array)
+amqp_table_t *php_amqp_type_convert_zval_to_amqp_table(zval *php_array, zval *channel, uint64_t generation)
 {
     amqp_table_t *amqp_table;
     /* In setArguments, we are overwriting all the existing values */
     amqp_table = (amqp_table_t *) emalloc(sizeof(amqp_table_t));
 
     php_amqp_type_zval_to_amqp_table_internal(php_array, amqp_table, 0);
+
+    /* Serialization failed (e.g. maximum depth reached or AMQPValue::toAmqpValue() threw), never send a partial table */
+    if (!EG(exception)) {
+        amqp_channel_resource *current = PHP_AMQP_GET_CHANNEL_RESOURCE(channel);
+        if (!current || current->generation != generation || !current->is_connected || !current->connection_resource ||
+            !current->connection_resource->is_connected) {
+            zend_throw_exception(amqp_channel_exception_class_entry, "Channel changed during argument conversion.", 0);
+        } else if (php_amqp_connection_resource_is_foreign(current->connection_resource)) {
+            zend_throw_exception(
+                amqp_connection_exception_class_entry,
+                "Cannot use the parent connection after fork.",
+                0
+            );
+        }
+    }
+
+    if (EG(exception)) {
+        php_amqp_type_free_amqp_table(amqp_table);
+        return NULL;
+    }
 
     return amqp_table;
 }

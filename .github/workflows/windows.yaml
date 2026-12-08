@@ -1,0 +1,128 @@
+name: Windows
+
+on:
+  push:
+  pull_request:
+    types: [ opened, synchronize, reopened ]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  prep:
+    name: Prepare
+    runs-on: ubuntu-24.04
+    outputs:
+      should_skip: ${{ steps.skip_check.outputs.should_skip }}
+      matrix: ${{ steps.extension-matrix.outputs.matrix }}
+    steps:
+      - id: skip_check
+        name: Prevent duplicate builds
+        uses: fkirc/skip-duplicate-actions@v5.3.1
+        with:
+          skip_after_successful_duplicate: 'true'
+          cancel_others: 'true'
+          concurrent_skipping: 'same_content_newer'
+
+      - name: Checkout
+        uses: actions/checkout@v6.0.3
+
+      # Reads the supported PHP versions from composer.json and picks the matching Windows runner per version
+      - name: Get extension matrix
+        id: extension-matrix
+        uses: php/php-windows-builder/extension-matrix@1.10.0
+        with:
+          arch-list: 'x64, x86'
+          ts-list: 'nts, ts'
+
+  build:
+    name: Build php-${{ matrix.php-version }}-${{ matrix.ts }}-${{ matrix.arch }}
+    runs-on: ${{ matrix.os }}
+    needs: prep
+    # Tags always build, the release job needs their artifacts
+    if: needs.prep.outputs.should_skip != 'true' || startsWith(github.ref, 'refs/tags/')
+
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prep.outputs.matrix) }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6.0.3
+
+      # The builder points the tests at "rabbitmq" and "rabbitmq.example.org"
+      - name: Configure hostnames
+        shell: pwsh
+        run: Add-Content -Path "$env:SystemRoot\System32\drivers\etc\hosts" -Value "127.0.0.1 rabbitmq rabbitmq.example.org"
+
+      - name: Generate test certificates
+        shell: bash
+        run: ./infra/tools/pamqp-certificates-generate infra/tls/certificates
+        env:
+          # Keep Git Bash from rewriting the "/C=PT/..." certificate subjects into Windows paths
+          MSYS_NO_PATHCONV: 1
+
+      # Reuses the Docker setup from docker-compose.yml with paths pointing into the workspace
+      - name: Configure RabbitMQ
+        shell: pwsh
+        run: |
+          $workspace = $env:GITHUB_WORKSPACE -replace '\\', '/'
+          $base = New-Item -ItemType Directory -Force -Path "$env:APPDATA\RabbitMQ"
+          (Get-Content infra/rabbitmq/rabbitmq.conf -Raw) `
+            -replace '/etc/rabbitmq/certificates/', "$workspace/infra/tls/certificates/" `
+            -replace '/etc/rabbitmq/definitions.json', "$workspace/infra/rabbitmq/definitions.json" |
+            Set-Content -Path "$base\rabbitmq.conf" -NoNewline -Encoding ascii
+          Copy-Item infra/rabbitmq/enabled_plugins "$base\enabled_plugins"
+          Get-Content "$base\rabbitmq.conf"
+
+      - name: Start RabbitMQ
+        shell: pwsh
+        run: |
+          # Same major version as the Linux tests: RabbitMQ 4 rejects the transient non-exclusive queues the tests use
+          choco install rabbitmq --version 3.13.7 --no-progress -y
+          for ($i = 0; $i -lt 60; $i++) {
+            try {
+              Invoke-RestMethod -Uri http://rabbitmq:15672/api/overview -Credential (New-Object PSCredential 'guest', (ConvertTo-SecureString 'guest' -AsPlainText -Force)) -AllowUnencryptedAuthentication | Out-Null
+              if ((Test-NetConnection rabbitmq.example.org -Port 5671).TcpTestSucceeded) {
+                Write-Host 'RabbitMQ is ready'
+                exit 0
+              }
+            } catch {}
+            Start-Sleep -Seconds 5
+          }
+          Get-Content "$env:APPDATA\RabbitMQ\log\*.log" -ErrorAction SilentlyContinue
+          throw 'RabbitMQ did not start'
+
+      # The builder uses the ref in file names, so branches like "feat/x" must not contain slashes
+      - name: Sanitize ref
+        id: ref
+        shell: bash
+        run: echo "ref=${GITHUB_REF_NAME//\//-}" >> "$GITHUB_OUTPUT"
+
+      - name: Build and test PHP extension
+        uses: php/php-windows-builder/extension@1.10.0
+        with:
+          # Pull requests are handled by the builder itself
+          extension-ref: ${{ github.event_name != 'pull_request' && steps.ref.outputs.ref || '' }}
+          # PHP 8.0 and 8.1 ship OpenSSL 1.1, librabbitmq must link the same version
+          libs: ${{ (matrix.php-version == '8.0' || matrix.php-version == '8.1') && 'librabbitmq.openssl1.1' || 'librabbitmq' }}
+          php-version: ${{ matrix.php-version }}
+          arch: ${{ matrix.arch }}
+          ts: ${{ matrix.ts }}
+
+  release:
+    name: Upload DLLs to release
+    runs-on: ubuntu-24.04
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    permissions:
+      contents: write
+    steps:
+      # Creates a draft release so the maintainer can review the DLLs and notes before publishing
+      - name: Upload artifacts to release
+        uses: php/php-windows-builder/release@1.10.0
+        with:
+          release: ${{ github.ref }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+          draft: 'true'

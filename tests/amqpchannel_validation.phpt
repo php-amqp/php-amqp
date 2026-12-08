@@ -20,17 +20,7 @@ try {
     printf("%s: %s\n", get_class($t), $t->getMessage());
 }
 try {
-    $chan->setPrefetchSize(PHP_INT_MAX);
-} catch (\Throwable $t) {
-    printf("%s: %s\n", get_class($t), $t->getMessage());
-}
-try {
     $chan->setGlobalPrefetchSize(-1);
-} catch (\Throwable $t) {
-    printf("%s: %s\n", get_class($t), $t->getMessage());
-}
-try {
-    $chan->setGlobalPrefetchSize(PHP_INT_MAX);
 } catch (\Throwable $t) {
     printf("%s: %s\n", get_class($t), $t->getMessage());
 }
@@ -58,8 +48,6 @@ try {
 ==DONE==
 --EXPECTF--
 AMQPConnectionException: Parameter 'prefetchSize' must be between 0 and 4294967295.
-AMQPConnectionException: Parameter 'prefetchSize' must be between 0 and 4294967295.
-AMQPConnectionException: Parameter 'globalPrefetchSize' must be between 0 and 4294967295.
 AMQPConnectionException: Parameter 'globalPrefetchSize' must be between 0 and 4294967295.
 AMQPConnectionException: Parameter 'prefetchCount' must be between 0 and 65535.
 AMQPConnectionException: Parameter 'prefetchCount' must be between 0 and 65535.

@@ -1,7 +1,5 @@
 --TEST--
 Serializing an integer-keyed array with an unsupported value warns instead of crashing
---EXTENSIONS--
-amqp
 --SKIPIF--
 <?php
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";

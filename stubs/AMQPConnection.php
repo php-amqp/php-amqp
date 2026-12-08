@@ -37,6 +37,8 @@ class AMQPConnection
 
     private bool $verify = true;
 
+    private bool $defaultCa = false;
+
     private int $saslMethod = AMQP_SASL_METHOD_PLAIN;
 
     private ?string $connectionName;
@@ -74,6 +76,8 @@ class AMQPConnection
      *      'key'    => Path to the client key in PEM format.
      *      'verify' => Enable or disable peer verification. If peer verification is enabled then the common name in the
      *                  server certificate must match the server name. Peer verification is enabled by default.
+     *      'default_ca' => Use the default CA certificates of the system to verify the peer. Can be combined with
+     *                      'cacert'. Requires librabbitmq 0.14.0 or later. Disabled by default.
      *
      *      'connection_name' => A user determined name for the connection
      * )
@@ -91,7 +95,7 @@ class AMQPConnection
      * Cannot reliably detect dropped connections or unusual socket errors, as it does not actively
      * engage the socket.
      *
-     * @return boolean TRUE if connected, FALSE otherwise.
+     * @return bool TRUE if connected, FALSE otherwise.
      */
     public function isConnected(): bool
     {
@@ -103,7 +107,7 @@ class AMQPConnection
      * When no connection is established, it will always return FALSE. The same disclaimer as for
      * {@see AMQPConnection::isConnected()} applies.
      *
-     * @return boolean TRUE if persistently connected, FALSE otherwise.
+     * @return bool TRUE if persistently connected, FALSE otherwise.
      */
     public function isPersistent(): bool
     {
@@ -256,7 +260,7 @@ class AMQPConnection
     /**
      * Set the port used to connect to the AMQP broker.
      *
-     * @param integer $port The port used to connect to the AMQP broker.
+     * @param int $port The port used to connect to the AMQP broker.
      *
      * @throws AMQPConnectionException If port is longer not between
      *                                 1 and 65535.
@@ -446,6 +450,27 @@ class AMQPConnection
      * Enable or disable peer verification
      */
     public function setVerify(bool $verify): void
+    {
+    }
+
+    /**
+     * Get whether the default CA certificates of the system are used to verify the peer
+     */
+    public function isDefaultCaEnabled(): bool
+    {
+    }
+
+    /**
+     * Use the default CA certificates of the system to verify the peer. Requires librabbitmq 0.14.0 or later.
+     */
+    public function enableDefaultCa(): void
+    {
+    }
+
+    /**
+     * Do not use the default CA certificates of the system to verify the peer
+     */
+    public function disableDefaultCa(): void
     {
     }
 

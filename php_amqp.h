@@ -157,6 +157,7 @@ extern zend_module_entry amqp_module_entry;
 #define AMQP_MULTIPLE 4096
 #define AMQP_NOWAIT 8192
 #define AMQP_REQUEUE 16384
+#define AMQP_NB_CONSUME 32768
 
 /* passive, durable, auto-delete, internal, no-wait (see https://www.rabbitmq.com/amqp-0-9-1-reference.html#exchange.declare) */
 #define PHP_AMQP_EXCHANGE_FLAGS (AMQP_PASSIVE | AMQP_DURABLE | AMQP_AUTODELETE | AMQP_INTERNAL)
@@ -173,6 +174,7 @@ extern zend_module_entry amqp_module_entry;
 #define PHP_AMQP_CONNECTION_RES_NAME "AMQP Connection Resource"
 
 struct _amqp_channel_resource {
+    uint64_t generation;
     char is_connected;
     amqp_channel_t channel_id;
     amqp_connection_resource *connection_resource;
@@ -197,6 +199,8 @@ struct _amqp_channel_object {
     zval *gc_data;
     int gc_data_count;
     amqp_channel_resource *channel_resource;
+    HashTable *ack_consumers;       /* tags of active consumers started without AMQP_AUTOACK */
+    HashTable *cancelled_consumers; /* tags of such consumers cancelled while deliveries were still buffered locally */
     zend_object zo;
 };
 
@@ -276,6 +280,7 @@ struct _amqp_connection_object {
 #define DEFAULT_CERT ""
 #define DEFAULT_KEY ""
 #define DEFAULT_VERIFY "1"
+#define DEFAULT_DEFAULT_CA "0"
 #define DEFAULT_SERIALIZATION_DEPTH "128"
 
 #define IS_PASSIVE(bitmask) (AMQP_PASSIVE & (bitmask)) ? 1 : 0
@@ -306,8 +311,22 @@ struct _amqp_connection_object {
 #define PHP_AMQP_READ_THIS_PROP_STRLEN(name)                                                                           \
     (Z_TYPE_P(PHP_AMQP_READ_THIS_PROP(name)) == IS_STRING ? Z_STRLEN_P(PHP_AMQP_READ_THIS_PROP(name)) : 0)
 #define PHP_AMQP_READ_THIS_PROP_ARR(name) Z_ARRVAL_P(PHP_AMQP_READ_THIS_PROP(name))
+/* Use when modifying the array in place: it may be shared with copies handed out to userland or be immutable */
+#define PHP_AMQP_READ_THIS_PROP_ARR_SEPARATED(name) php_amqp_separate_array(PHP_AMQP_READ_THIS_PROP(name))
 #define PHP_AMQP_READ_THIS_PROP_LONG(name) Z_LVAL_P(PHP_AMQP_READ_THIS_PROP(name))
 #define PHP_AMQP_READ_THIS_PROP_DOUBLE(name) Z_DVAL_P(PHP_AMQP_READ_THIS_PROP(name))
+
+static inline HashTable *php_amqp_separate_array(zval *array)
+{
+    /* Before PHP 8 array properties default to null and only become arrays in the constructor */
+    if (Z_TYPE_P(array) != IS_ARRAY) {
+        zval_ptr_dtor(array);
+        array_init(array);
+    } else {
+        SEPARATE_ARRAY(array);
+    }
+    return Z_ARRVAL_P(array);
+}
 
 
 static inline amqp_connection_object *php_amqp_connection_object_fetch(zend_object *obj)
@@ -442,6 +461,7 @@ char *error_message;
 zend_long error_code;
 zend_long deserialization_depth;
 zend_long serialization_depth;
+uint64_t channel_generation;
 ZEND_END_MODULE_GLOBALS(amqp)
 
 ZEND_EXTERN_MODULE_GLOBALS(amqp)
@@ -493,6 +513,8 @@ bool php_amqp_is_valid_identifier(zend_string *val);
 bool php_amqp_is_valid_credential(zend_string *val);
 bool php_amqp_is_valid_port(zend_long val);
 bool php_amqp_is_valid_timeout(double timeout);
+bool php_amqp_parse_verify(const char *text, size_t length, bool *verify);
+bool php_amqp_is_valid_sasl_method(zend_long method);
 bool php_amqp_is_valid_channel_max(zend_long val);
 bool php_amqp_is_valid_frame_size_max(zend_long val);
 bool php_amqp_is_valid_heartbeat(zend_long val);

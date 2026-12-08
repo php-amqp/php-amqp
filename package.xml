@@ -45,6 +45,7 @@ https://github.com/php-amqp/php-amqp/compare/v2.2.0...latest
             <file name="benchmark.php" role="doc"/>
             <file name="CREDITS" role="doc"/>
             <file name="LICENSE" role="doc"/>
+            <file name="tests/_fake_broker.php.inc" role="test"/>
             <file name="tests/_test_helpers.php.inc" role="test"/>
             <file name="amqp.c" role="src"/>
             <file name="amqp_basic_properties.c" role="src"/>
@@ -78,12 +79,14 @@ https://github.com/php-amqp/php-amqp/compare/v2.2.0...latest
             <file name="tests/003-channel-consumers.phpt" role="test"/>
             <file name="tests/004-queue-consume-nested.phpt" role="test"/>
             <file name="tests/004-queue-consume-orphaned.phpt" role="test"/>
+            <file name="tests/amqp_headers_wire_types.phpt" role="test"/>
             <file name="tests/amqp_version.phpt" role="test"/>
             <file name="tests/amqpbasicproperties.phpt" role="test"/>
             <file name="tests/amqpbasicproperties_nullability.phpt" role="test"/>
             <file name="tests/amqpchannel_basicRecover.phpt" role="test"/>
             <file name="tests/amqpchannel_close.phpt" role="test"/>
             <file name="tests/amqpchannel_confirmSelect.phpt" role="test"/>
+            <file name="tests/amqpchannel_confirm_replacement.phpt" role="test"/>
             <file name="tests/amqpchannel_construct_basic.phpt" role="test"/>
             <file name="tests/amqpchannel_construct_ini_global_prefetch_count.phpt" role="test"/>
             <file name="tests/amqpchannel_construct_ini_global_prefetch_size.phpt" role="test"/>
@@ -102,6 +105,7 @@ https://github.com/php-amqp/php-amqp/compare/v2.2.0...latest
             <file name="tests/amqpchannel_validation.phpt" role="test"/>
             <file name="tests/amqpchannel_var_dump.phpt" role="test"/>
             <file name="tests/amqpchannel_wait_fork_in_callback.phpt" role="test"/>
+            <file name="tests/amqpchannel_wait_sibling_close.phpt" role="test"/>
             <file name="tests/amqpconnection_connect_login_failure.phpt" role="test"/>
             <file name="tests/amqpconnection_connection_getters.phpt" role="test"/>
             <file name="tests/amqpconnection_construct_basic.phpt" role="test"/>
@@ -127,7 +131,9 @@ https://github.com/php-amqp/php-amqp/compare/v2.2.0...latest
             <file name="tests/amqpconnection_heartbeat_with_consumer.phpt" role="test"/>
             <file name="tests/amqpconnection_heartbeat_with_persistent.phpt" role="test"/>
             <file name="tests/amqpconnection_nullable_setters.phpt" role="test"/>
+            <file name="tests/amqpconnection_option_parsing.phpt" role="test"/>
             <file name="tests/amqpconnection_persistent_construct_basic.phpt" role="test"/>
+            <file name="tests/amqpconnection_persistent_handles.phpt" role="test"/>
             <file name="tests/amqpconnection_persistent_in_use.phpt" role="test"/>
             <file name="tests/amqpconnection_persistent_reusable.phpt" role="test"/>
             <file name="tests/amqpconnection_setConnectionName.phpt" role="test"/>
@@ -189,11 +195,13 @@ https://github.com/php-amqp/php-amqp/compare/v2.2.0...latest
             <file name="tests/amqpexchange_publish_basic.phpt" role="test"/>
             <file name="tests/amqpexchange_publish_confirms.phpt" role="test"/>
             <file name="tests/amqpexchange_publish_confirms_consume.phpt" role="test"/>
+            <file name="tests/amqpexchange_publish_conversion_exception.phpt" role="test"/>
             <file name="tests/amqpexchange_publish_empty_routing_key.phpt" role="test"/>
             <file name="tests/amqpexchange_publish_mandatory.phpt" role="test"/>
             <file name="tests/amqpexchange_publish_mandatory_consume.phpt" role="test"/>
             <file name="tests/amqpexchange_publish_mandatory_multiple_channels_pitfall.phpt" role="test"/>
             <file name="tests/amqpexchange_publish_null_routing_key.phpt" role="test"/>
+            <file name="tests/amqpexchange_publish_signal_policy.phpt" role="test"/>
             <file name="tests/amqpexchange_publish_with_decimal_header.phpt" role="test"/>
             <file name="tests/amqpexchange_publish_with_null.phpt" role="test"/>
             <file name="tests/amqpexchange_publish_with_properties.phpt" role="test"/>
@@ -221,8 +229,10 @@ https://github.com/php-amqp/php-amqp/compare/v2.2.0...latest
             <file name="tests/amqpqueue_cancel.phpt" role="test"/>
             <file name="tests/amqpqueue_construct_basic.phpt" role="test"/>
             <file name="tests/amqpqueue_consume_basic.phpt" role="test"/>
+            <file name="tests/amqpqueue_consume_confirm_exception.phpt" role="test"/>
             <file name="tests/amqpqueue_consume_fork_in_callback.phpt" role="test"/>
             <file name="tests/amqpqueue_consume_multiple.phpt" role="test"/>
+            <file name="tests/amqpqueue_consume_invalid_channel.phpt" role="test"/>
             <file name="tests/amqpqueue_consume_multiple_no_doubles.phpt" role="test"/>
             <file name="tests/amqpqueue_consume_nonexistent.phpt" role="test"/>
             <file name="tests/amqpqueue_consume_null_consumer_key.phpt" role="test"/>
