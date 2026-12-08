@@ -1,6 +1,6 @@
 services:
   rabbitmq:
-    image: rabbitmq:3-management-alpine
+    image: rabbitmq:3.13.6-management-alpine@sha256:611107e29cce05c2acd968325d5dcbde7e2fee404970f1ead75fdb22be2821b3
     volumes:
       - type: bind
         source: ./infra/rabbitmq/rabbitmq.conf
@@ -45,7 +45,7 @@ services:
       args:
         php_version: "7.4"
       additional_contexts:
-        base: docker-image://quay.io/centos/centos:stream9
+        base: docker-image://quay.io/centos/centos:stream9@sha256:11518b98d8191980149b4dbcfa32a58d220e2aae07837cc8e4186be19cb0c0d2
     volumes:
       - ./:/src
     depends_on:
@@ -112,7 +112,7 @@ services:
       args:
         php_version: "7.4"
       additional_contexts:
-        base: docker-image://ubuntu:jammy
+        base: docker-image://ubuntu:jammy@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
     volumes:
       - ./:/src
     depends_on:
@@ -177,7 +177,7 @@ services:
       context: infra/dev
       target: debian-php
       additional_contexts:
-        base: docker-image://php:7.4-zts-bullseye
+        base: docker-image://php:7.4.33-zts-bullseye@sha256:c893c950b87f910684476db57b63094e27313135bdd3a7eb8d54c44c7b3a89b0
     volumes:
       - ./:/src
     depends_on:
@@ -194,7 +194,7 @@ services:
     build:
       <<: *debian-dev-build
       additional_contexts:
-        base: docker-image://php:8.0-zts-bullseye
+        base: docker-image://php:8.0.30-zts-bullseye@sha256:8766dd976820995a7841893ec19c38dac13eb248364628752e926702416ecc04
     working_dir: /src/build/debian-80
 
   debian-81:
@@ -202,7 +202,7 @@ services:
     build:
       <<: *debian-dev-build
       additional_contexts:
-        base: docker-image://php:8.1-zts-bookworm
+        base: docker-image://php:8.1.34-zts-bookworm@sha256:4320d456d0baae344be7da46bffd783d5b25d0fbc241bd014ae53993f90cf2c3
     working_dir: /src/build/debian-81
 
   debian-82:
@@ -210,7 +210,7 @@ services:
     build:
       <<: *debian-dev-build
       additional_contexts:
-        base: docker-image://php:8.2-zts-bookworm
+        base: docker-image://php:8.2.36-zts-bookworm@sha256:b0615d7b1da3fd9f1fe43e0072f18078c8b566bb08e64f8aeae6acb4303619b3
     working_dir: /src/build/debian-82
 
   debian-83:
@@ -218,7 +218,7 @@ services:
     build:
       <<: *debian-dev-build
       additional_contexts:
-        base: docker-image://php:8.3-rc-zts-bookworm
+        base: docker-image://php:8.3.37-zts-bookworm@sha256:7a5ac1096211e42fb7f16495a140065297d180cf58404e5c4a8bafe1add485f0
     working_dir: /src/build/debian-83
 
   debian-84:
@@ -226,7 +226,7 @@ services:
     build:
       <<: *debian-dev-build
       additional_contexts:
-        base: docker-image://php:8.4-rc-zts-trixie
+        base: docker-image://php:8.4.28-zts-trixie@sha256:41ffa437240c13387cc0518b33a0d5ba020f5b3fa7a9e4e843a1cbcaa1185e30
     working_dir: /src/build/debian-84
 
   debian-85:
@@ -234,5 +234,5 @@ services:
     build:
       <<: *debian-dev-build
       additional_contexts:
-        base: docker-image://php:8.5-rc-zts-trixie
+        base: docker-image://php:8.5.12-zts-trixie@sha256:2ffa2b7471a9826f8a28f722ff21f83bc560367c0135372d88697f6c0666b5eb
     working_dir: /src/build/debian-85
