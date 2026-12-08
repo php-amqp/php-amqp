@@ -10,6 +10,12 @@ if test -z "$LIBRABBITMQ_VERSION"; then
     exit 1
 fi
 
+# Pinned so that CI only moves to a newer master when Renovate bumps this commit
+LIBRABBITMQ_MASTER_REF=67154e528975a3d913189520c177b9ec3ba15a1f
+if test "$LIBRABBITMQ_VERSION" = master; then
+    LIBRABBITMQ_VERSION="$LIBRABBITMQ_MASTER_REF"
+fi
+
 # Be sure that non-master versions start with 'v' (eg. from '0.8.0' to 'v0.8.0') 
 if printf '%s' "$LIBRABBITMQ_VERSION" | grep -Eq '^[0-9]+\.'; then
     LIBRABBITMQ_VERSION="v$LIBRABBITMQ_VERSION"

@@ -1,11 +1,17 @@
 {
   $schema: 'https://docs.renovatebot.com/renovate-schema.json',
-  extends: ['config:recommended', ':semanticCommitTypeAll(build)', ':semanticCommitScope(deps)'],
+  extends: [
+    'config:recommended',
+    ':semanticCommits',
+    ':semanticCommitTypeAll(build)',
+    ':semanticCommitScope(deps)',
+    // Exact versions everywhere: image digests and action commit SHAs
+    'docker:pinDigests',
+    'helpers:pinGitHubActionDigestsToSemver',
+  ],
   labels: ['dependencies'],
   prConcurrentLimit: 30,
   prHourlyLimit: 0,
-  // ECS is required as "*", so updates only ever touch composer.lock
-  rangeStrategy: 'update-lockfile',
   lockFileMaintenance: {
     enabled: true,
   },
@@ -15,8 +21,9 @@
       customType: 'regex',
       description: 'docker-image:// build contexts in docker-compose.yml',
       managerFilePatterns: ['/^docker-compose\\.ya?ml$/'],
-      matchStrings: ['docker-image://(?<depName>[^:\\s]+):(?<currentValue>[^\\s@]+)'],
+      matchStrings: ['docker-image://(?<depName>[^:\\s]+):(?<currentValue>[^\\s@]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?'],
       datasourceTemplate: 'docker',
+      autoReplaceStringTemplate: 'docker-image://{{depName}}:{{newValue}}{{#if newDigest}}@{{newDigest}}{{/if}}',
     },
     {
       customType: 'regex',
@@ -28,6 +35,25 @@
       datasourceTemplate: 'github-releases',
       extractVersionTemplate: '^llvmorg-(?<version>\\d+)\\.',
       versioningTemplate: 'loose',
+    },
+    {
+      customType: 'regex',
+      description: 'librabbitmq master commit built in CI',
+      managerFilePatterns: ['/^infra/tools/pamqp-install-librabbitmq$/'],
+      matchStrings: ['LIBRABBITMQ_MASTER_REF=(?<currentDigest>[a-f0-9]{40})'],
+      depNameTemplate: 'librabbitmq-master',
+      packageNameTemplate: 'https://github.com/alanxz/rabbitmq-c',
+      currentValueTemplate: 'master',
+      datasourceTemplate: 'git-refs',
+    },
+    {
+      customType: 'regex',
+      description: 'Composer installed by setup-php',
+      managerFilePatterns: ['/^\\.github/workflows/.+\\.ya?ml$/'],
+      matchStrings: ['tools: composer:(?<currentValue>\\S+)'],
+      depNameTemplate: 'composer',
+      packageNameTemplate: 'composer/composer',
+      datasourceTemplate: 'github-releases',
     },
     {
       // Only the newest release in the list is tracked, older ones stay pinned on purpose
@@ -51,14 +77,21 @@
   ],
   packageRules: [
     {
+      description: 'Exact versions for dev tooling, "require" stays a range for users of the extension',
+      matchManagers: ['composer'],
+      matchDepTypes: ['require-dev'],
+      rangeStrategy: 'pin',
+    },
+    {
       description: 'RabbitMQ 4 rejects the transient non-exclusive queues the tests use',
       matchPackageNames: ['rabbitmq'],
       allowedVersions: '<4',
     },
     {
-      description: 'One image per PHP version: new PHP versions are added by hand, not bumped',
+      description: 'One image per PHP version: new PHP versions are added by hand, only patches and digests are bumped',
       matchDatasources: ['docker'],
       matchPackageNames: ['php'],
+      matchUpdateTypes: ['major', 'minor'],
       enabled: false,
     },
     {
