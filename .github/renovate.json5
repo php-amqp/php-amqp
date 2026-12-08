@@ -28,7 +28,7 @@
     {
       customType: 'regex',
       description: 'clang-format from apt.llvm.org',
-      managerFilePatterns: ['/^\\.github/workflows/.+\\.ya?ml$/', '/(^|/)Dockerfile$/'],
+      managerFilePatterns: ['/^\\.github/workflows/.+\\.ya?ml$/', '/(^|/)Dockerfile$/', '/^infra/tools/pamqp-format$/'],
       matchStrings: ['llvm-toolchain-[A-Za-z$_{}]+-(?<currentValue>\\d+)', 'clang-format-(?<currentValue>\\d+)'],
       depNameTemplate: 'clang-format',
       packageNameTemplate: 'llvm/llvm-project',
