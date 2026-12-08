@@ -85,7 +85,8 @@
     {
       description: 'RabbitMQ 4 rejects the transient non-exclusive queues the tests use',
       matchPackageNames: ['rabbitmq'],
-      allowedVersions: '<4',
+      // A regex, because Docker versioning has no ranges and the tags carry suffixes
+      allowedVersions: '/^3\\./',
     },
     {
       description: 'One image per PHP version: new PHP versions are added by hand, only patches and digests are bumped',
@@ -93,6 +94,12 @@
       matchPackageNames: ['php'],
       matchUpdateTypes: ['major', 'minor'],
       enabled: false,
+    },
+    {
+      description: 'Without this, the disabled minor update would swallow the patch update',
+      matchDatasources: ['docker'],
+      matchPackageNames: ['php'],
+      separateMinorPatch: true,
     },
     {
       description: 'remi-release-9.rpm in infra/dev/Dockerfile must match the CentOS Stream major',
