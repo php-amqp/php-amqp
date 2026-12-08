@@ -218,7 +218,7 @@ services:
     build:
       <<: *debian-dev-build
       additional_contexts:
-        base: docker-image://php:8.3-rc-zts-bookworm
+        base: docker-image://php:8.3-zts-bookworm
     working_dir: /src/build/debian-83
 
   debian-84:
@@ -226,7 +226,7 @@ services:
     build:
       <<: *debian-dev-build
       additional_contexts:
-        base: docker-image://php:8.4-rc-zts-trixie
+        base: docker-image://php:8.4-zts-trixie
     working_dir: /src/build/debian-84
 
   debian-85:
@@ -234,5 +234,5 @@ services:
     build:
       <<: *debian-dev-build
       additional_contexts:
-        base: docker-image://php:8.5-rc-zts-trixie
+        base: docker-image://php:8.5-zts-trixie
     working_dir: /src/build/debian-85
