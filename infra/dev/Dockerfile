@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.4
 FROM base AS common
 RUN echo 'PATH=$PATH:/src/infra/tools' | tee -a /etc/bashrc /etc/bash.bashrc
-COPY --from=composer /usr/bin/composer /usr/local/bin/composer
+COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 CMD PHP_AMQP_DOCKER_ENTRYPOINT=1 php /src/infra/tools/pamqp-docker-setup && sleep infinity
 
 FROM common AS redhatish

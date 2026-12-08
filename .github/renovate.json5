@@ -1,0 +1,80 @@
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+  extends: ['config:recommended', ':semanticCommitTypeAll(build)', ':semanticCommitScope(deps)'],
+  labels: ['dependencies'],
+  prConcurrentLimit: 30,
+  prHourlyLimit: 0,
+  // ECS is required as "*", so updates only ever touch composer.lock
+  rangeStrategy: 'update-lockfile',
+  lockFileMaintenance: {
+    enabled: true,
+  },
+  customManagers: [
+    {
+      // Base images passed to infra/dev/Dockerfile as named build contexts
+      customType: 'regex',
+      description: 'docker-image:// build contexts in docker-compose.yml',
+      managerFilePatterns: ['/^docker-compose\\.ya?ml$/'],
+      matchStrings: ['docker-image://(?<depName>[^:\\s]+):(?<currentValue>[^\\s@]+)'],
+      datasourceTemplate: 'docker',
+    },
+    {
+      customType: 'regex',
+      description: 'clang-format from apt.llvm.org',
+      managerFilePatterns: ['/^\\.github/workflows/.+\\.ya?ml$/', '/(^|/)Dockerfile$/'],
+      matchStrings: ['llvm-toolchain-[A-Za-z$_{}]+-(?<currentValue>\\d+)', 'clang-format-(?<currentValue>\\d+)'],
+      depNameTemplate: 'clang-format',
+      packageNameTemplate: 'llvm/llvm-project',
+      datasourceTemplate: 'github-releases',
+      extractVersionTemplate: '^llvmorg-(?<version>\\d+)\\.',
+      versioningTemplate: 'loose',
+    },
+    {
+      // Only the newest release in the list is tracked, older ones stay pinned on purpose
+      customType: 'regex',
+      description: 'Newest librabbitmq release in the CI matrix',
+      managerFilePatterns: ['/^infra/tools/pamqp-matrix$/'],
+      matchStrings: ['LIBRABBITMQ_VERSIONS = \\["master", "(?<currentValue>[^"]+)"'],
+      depNameTemplate: 'librabbitmq',
+      packageNameTemplate: 'alanxz/rabbitmq-c',
+      datasourceTemplate: 'github-tags',
+      extractVersionTemplate: '^v(?<version>.+)$',
+    },
+    {
+      customType: 'regex',
+      description: 'RabbitMQ installed via Chocolatey on Windows',
+      managerFilePatterns: ['/^\\.github/workflows/.+\\.ya?ml$/'],
+      matchStrings: ['choco install (?<depName>rabbitmq) --version (?<currentValue>\\S+)'],
+      datasourceTemplate: 'nuget',
+      registryUrlTemplate: 'https://community.chocolatey.org/api/v2/',
+    },
+  ],
+  packageRules: [
+    {
+      description: 'RabbitMQ 4 rejects the transient non-exclusive queues the tests use',
+      matchPackageNames: ['rabbitmq'],
+      allowedVersions: '<4',
+    },
+    {
+      description: 'One image per PHP version: new PHP versions are added by hand, not bumped',
+      matchDatasources: ['docker'],
+      matchPackageNames: ['php'],
+      enabled: false,
+    },
+    {
+      description: 'remi-release-9.rpm in infra/dev/Dockerfile must match the CentOS Stream major',
+      matchDatasources: ['docker'],
+      matchPackageNames: ['quay.io/centos/centos'],
+      versioning: 'regex:^stream(?<major>\\d+)$',
+      prBodyNotes: ['Update the remi-release RPM in `infra/dev/Dockerfile` to the same major.'],
+    },
+    {
+      matchDepNames: ['clang-format'],
+      prBodyNotes: ['A new clang-format may format differently: run `infra/tools/pamqp-format` and commit the result.'],
+    },
+    {
+      matchDepNames: ['librabbitmq'],
+      prBodyNotes: ['This replaces the previous release in the CI matrix. Add it back to `LIBRABBITMQ_VERSIONS` to keep testing it.'],
+    },
+  ],
+}
