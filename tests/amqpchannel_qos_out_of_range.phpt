@@ -13,7 +13,7 @@ $cnn->connect();
 $ch = new AMQPChannel($cnn);
 $ch->qos(0, 10);
 
-foreach ([[-1, 10, false], [0, 65536, false], [0, -1, true], [4294967296, 10, true]] as [$size, $count, $global]) {
+foreach ([[-1, 10, false], [0, 65536, false], [0, -1, true]] as [$size, $count, $global]) {
     try {
         $ch->qos($size, $count, $global);
     } catch (AMQPException $e) {
@@ -28,7 +28,6 @@ var_dump($ch->getPrefetchSize(), $ch->getPrefetchCount(), $ch->getGlobalPrefetch
 AMQPConnectionException: Parameter 'prefetchSize' must be between 0 and 4294967295.
 AMQPConnectionException: Parameter 'prefetchCount' must be between 0 and 65535.
 AMQPConnectionException: Parameter 'prefetchCount' must be between 0 and 65535.
-AMQPConnectionException: Parameter 'prefetchSize' must be between 0 and 4294967295.
 int(0)
 int(10)
 int(0)

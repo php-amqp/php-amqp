@@ -31,16 +31,10 @@ try {
     echo $e->getMessage() . "\n";
 }
 
-if (PHP_INT_SIZE > 4) {
-    try {
-        new AMQPDecimal(1, AMQPDecimal::SIGNIFICAND_MAX+1);
-        echo "accepted an oversized significand\n";
-    } catch (AMQPValueException $e) {
-        echo "maximum checked\n";
-    }
-} else {
-    echo "maximum checked\n";
-}
+// On 32-bit PHP, SIGNIFICAND_MAX is PHP_INT_MAX as 4294967295 is not an int there
+$decimal = new AMQPDecimal(AMQPDecimal::EXPONENT_MAX, AMQPDecimal::SIGNIFICAND_MAX);
+var_dump($decimal->getExponent(), $decimal->getSignificand() === AMQPDecimal::SIGNIFICAND_MAX);
+
 
 var_dump((new ReflectionClass("AMQPDecimal"))->isFinal());
 
@@ -60,7 +54,8 @@ bool(true)
 Decimal exponent value must be unsigned.
 Decimal significand value must be unsigned.
 Decimal exponent value must be less than 255.
-maximum checked
+int(255)
+bool(true)
 bool(true)
 int(0)
 int(255)

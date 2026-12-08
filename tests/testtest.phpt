@@ -3,7 +3,8 @@ Test the tests
 --FILE--
 <?php
 foreach (glob(__DIR__ . '/*.phpt') as $test) {
-    if ($test === __FILE__ . 't') {
+    // glob() and __FILE__ use different directory separators on Windows
+    if (basename($test) === basename(__FILE__) . 't') {
         continue;
     }
 
@@ -14,7 +15,8 @@ foreach (glob(__DIR__ . '/*.phpt') as $test) {
         continue;
     }
 
-    if (strpos($content, "\n--SKIPIF--\n") == false) {
+    // Git on Windows checks tests out with CRLF line endings
+    if (!preg_match('/\R--SKIPIF--\R/', $content)) {
         printf("%s does not contain SKIPIF section\n", basename($test));
         continue;
     }

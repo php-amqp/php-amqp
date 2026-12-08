@@ -101,9 +101,10 @@ while (true) {
                 $deliverChannel,
                 60,
                 60,
-                shortstr($consumerTag) . pack('J', 1) . "\x00" . shortstr('') . shortstr('routing-key')
+                // 64-bit fields as two 32-bit halves, pack('J') is not available on 32-bit PHP
+                shortstr($consumerTag) . pack('NN', 0, 1) . "\x00" . shortstr('') . shortstr('routing-key')
             );
-            frame($client, 2, $deliverChannel, pack('nnJn', 60, 0, strlen($body), 0));
+            frame($client, 2, $deliverChannel, pack('nnNNn', 60, 0, 0, strlen($body), 0));
             frame($client, 3, $deliverChannel, $body);
             break;
     }
