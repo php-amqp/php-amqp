@@ -229,6 +229,7 @@ static void php_amqp_release_channel_resource(amqp_channel_object *channel)
     if (channel->channel_resource != NULL) {
         php_amqp_close_channel(channel->channel_resource, 0);
 
+        php_amqp_free_pending_confirms(channel->channel_resource);
         efree(channel->channel_resource);
         channel->channel_resource = NULL;
     }
@@ -1202,6 +1203,21 @@ PHP_METHOD(amqp_channel_class, waitForBasicReturn)
             return;
         }
 
+        if (AMQP_STATUS_WRONG_METHOD == status && AMQP_FRAME_METHOD == frame.frame_type &&
+            frame.channel != channel_resource->channel_id) {
+            int foreign_status = php_amqp_handle_foreign_method(
+                &PHP_AMQP_G(error_message),
+                channel_resource->connection_resource,
+                &frame
+            );
+            if (EG(exception)) {
+                return;
+            }
+            if (PHP_AMQP_RESOURCE_RESPONSE_OK == foreign_status) {
+                continue;
+            }
+        }
+
         if (status != AMQP_STATUS_OK) {
             /* Emulate library error */
             amqp_rpc_reply_t res;
@@ -1342,6 +1358,15 @@ PHP_METHOD(amqp_channel_class, waitForConfirm)
             return;
         }
 
+        if (channel_resource->pending_confirms_count > 0) {
+            status = php_amqp_handle_pending_confirms(&PHP_AMQP_G(error_message), channel);
+            if (EG(exception) || PHP_AMQP_RESOURCE_RESPONSE_BREAK == status) {
+                break;
+            }
+            /* Verify the channel again, a callback may have closed it */
+            continue;
+        }
+
         php_amqp_maybe_release_buffers_on_channel(channel_resource->connection_resource, channel_resource);
 
         status = amqp_simple_wait_method_list_noblock(
@@ -1357,6 +1382,21 @@ PHP_METHOD(amqp_channel_class, waitForConfirm)
 
             php_amqp_maybe_release_buffers_on_channel(channel_resource->connection_resource, channel_resource);
             return;
+        }
+
+        if (AMQP_STATUS_WRONG_METHOD == status && AMQP_FRAME_METHOD == frame.frame_type &&
+            frame.channel != channel_resource->channel_id) {
+            int foreign_status = php_amqp_handle_foreign_method(
+                &PHP_AMQP_G(error_message),
+                channel_resource->connection_resource,
+                &frame
+            );
+            if (EG(exception)) {
+                return;
+            }
+            if (PHP_AMQP_RESOURCE_RESPONSE_OK == foreign_status) {
+                continue;
+            }
         }
 
         if (status != AMQP_STATUS_OK) {
