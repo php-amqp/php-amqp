@@ -25,7 +25,17 @@
 extern zend_class_entry *amqp_connection_class_entry;
 
 int php_amqp_connect(amqp_connection_object *amqp_connection, bool persistent, INTERNAL_FUNCTION_PARAMETERS);
+int php_amqp_connect_with_params(
+    amqp_connection_object *connection,
+    amqp_connection_params *connection_params,
+    bool persistent
+);
+void php_amqp_disconnect(amqp_connection_resource *resource);
 void php_amqp_disconnect_force(amqp_connection_resource *resource);
+void amqp_connection_free(zend_object *object);
+
+/* AMQPConnection or AMQP\Connection, both are backed by amqp_connection_object */
+bool php_amqp_is_connection(zval *object);
 
 
 PHP_MINIT_FUNCTION(amqp_connection);

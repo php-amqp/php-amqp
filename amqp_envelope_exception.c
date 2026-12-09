@@ -47,7 +47,7 @@ ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(
     arginfo_amqp_envelope_exception_class_getEnvelope,
     ZEND_SEND_BY_VAL,
     0,
-    AMQPEnvelope,
+    AMQP\\Envelope,
     0
 )
 ZEND_END_ARG_INFO()
@@ -63,14 +63,15 @@ PHP_MINIT_FUNCTION(amqp_envelope_exception)
 {
     zend_class_entry ce;
 
-    INIT_CLASS_ENTRY(ce, "AMQPEnvelopeException", amqp_envelope_exception_class_functions);
+    INIT_NS_CLASS_ENTRY(ce, "AMQP", "EnvelopeException", amqp_envelope_exception_class_functions);
     amqp_envelope_exception_class_entry = zend_register_internal_class_ex(&ce, amqp_exception_class_entry);
+    zend_register_class_alias("AMQPEnvelopeException", amqp_envelope_exception_class_entry);
 
     PHP_AMQP_DECLARE_TYPED_PROPERTY_OBJ(
         amqp_envelope_exception_class_entry,
         "envelope",
         ZEND_ACC_PRIVATE,
-        AMQPEnvelope,
+        "AMQP\\Envelope",
         0
     );
 

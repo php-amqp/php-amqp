@@ -58,6 +58,9 @@
 #include "amqp_value.h"
 #include "amqp_timestamp.h"
 #include "amqp_connection_io.h"
+#include "amqp_enums.h"
+#include "amqp_connection_info.h"
+#include "amqp_connection_pool.h"
 #include "amqp_decimal.h"
 
 #ifdef PHP_WIN32
@@ -318,25 +321,34 @@ static PHP_MINIT_FUNCTION(amqp) /* {{{ */
     );
 
     /* Exceptions */
-    INIT_CLASS_ENTRY(ce, "AMQPException", NULL);
+    INIT_NS_CLASS_ENTRY(ce, "AMQP", "Exception", NULL);
     amqp_exception_class_entry = zend_register_internal_class_ex(&ce, zend_ce_exception);
+    zend_register_class_alias("AMQPException", amqp_exception_class_entry);
 
-    INIT_CLASS_ENTRY(ce, "AMQPConnectionException", NULL);
+    INIT_NS_CLASS_ENTRY(ce, "AMQP", "ConnectionException", NULL);
     amqp_connection_exception_class_entry = zend_register_internal_class_ex(&ce, amqp_exception_class_entry);
+    zend_register_class_alias("AMQPConnectionException", amqp_connection_exception_class_entry);
 
-    INIT_CLASS_ENTRY(ce, "AMQPChannelException", NULL);
+    INIT_NS_CLASS_ENTRY(ce, "AMQP", "ChannelException", NULL);
     amqp_channel_exception_class_entry = zend_register_internal_class_ex(&ce, amqp_exception_class_entry);
+    zend_register_class_alias("AMQPChannelException", amqp_channel_exception_class_entry);
 
-    INIT_CLASS_ENTRY(ce, "AMQPQueueException", NULL);
+    INIT_NS_CLASS_ENTRY(ce, "AMQP", "QueueException", NULL);
     amqp_queue_exception_class_entry = zend_register_internal_class_ex(&ce, amqp_exception_class_entry);
+    zend_register_class_alias("AMQPQueueException", amqp_queue_exception_class_entry);
 
-    INIT_CLASS_ENTRY(ce, "AMQPExchangeException", NULL);
+    INIT_NS_CLASS_ENTRY(ce, "AMQP", "ExchangeException", NULL);
     amqp_exchange_exception_class_entry = zend_register_internal_class_ex(&ce, amqp_exception_class_entry);
+    zend_register_class_alias("AMQPExchangeException", amqp_exchange_exception_class_entry);
 
-    INIT_CLASS_ENTRY(ce, "AMQPValueException", NULL);
+    INIT_NS_CLASS_ENTRY(ce, "AMQP", "ValueException", NULL);
     amqp_value_exception_class_entry = zend_register_internal_class_ex(&ce, amqp_exception_class_entry);
+    zend_register_class_alias("AMQPValueException", amqp_value_exception_class_entry);
 
+    PHP_MINIT(amqp_enums)(INIT_FUNC_ARGS_PASSTHRU);
+    PHP_MINIT(amqp_connection_info)(INIT_FUNC_ARGS_PASSTHRU);
     PHP_MINIT(amqp_connection)(INIT_FUNC_ARGS_PASSTHRU);
+    PHP_MINIT(amqp_connection_pool)(INIT_FUNC_ARGS_PASSTHRU);
     PHP_MINIT(amqp_connection_io)(INIT_FUNC_ARGS_PASSTHRU);
     PHP_MINIT(amqp_channel)(INIT_FUNC_ARGS_PASSTHRU);
     PHP_MINIT(amqp_queue)(INIT_FUNC_ARGS_PASSTHRU);

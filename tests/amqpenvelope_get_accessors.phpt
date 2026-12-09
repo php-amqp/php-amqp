@@ -40,52 +40,52 @@ var_dump($header);
 
 ?>
 --EXPECTF--
-object(AMQPEnvelope)#5 (20) {
-  ["contentType":"AMQPBasicProperties":private]=>
+object(AMQP\Envelope)#5 (20) {
+  ["contentType":"AMQP\BasicProperties":private]=>
   string(10) "text/plain"
-  ["contentEncoding":"AMQPBasicProperties":private]=>
+  ["contentEncoding":"AMQP\BasicProperties":private]=>
   NULL
-  ["headers":"AMQPBasicProperties":private]=>
+  ["headers":"AMQP\BasicProperties":private]=>
   array(1) {
     ["foo"]=>
     string(3) "bar"
   }
-  ["deliveryMode":"AMQPBasicProperties":private]=>
+  ["deliveryMode":"AMQP\BasicProperties":private]=>
   int(1)
-  ["priority":"AMQPBasicProperties":private]=>
+  ["priority":"AMQP\BasicProperties":private]=>
   int(0)
-  ["correlationId":"AMQPBasicProperties":private]=>
+  ["correlationId":"AMQP\BasicProperties":private]=>
   NULL
-  ["replyTo":"AMQPBasicProperties":private]=>
+  ["replyTo":"AMQP\BasicProperties":private]=>
   NULL
-  ["expiration":"AMQPBasicProperties":private]=>
+  ["expiration":"AMQP\BasicProperties":private]=>
   NULL
-  ["messageId":"AMQPBasicProperties":private]=>
+  ["messageId":"AMQP\BasicProperties":private]=>
   NULL
-  ["timestamp":"AMQPBasicProperties":private]=>
+  ["timestamp":"AMQP\BasicProperties":private]=>
   int(0)
-  ["type":"AMQPBasicProperties":private]=>
+  ["type":"AMQP\BasicProperties":private]=>
   NULL
-  ["userId":"AMQPBasicProperties":private]=>
+  ["userId":"AMQP\BasicProperties":private]=>
   NULL
-  ["appId":"AMQPBasicProperties":private]=>
+  ["appId":"AMQP\BasicProperties":private]=>
   NULL
-  ["clusterId":"AMQPBasicProperties":private]=>
+  ["clusterId":"AMQP\BasicProperties":private]=>
   NULL
-  ["body":"AMQPEnvelope":private]=>
+  ["body":"AMQP\Envelope":private]=>
   string(7) "message"
-  ["consumerTag":"AMQPEnvelope":private]=>
+  ["consumerTag":"AMQP\Envelope":private]=>
   string(0) ""
-  ["deliveryTag":"AMQPEnvelope":private]=>
+  ["deliveryTag":"AMQP\Envelope":private]=>
   int(1)
-  ["isRedelivery":"AMQPEnvelope":private]=>
+  ["isRedelivery":"AMQP\Envelope":private]=>
   bool(false)
-  ["exchangeName":"AMQPEnvelope":private]=>
+  ["exchangeName":"AMQP\Envelope":private]=>
   string(%d) "exchange-%s"
-  ["routingKey":"AMQPEnvelope":private]=>
+  ["routingKey":"AMQP\Envelope":private]=>
   string(9) "routing.1"
 }
-AMQPEnvelope
+AMQP\Envelope
     getBody:
         string(7) "message"
     getContentType:

@@ -1,0 +1,40 @@
+<?php
+
+namespace AMQP;
+
+/**
+ * stub class representing AMQP\Timestamp from pecl-amqp
+ */
+final readonly class Timestamp implements Value
+{
+    /**
+     * @var float
+     */
+    public const MIN = 0.0;
+
+    /**
+     * @var float
+     */
+    public const MAX = 18446744073709551616;
+
+    private float $timestamp;
+
+    /**
+     * @throws ValueException
+     */
+    public function __construct(float $timestamp)
+    {
+    }
+
+    public function __toString(): string
+    {
+    }
+
+    public function getTimestamp(): float
+    {
+    }
+
+    public function toAmqpValue()
+    {
+    }
+}

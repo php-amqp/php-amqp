@@ -35,7 +35,7 @@ echo 'persistent: ', var_export($cnn->isPersistent(), true), PHP_EOL;
 heartbeat: 2
 connected: true
 persistent: false
-AMQPConnectionException\(0\): (a socket error occurred|connection closed unexpectedly)
+AMQP\\ConnectionException\(0\): (a socket error occurred|connection closed unexpectedly)
 heartbeat: 2
 connected: false
 persistent: false

@@ -105,12 +105,12 @@ try {
 
 ?>
 --EXPECTF--
-AMQPQueueException(0): Wait timeout exceed
+AMQP\QueueException(0): Wait timeout exceed
 NULL
 NULL
-Unhandled basic.ack method from server received. Use AMQPChannel::setConfirmCallback() to process it.
-Unhandled basic.return method from server received. Use AMQPChannel::setReturnCallback() to process it.
-Unhandled basic.ack method from server received. Use AMQPChannel::setConfirmCallback() to process it.
+Unhandled basic.ack method from server received. Use AMQP\Channel::setConfirmCallback() to process it.
+Unhandled basic.return method from server received. Use AMQP\Channel::setReturnCallback() to process it.
+Unhandled basic.ack method from server received. Use AMQP\Channel::setConfirmCallback() to process it.
 NULL
 NULL
 Message acked
@@ -129,4 +129,4 @@ array(2) {
   bool(false)
 }
 NULL
-AMQPChannelException(404): Server channel error: 404, message: NOT_FOUND - no exchange 'exchange-nonexistent-%s' in vhost '/'
+AMQP\ChannelException(404): Server channel error: 404, message: NOT_FOUND - no exchange 'exchange-nonexistent-%s' in vhost '/'

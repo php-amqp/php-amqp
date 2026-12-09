@@ -17,4 +17,4 @@ $queue = new AMQPQueue($ch);
 echo get_class($queue);
 ?>
 --EXPECT--
-AMQPQueue
+AMQP\Queue

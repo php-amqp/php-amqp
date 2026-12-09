@@ -36,7 +36,7 @@ foreach ([AMQPQueue::class, AMQPExchange::class] as $class) {
 ?>
 ==DONE==
 --EXPECT--
-AMQPQueue
+AMQP\Queue
 string(6) "second"
 array(1) {
   ["key"]=>
@@ -46,7 +46,7 @@ array(1) {
   ["other"]=>
   string(5) "value"
 }
-AMQPExchange
+AMQP\Exchange
 string(6) "second"
 array(1) {
   ["key"]=>

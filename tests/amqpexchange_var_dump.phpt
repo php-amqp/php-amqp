@@ -20,45 +20,45 @@ $ex->setArguments(array("x-ha-policy" => "all"));
 var_dump($ex);
 ?>
 --EXPECTF--
-object(AMQPExchange)#3 (9) {
-  ["connection":"AMQPExchange":private]=>
+object(AMQP\Exchange)#3 (9) {
+  ["connection":"AMQP\Exchange":private]=>
   %a
-  ["channel":"AMQPExchange":private]=>
+  ["channel":"AMQP\Exchange":private]=>
   %a
-  ["name":"AMQPExchange":private]=>
+  ["name":"AMQP\Exchange":private]=>
   string(%d) "exchange-%s"
-  ["type":"AMQPExchange":private]=>
+  ["type":"AMQP\Exchange":private]=>
   string(6) "fanout"
-  ["passive":"AMQPExchange":private]=>
+  ["passive":"AMQP\Exchange":private]=>
   bool(false)
-  ["durable":"AMQPExchange":private]=>
+  ["durable":"AMQP\Exchange":private]=>
   bool(false)
-  ["autoDelete":"AMQPExchange":private]=>
+  ["autoDelete":"AMQP\Exchange":private]=>
   bool(false)
-  ["internal":"AMQPExchange":private]=>
+  ["internal":"AMQP\Exchange":private]=>
   bool(false)
-  ["arguments":"AMQPExchange":private]=>
+  ["arguments":"AMQP\Exchange":private]=>
   array(0) {
   }
 }
-object(AMQPExchange)#3 (9) {
-  ["connection":"AMQPExchange":private]=>
+object(AMQP\Exchange)#3 (9) {
+  ["connection":"AMQP\Exchange":private]=>
   %a
-  ["channel":"AMQPExchange":private]=>
+  ["channel":"AMQP\Exchange":private]=>
   %a
-  ["name":"AMQPExchange":private]=>
+  ["name":"AMQP\Exchange":private]=>
   string(%d) "exchange-%s"
-  ["type":"AMQPExchange":private]=>
+  ["type":"AMQP\Exchange":private]=>
   string(6) "fanout"
-  ["passive":"AMQPExchange":private]=>
+  ["passive":"AMQP\Exchange":private]=>
   bool(false)
-  ["durable":"AMQPExchange":private]=>
+  ["durable":"AMQP\Exchange":private]=>
   bool(false)
-  ["autoDelete":"AMQPExchange":private]=>
+  ["autoDelete":"AMQP\Exchange":private]=>
   bool(false)
-  ["internal":"AMQPExchange":private]=>
+  ["internal":"AMQP\Exchange":private]=>
   bool(false)
-  ["arguments":"AMQPExchange":private]=>
+  ["arguments":"AMQP\Exchange":private]=>
   array(1) {
     ["x-ha-policy"]=>
     string(3) "all"

@@ -76,7 +76,7 @@ $q->delete();
 --EXPECTF--
 NULL
 Message attributes are the same
-AMQPEnvelope
+AMQP\Envelope
     getBody:
         string(7) "message"
     getContentType:

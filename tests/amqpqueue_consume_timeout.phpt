@@ -38,7 +38,7 @@ echo abs($error) <= $limit ? 'timings OK' : 'timings failed'; // error should be
 $queue->delete();
 ?>
 --EXPECTF--
-AMQPQueueException(0): Consumer timeout exceed
+AMQP\QueueException(0): Consumer timeout exceed
 timeout: %f
 takes: %f
 error: %f

@@ -27,8 +27,8 @@ $ex->delete();
 
 ?>
 --EXPECTF--
-Warning: AMQPExchange::publish(): Ignoring non-string header field '0' in %s on line %d
+Warning: AMQP\Exchange::publish(): Ignoring non-string header field '0' in %s on line %d
 NULL
 
-Warning: AMQPExchange::publish(): Ignoring non-string header field '2' in %s on line %d
+Warning: AMQP\Exchange::publish(): Ignoring non-string header field '2' in %s on line %d
 NULL

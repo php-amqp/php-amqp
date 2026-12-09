@@ -17,6 +17,6 @@ var_dump($cnn->getSaslMethod() === AMQP_SASL_METHOD_PLAIN);
 ?>
 ==DONE==
 --EXPECT--
-AMQPConnectionException: Invalid SASL method given. Method must be AMQP_SASL_METHOD_PLAIN or AMQP_SASL_METHOD_EXTERNAL.
+AMQP\ConnectionException: Invalid SASL method given. Method must be AMQP_SASL_METHOD_PLAIN or AMQP_SASL_METHOD_EXTERNAL.
 bool(true)
 ==DONE==

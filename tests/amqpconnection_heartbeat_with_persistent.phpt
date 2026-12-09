@@ -76,7 +76,7 @@ heartbeat: 2
 connected: true
 persistent: true
 
-AMQPConnectionException\(0\): (a socket error occurred|connection closed unexpectedly)
+AMQP\\ConnectionException\(0\): (a socket error occurred|connection closed unexpectedly)
 
 heartbeat: 2
 connected: false

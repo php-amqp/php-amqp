@@ -175,14 +175,18 @@ function updateFiles(): void
     assert($xml !== null);
     $sourceExpression = '*.[ch]';
     $testsExpression = '*.phpt';
-    $stubExpression = 'stubs/*.php';
+    $stubExpressions = ['stubs/*.php', 'stubs/AMQP/*.php'];
 
     removeFromPackageXmlNodes($xml->contents->dir, $sourceExpression);
     removeFromPackageXmlNodes($xml->contents->dir, $testsExpression);
-    removeFromPackageXmlNodes($xml->contents->dir, $stubExpression);
+    foreach ($stubExpressions as $stubExpression) {
+        removeFromPackageXmlNodes($xml->contents->dir, $stubExpression);
+    }
     addFilesToPackageXml($xml->contents->dir, $sourceExpression, 'src');
     addFilesToPackageXml($xml->contents->dir, 'tests/' . $testsExpression, 'test');
-    addFilesToPackageXml($xml->contents->dir, $stubExpression, 'doc');
+    foreach ($stubExpressions as $stubExpression) {
+        addFilesToPackageXml($xml->contents->dir, $stubExpression, 'doc');
+    }
 }
 
 function getSourceVersion(): string

@@ -254,12 +254,13 @@ PHP_MINIT_FUNCTION(amqp_connection_io)
 {
     zend_class_entry ce;
 
-    INIT_CLASS_ENTRY(ce, "AMQPConnectionIO", amqp_connection_io_class_functions);
+    INIT_NS_CLASS_ENTRY(ce, "AMQP", "ConnectionIO", amqp_connection_io_class_functions);
     this_ce = zend_register_internal_class(&ce);
+    zend_register_class_alias("AMQPConnectionIO", this_ce);
     this_ce->ce_flags |= ZEND_ACC_FINAL;
     this_ce->ce_flags |= ZEND_ACC_NOT_SERIALIZABLE;
 
-    PHP_AMQP_DECLARE_TYPED_PROPERTY_OBJ(this_ce, "connection", ZEND_ACC_PRIVATE, AMQPConnection, 0);
+    PHP_AMQP_DECLARE_TYPED_PROPERTY_CONNECTION(this_ce);
 
     return SUCCESS;
 }

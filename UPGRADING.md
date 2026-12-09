@@ -1,3 +1,114 @@
+# Changes in 3.0.0
+
+## PHP 8.2 or later is required
+
+Support for PHP 7.4, 8.0 and 8.1 has been removed.
+
+## Classes moved into the `AMQP` namespace
+
+All classes except `AMQPConnection` moved into the `AMQP` namespace. The old names remain as aliases of the same
+classes, so `instanceof`, type declarations and `catch` blocks keep working with either name. The aliases are
+deprecated and will be removed in 4.0.
+
+| Old name                  | New name                   |
+|---------------------------|----------------------------|
+| `AMQPBasicProperties`     | `AMQP\BasicProperties`     |
+| `AMQPChannel`             | `AMQP\Channel`             |
+| `AMQPChannelException`    | `AMQP\ChannelException`    |
+| `AMQPConnectionException` | `AMQP\ConnectionException` |
+| `AMQPConnectionIO`        | `AMQP\ConnectionIO`        |
+| `AMQPDecimal`             | `AMQP\Decimal`             |
+| `AMQPEnvelope`            | `AMQP\Envelope`            |
+| `AMQPEnvelopeException`   | `AMQP\EnvelopeException`   |
+| `AMQPException`           | `AMQP\Exception`           |
+| `AMQPExchange`            | `AMQP\Exchange`            |
+| `AMQPExchangeException`   | `AMQP\ExchangeException`   |
+| `AMQPQueue`               | `AMQP\Queue`               |
+| `AMQPQueueException`      | `AMQP\QueueException`      |
+| `AMQPTimestamp`           | `AMQP\Timestamp`           |
+| `AMQPValue`               | `AMQP\Value`               |
+| `AMQPValueException`      | `AMQP\ValueException`      |
+
+PHP cannot warn about the use of a class alias, so the deprecation is only visible in the stubs.
+
+### Breaking: class names in output
+
+`get_class()`, `::class` on an instance, `var_dump()`, `var_export()`, reflection and error messages report the new
+names, e.g. `get_class($e)` returns `AMQP\QueueException` instead of `AMQPQueueException`. Code comparing class name
+strings needs to be updated, `instanceof` checks do not.
+
+## New connection API
+
+`AMQPConnection` mixes configuration and the connection itself, and its setters only take effect when reconnecting.
+It is deprecated in favor of three classes:
+
+- `AMQP\ConnectionInfo`: an immutable description of a connection, created with `ConnectionInfo::parse()` from an
+  `amqp://` or `amqps://` URI or with `ConnectionInfo::create()` from an array. Settings are read from public readonly
+  properties and changed with methods of the same name, which return a copy.
+- `AMQP\ConnectionPool`: turns `ConnectionInfo` into connections. Connecting again with equal info returns the open
+  connection. Persistent connections are requested with `ConnectionInfo::persistent(true)` instead of `pconnect()`.
+- `AMQP\Connection`: an open connection. Only its timeouts can be adjusted.
+
+```php
+use AMQP\Channel;
+use AMQP\ConnectionInfo;
+use AMQP\ConnectionPool;
+
+$pool = new ConnectionPool();
+$connection = $pool->connect(ConnectionInfo::parse('amqp://guest:guest@localhost/%2F?heartbeat=30'));
+$channel = new Channel($connection);
+```
+
+`AMQP\Channel` accepts both `AMQPConnection` and `AMQP\Connection`. Therefore `getConnection()` of `AMQP\Channel`,
+`AMQP\Exchange` and `AMQP\Queue` now returns `AMQPConnection|AMQP\Connection`.
+
+| `AMQPConnection`                                        | `AMQP\ConnectionInfo`                     |
+|---------------------------------------------------------|-------------------------------------------|
+| `host`, `setHost()`                                     | `host`, `host()`                          |
+| `port`, `setPort()`                                     | `port`, `port()`                          |
+| `vhost`, `setVhost()`                                   | `vhost`, `vhost()`                        |
+| `login`, `setLogin()`                                   | `login`, `login()`                        |
+| `password`, `setPassword()`                             | `password`, `password()`                  |
+| `connect_timeout`                                       | `connectTimeout`, `connectTimeout()`      |
+| `read_timeout`, `setReadTimeout()`                      | `readTimeout`, `readTimeout()`            |
+| `write_timeout`, `setWriteTimeout()`                    | `writeTimeout`, `writeTimeout()`          |
+| `rpc_timeout`, `setRpcTimeout()`                        | `rpcTimeout`, `rpcTimeout()`              |
+| `heartbeat`                                             | `heartbeatInterval`, `heartbeatInterval()` |
+| `frame_max`                                             | `maximumFrameSize`, `maximumFrameSize()`  |
+| `channel_max`                                           | `maximumChannelCount`, `maximumChannelCount()` |
+| `connection_name`, `setConnectionName()`                | `connectionName`, `connectionName()`      |
+| `sasl_method`, `setSaslMethod()`                        | `saslMethod`, `saslMethod()`              |
+| `cacert`, `setCACert()`                                 | `tlsCaCertificate`, `tlsCaCertificate()`  |
+| `default_ca`, `enableDefaultCa()`                       | `tlsDefaultCaCertificates`, `tlsDefaultCaCertificates()` |
+| `cert`, `setCert()`                                     | `tlsClientCertificate`, `tlsClientCertificate()` |
+| `key`, `setKey()`                                       | `tlsClientCertificateKey`, `tlsClientCertificateKey()` |
+| `verify`, `setVerify()`                                 | `tlsVerification`, `tlsVerification()`    |
+| `pconnect()`                                            | `persistent`, `persistent()`              |
+
+| `AMQPConnection`                                        | `AMQP\ConnectionPool` and `AMQP\Connection` |
+|---------------------------------------------------------|----------------------------------------------|
+| `connect()`, `pconnect()`                               | `ConnectionPool::connect()`                  |
+| `disconnect()`, `pdisconnect()`                         | `ConnectionPool::disconnect()`               |
+| `reconnect()`, `preconnect()`                           | `ConnectionPool::connect()` after `disconnect()` |
+| `isConnected()`                                         | `Connection::isConnected()`                  |
+| `setReadTimeout()` while connected                      | `Connection::adjustReadTimeout()`            |
+| `setWriteTimeout()` while connected                     | `Connection::adjustWriteTimeout()`           |
+| `setRpcTimeout()` while connected                       | `Connection::adjustRpcTimeout()`             |
+| `getUsedChannels()`, `getMaxChannels()`, `getMaxFrameSize()`, `getHeartbeatInterval()` | the same methods of `Connection` |
+| `io()`                                                  | `Connection::io()`                           |
+
+## Enums and flag constants
+
+- `AMQP\ExchangeType` replaces the `AMQP_EX_TYPE_*` constants. `AMQP\Exchange::setType()` accepts a case or, for
+  exchange types of broker plugins, a string.
+- `AMQP\DeliveryMode` replaces the `AMQP_DELIVERY_MODE_*` constants. The `AMQP\BasicProperties` constructor and the
+  `delivery_mode` attribute of `AMQP\Exchange::publish()` accept a case or an int.
+- `AMQP\SaslMethod` replaces the `AMQP_SASL_METHOD_*` constants in `AMQP\ConnectionInfo`.
+- `AMQP\Flags` holds the flag constants, e.g. `AMQP\Flags::DURABLE | AMQP\Flags::AUTODELETE` instead of
+  `AMQP_DURABLE | AMQP_AUTODELETE`.
+
+The global constants keep working.
+
 # Breaking changes in 2.0.0
 
 ## `AMQPBasicProperties` breaking changes

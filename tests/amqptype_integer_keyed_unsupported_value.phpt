@@ -22,5 +22,5 @@ $queue->declareQueue();
 echo "ok\n";
 ?>
 --EXPECTF--
-Warning: AMQPQueue::declareQueue(): Ignoring field '0' due to unsupported value type (resource) in %s on line %d
+Warning: AMQP\Queue::declareQueue(): Ignoring field '0' due to unsupported value type (resource) in %s on line %d
 ok

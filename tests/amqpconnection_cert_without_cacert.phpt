@@ -20,4 +20,4 @@ try {
 }
 ?>
 --EXPECT--
-AMQPConnectionException: Socket error: a TLS client certificate or key was configured without a CA certificate (cacert or default_ca); refusing to fall back to an unencrypted connection.
+AMQP\ConnectionException: Socket error: a TLS client certificate or key was configured without a CA certificate (cacert or default_ca); refusing to fall back to an unencrypted connection.

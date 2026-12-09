@@ -33,7 +33,7 @@ $ex->delete();
 
 ?>
 --EXPECTF--
-Warning: AMQPExchange::publish(): Ignoring field 'object' due to unsupported value type (object) in %s on line %d
+Warning: AMQP\Exchange::publish(): Ignoring field 'object' due to unsupported value type (object) in %s on line %d
 
-Warning: AMQPExchange::publish(): Ignoring field 'resource' due to unsupported value type (resource) in %s on line %d
+Warning: AMQP\Exchange::publish(): Ignoring field 'resource' due to unsupported value type (resource) in %s on line %d
 NULL

@@ -147,8 +147,9 @@ PHP_MINIT_FUNCTION(amqp_decimal)
 {
     zend_class_entry ce;
 
-    INIT_CLASS_ENTRY(ce, "AMQPDecimal", amqp_decimal_class_functions);
+    INIT_NS_CLASS_ENTRY(ce, "AMQP", "Decimal", amqp_decimal_class_functions);
     this_ce = zend_register_internal_class(&ce);
+    zend_register_class_alias("AMQPDecimal", this_ce);
     zend_class_implements(this_ce, 1, amqp_value_class_entry);
     this_ce->ce_flags |= ZEND_ACC_FINAL;
     this_ce->ce_flags |= ZEND_ACC_READONLY_CLASS;

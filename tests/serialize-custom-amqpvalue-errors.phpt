@@ -53,7 +53,7 @@ $ex->publish('msg', null, null, ['headers' => ['x-val' => new NestedValue(new Ne
 --EXPECTF--
 string(%d) "Maximum serialization depth of 128 reached while serializing value"
 
-Warning: AMQPExchange::publish(): Ignoring field 'x-val' due to unsupported value type (object) in %s on line %d
+Warning: AMQP\Exchange::publish(): Ignoring field 'x-val' due to unsupported value type (object) in %s on line %d
 
-Warning: AMQPExchange::publish(): Ignoring field 'x-val' due to unsupported value type (object) in %s on line %d
+Warning: AMQP\Exchange::publish(): Ignoring field 'x-val' due to unsupported value type (object) in %s on line %d
 ==DONE==

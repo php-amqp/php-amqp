@@ -18,5 +18,5 @@ try {
 }
 ?>
 --EXPECT--
-AMQPConnectionException
+AMQP\ConnectionException
 Invalid SASL method given. Method must be AMQP_SASL_METHOD_PLAIN or AMQP_SASL_METHOD_EXTERNAL.

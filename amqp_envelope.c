@@ -288,8 +288,9 @@ PHP_MINIT_FUNCTION(amqp_envelope)
 {
     zend_class_entry ce;
 
-    INIT_CLASS_ENTRY(ce, "AMQPEnvelope", amqp_envelope_class_functions);
+    INIT_NS_CLASS_ENTRY(ce, "AMQP", "Envelope", amqp_envelope_class_functions);
     this_ce = zend_register_internal_class_ex(&ce, amqp_basic_properties_class_entry);
+    zend_register_class_alias("AMQPEnvelope", this_ce);
 
     PHP_AMQP_DECLARE_TYPED_PROPERTY_WITH_DEFAULT(this_ce, "body", ZEND_ACC_PRIVATE, IS_STRING, 0, ZVAL_EMPTY_STRING);
     PHP_AMQP_DECLARE_TYPED_PROPERTY(this_ce, "consumerTag", ZEND_ACC_PRIVATE, IS_STRING, 1);

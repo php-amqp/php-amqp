@@ -77,10 +77,10 @@ echo 'Connection active: ', ($cnn->isConnected() ? 'yes' : 'no');
 
 ?>
 --EXPECTF--
-AMQPQueueException(0): Wait timeout exceed
-AMQPQueueException(0): Wait timeout exceed
+AMQP\QueueException(0): Wait timeout exceed
+AMQP\QueueException(0): Wait timeout exceed
 NULL
 NULL
 NULL
-AMQPException(0): unexpected method received
+AMQP\Exception(0): unexpected method received
 Connection active: no

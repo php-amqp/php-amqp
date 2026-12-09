@@ -29,6 +29,6 @@ echo "Connection connected: ", $cnn->isConnected() ? "true" : "false", PHP_EOL;
 ?>
 --EXPECT--
 Channel id: 1
-AMQPExchangeException(403): Server channel error: 403, message: ACCESS_REFUSED - operation not permitted on the default exchange
+AMQP\ExchangeException(403): Server channel error: 403, message: ACCESS_REFUSED - operation not permitted on the default exchange
 Channel connected: false
 Connection connected: true

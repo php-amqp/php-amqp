@@ -31,5 +31,5 @@ echo ($cnn->isConnected() ? 'connected' : 'disconnected'), PHP_EOL;
 ?>
 --EXPECTF--
 disconnected
-AMQPConnectionException(403): %s
+AMQP\ConnectionException(403): %s
 disconnected

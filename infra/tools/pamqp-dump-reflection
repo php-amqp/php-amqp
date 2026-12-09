@@ -5,6 +5,7 @@ $symbols = [
     'classes' => [],
     'constants' => [],
     'classNames' => [],
+    'aliases' => [],
 ];
 
 function sortByName(array $array): array
@@ -228,7 +229,7 @@ function getClassMetadata(string $class): array
 
 
 spl_autoload_register(function (string $class) {
-    require_once __DIR__ . '/../../stubs/' . $class . '.php';
+    require_once __DIR__ . '/../../stubs/' . str_replace('\\', '/', $class) . '.php';
 });
 
 if (!extension_loaded('amqp')) {
@@ -259,23 +260,67 @@ foreach (get_defined_constants() as $constant => $value) {
     }
 }
 $symbols['constants'] = sortByName($symbols['constants']);
-$symbols['classes'][] = getClassMetadata('AMQPValueException');
-$symbols['classes'][] = getClassMetadata('AMQPTimestamp');
-$symbols['classes'][] = getClassMetadata('AMQPQueueException');
-$symbols['classes'][] = getClassMetadata('AMQPQueue');
-$symbols['classes'][] = getClassMetadata('AMQPExchangeException');
-$symbols['classes'][] = getClassMetadata('AMQPExchange');
-$symbols['classes'][] = getClassMetadata('AMQPException');
-$symbols['classes'][] = getClassMetadata('AMQPEnvelopeException');
-$symbols['classes'][] = getClassMetadata('AMQPEnvelope');
-$symbols['classes'][] = getClassMetadata('AMQPDecimal');
-$symbols['classes'][] = getClassMetadata('AMQPConnectionIO');
-$symbols['classes'][] = getClassMetadata('AMQPConnectionException');
-$symbols['classes'][] = getClassMetadata('AMQPConnection');
-$symbols['classes'][] = getClassMetadata('AMQPChannelException');
-$symbols['classes'][] = getClassMetadata('AMQPChannel');
-$symbols['classes'][] = getClassMetadata('AMQPBasicProperties');
-$symbols['classes'][] = getClassMetadata('AMQPValue');
+const CLASSES = [
+    'AMQP\\BasicProperties',
+    'AMQP\\Channel',
+    'AMQP\\ChannelException',
+    'AMQP\\Connection',
+    'AMQP\\ConnectionException',
+    'AMQP\\ConnectionIO',
+    'AMQP\\ConnectionInfo',
+    'AMQP\\ConnectionPool',
+    'AMQP\\Decimal',
+    'AMQP\\DeliveryMode',
+    'AMQP\\Envelope',
+    'AMQP\\EnvelopeException',
+    'AMQP\\Exception',
+    'AMQP\\Exchange',
+    'AMQP\\ExchangeException',
+    'AMQP\\ExchangeType',
+    'AMQP\\Flags',
+    'AMQP\\Queue',
+    'AMQP\\QueueException',
+    'AMQP\\SaslMethod',
+    'AMQP\\Timestamp',
+    'AMQP\\Value',
+    'AMQP\\ValueException',
+    'AMQPConnection',
+];
+
+// Deprecated names of the namespaced classes
+const ALIASES = [
+    'AMQPBasicProperties' => 'AMQP\\BasicProperties',
+    'AMQPChannel' => 'AMQP\\Channel',
+    'AMQPChannelException' => 'AMQP\\ChannelException',
+    'AMQPConnectionException' => 'AMQP\\ConnectionException',
+    'AMQPConnectionIO' => 'AMQP\\ConnectionIO',
+    'AMQPDecimal' => 'AMQP\\Decimal',
+    'AMQPEnvelope' => 'AMQP\\Envelope',
+    'AMQPEnvelopeException' => 'AMQP\\EnvelopeException',
+    'AMQPException' => 'AMQP\\Exception',
+    'AMQPExchange' => 'AMQP\\Exchange',
+    'AMQPExchangeException' => 'AMQP\\ExchangeException',
+    'AMQPQueue' => 'AMQP\\Queue',
+    'AMQPQueueException' => 'AMQP\\QueueException',
+    'AMQPTimestamp' => 'AMQP\\Timestamp',
+    'AMQPValue' => 'AMQP\\Value',
+    'AMQPValueException' => 'AMQP\\ValueException',
+];
+
+foreach (CLASSES as $class) {
+    $symbols['classes'][] = getClassMetadata($class);
+}
+
+foreach (ALIASES as $alias => $class) {
+    $symbols['aliases'][] = [
+        'name' => $alias,
+        'target' => (new ReflectionClass($alias))->getName(),
+    ];
+
+    if ((new ReflectionClass($alias))->getName() !== $class) {
+        error('%s is not an alias of %s', $alias, $class);
+    }
+}
 
 // Ensure we captured all AMQP classes
 foreach (get_declared_classes() as $className) {

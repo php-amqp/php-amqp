@@ -21,4 +21,4 @@ try {
 }
 ?>
 --EXPECT--
-AMQPExchangeException(0): Invalid exchange name given, must be less than 255 characters long.
+AMQP\ExchangeException(0): Invalid exchange name given, must be less than 255 characters long.

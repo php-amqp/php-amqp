@@ -139,8 +139,8 @@ array(1) {
       ["queue"]=>
       string(8) "my_queue"
       ["time"]=>
-      object(AMQPTimestamp)#7 (1) {
-        ["timestamp":"AMQPTimestamp":private]=>
+      object(AMQP\Timestamp)#7 (1) {
+        ["timestamp":"AMQP\Timestamp":private]=>
         float(1410527691)
       }
       ["exchange"]=>

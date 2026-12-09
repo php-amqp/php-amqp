@@ -38,19 +38,19 @@ echo $message->getHeaders() == $headers ? 'same' : 'differs';
 --EXPECTF--
 array(1) {
   ["headerName"]=>
-  object(AMQPDecimal)#7 (2) {
-    ["exponent":"AMQPDecimal":private]=>
+  object(AMQP\Decimal)#7 (2) {
+    ["exponent":"AMQP\Decimal":private]=>
     int(123)
-    ["significand":"AMQPDecimal":private]=>
+    ["significand":"AMQP\Decimal":private]=>
     int(456)
   }
 }
 array(1) {
   ["headerName"]=>
-  object(AMQPDecimal)#5 (2) {
-    ["exponent":"AMQPDecimal":private]=>
+  object(AMQP\Decimal)#5 (2) {
+    ["exponent":"AMQP\Decimal":private]=>
     int(123)
-    ["significand":"AMQPDecimal":private]=>
+    ["significand":"AMQP\Decimal":private]=>
     int(456)
   }
 }

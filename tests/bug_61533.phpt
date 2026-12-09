@@ -25,4 +25,4 @@ try {
 
 ?>
 --EXPECTF--
-%s AMQPChannel%s AMQPConnection%s
+%s AMQP\Channel%s AMQPConnection%s

@@ -75,7 +75,7 @@ $cnn->disconnect();
 ?>
 --EXPECTF--
 parent: got m1
-child: AMQPConnectionException: Could not consume messages from queue. Connection was opened in process %d and cannot be used in forked process %d.
+child: AMQP\ConnectionException: Could not consume messages from queue. Connection was opened in process %d and cannot be used in forked process %d.
 child exit code: 0
 parent: got m2
 parent: got m3

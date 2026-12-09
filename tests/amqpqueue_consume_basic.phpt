@@ -61,7 +61,7 @@ $ex->delete();
 ?>
 --EXPECTF--
 call #0
-AMQPEnvelope
+AMQP\Envelope
     getBody:
         string(8) "message1"
     getContentType:
@@ -105,7 +105,7 @@ AMQPEnvelope
 }
 
 call #1
-AMQPEnvelope
+AMQP\Envelope
     getBody:
         string(8) "message2"
     getContentType:

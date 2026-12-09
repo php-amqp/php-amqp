@@ -25,7 +25,7 @@ $ch->setPrefetchCount(10);
 
 ?>
 --EXPECT--
-AMQPChannel
+AMQP\Channel
 true
-AMQPChannel
+AMQP\Channel
 true

@@ -43,7 +43,7 @@ try {
 ==DONE==
 --EXPECT--
 waitForConfirm, channel closed in ack callback
-AMQPChannelException: Could not wait for confirm methods. No channel available.
+AMQP\ChannelException: Could not wait for confirm methods. No channel available.
 waitForBasicReturn, connection disconnected in return callback
-AMQPChannelException: Could not wait for basic.return method. No channel available.
+AMQP\ChannelException: Could not wait for basic.return method. No channel available.
 ==DONE==

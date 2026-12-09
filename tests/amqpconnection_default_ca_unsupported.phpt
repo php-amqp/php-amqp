@@ -18,4 +18,4 @@ try {
 }
 ?>
 --EXPECT--
-AMQPConnectionException: Socket error: using the default CA certificates requires librabbitmq 0.14.0 or later.
+AMQP\ConnectionException: Socket error: using the default CA certificates requires librabbitmq 0.14.0 or later.

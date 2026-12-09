@@ -53,6 +53,7 @@
 
 #include "amqp_basic_properties.h"
 #include "php_amqp.h"
+#include "amqp_enums.h"
 #include "amqp_timestamp.h"
 #include "amqp_decimal.h"
 
@@ -94,6 +95,7 @@ static PHP_METHOD(AMQPBasicProperties, __construct)
 
     zval *headers = NULL;
 
+    zval *delivery_mode_zv = NULL;
     zend_long delivery_mode = AMQP_DELIVERY_NONPERSISTENT;
     zend_long priority = 0;
 
@@ -126,13 +128,13 @@ static PHP_METHOD(AMQPBasicProperties, __construct)
 
     if (zend_parse_parameters(
             ZEND_NUM_ARGS(),
-            "|s!s!alls!s!s!s!l!s!s!s!s!",
+            "|s!s!azls!s!s!s!l!s!s!s!s!",
             /* s */ &content_type,
             &content_type_len,
             /* s */ &content_encoding,
             &content_encoding_len,
             /* a */ &headers,
-            /* l */ &delivery_mode,
+            /* z */ &delivery_mode_zv,
             /* l */ &priority,
             /* s */ &correlation_id,
             &correlation_id_len,
@@ -180,6 +182,15 @@ static PHP_METHOD(AMQPBasicProperties, __construct)
         zend_update_property(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("headers"), headers);
     } else {
         php_amqp_basic_properties_set_empty_headers(getThis());
+    }
+
+    if (delivery_mode_zv && !php_amqp_enum_or_long(amqp_delivery_mode_class_entry, delivery_mode_zv, &delivery_mode)) {
+        zend_argument_type_error(
+            4,
+            "must be of type AMQP\\DeliveryMode|int, %s given",
+            zend_zval_type_name(delivery_mode_zv)
+        );
+        RETURN_THROWS();
     }
 
     zend_update_property_long(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("deliveryMode"), delivery_mode);
@@ -361,7 +372,7 @@ ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_basic_properties_class__construct, ZEND_SEND
     ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, contentType, IS_STRING, 1, "null")
     ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, contentEncoding, IS_STRING, 1, "null")
     ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, headers, IS_ARRAY, 0, "[]")
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, deliveryMode, IS_LONG, 0, "AMQP_DELIVERY_MODE_TRANSIENT")
+    ZEND_ARG_OBJ_TYPE_MASK(0, deliveryMode, AMQP\\DeliveryMode, MAY_BE_LONG, "AMQP_DELIVERY_MODE_TRANSIENT")
     ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, priority, IS_LONG, 0, "0")
     ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, correlationId, IS_STRING, 1, "null")
     ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, replyTo, IS_STRING, 1, "null")
@@ -521,8 +532,9 @@ PHP_MINIT_FUNCTION(amqp_basic_properties)
 {
     zend_class_entry ce;
 
-    INIT_CLASS_ENTRY(ce, "AMQPBasicProperties", amqp_basic_properties_class_functions);
+    INIT_NS_CLASS_ENTRY(ce, "AMQP", "BasicProperties", amqp_basic_properties_class_functions);
     this_ce = zend_register_internal_class(&ce);
+    zend_register_class_alias("AMQPBasicProperties", this_ce);
 
     PHP_AMQP_DECLARE_TYPED_PROPERTY(this_ce, "contentType", ZEND_ACC_PRIVATE, IS_STRING, 1);
     PHP_AMQP_DECLARE_TYPED_PROPERTY(this_ce, "contentEncoding", ZEND_ACC_PRIVATE, IS_STRING, 1);

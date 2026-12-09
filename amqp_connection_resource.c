@@ -395,6 +395,8 @@ int php_amqp_set_resource_read_timeout(amqp_connection_resource *resource, doubl
         return 0;
     }
 
+    resource->read_timeout = timeout;
+
     return 1;
 }
 

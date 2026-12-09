@@ -110,7 +110,7 @@ int php_amqp_handle_basic_return(char **message, amqp_channel_object *channel, a
     } else {
         zend_error(
             E_NOTICE,
-            "Unhandled basic.return method from server received. Use AMQPChannel::setReturnCallback() to process it."
+            "Unhandled basic.return method from server received. Use AMQP\\Channel::setReturnCallback() to process it."
         );
         status = PHP_AMQP_RESOURCE_RESPONSE_BREAK;
     }
@@ -164,7 +164,7 @@ int php_amqp_handle_basic_ack(char **message, amqp_channel_object *channel, amqp
 
     zend_error(
         E_NOTICE,
-        "Unhandled basic.ack method from server received. Use AMQPChannel::setConfirmCallback() to process it."
+        "Unhandled basic.ack method from server received. Use AMQP\\Channel::setConfirmCallback() to process it."
     );
 
     return PHP_AMQP_RESOURCE_RESPONSE_BREAK;
@@ -197,7 +197,7 @@ int php_amqp_handle_basic_nack(char **message, amqp_channel_object *channel, amq
     } else {
         zend_error(
             E_NOTICE,
-            "Unhandled basic.nack method from server received. Use AMQPChannel::setConfirmCallback() to process it."
+            "Unhandled basic.nack method from server received. Use AMQP\\Channel::setConfirmCallback() to process it."
         );
         status = PHP_AMQP_RESOURCE_RESPONSE_BREAK;
     }

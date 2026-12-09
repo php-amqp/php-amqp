@@ -110,12 +110,30 @@ extern zend_module_entry amqp_module_entry;
 #define PHP_AMQP_DECLARE_TYPED_PROPERTY_OBJ(class_entry, name, flags, class_name, nullable)                            \
     {                                                                                                                  \
         PHP_AMQP_NULLABLE_DEFAULT_INIT(__val, nullable);                                                               \
-        zend_string *__class_name = zend_string_init(ZEND_STRL(#class_name), 1);                                       \
+        zend_string *__class_name = zend_string_init(ZEND_STRL(class_name), 1);                                        \
         PHP_AMQP_DECLARE_TYPED_PROPERTY_ZVAL(                                                                          \
             class_entry,                                                                                               \
             name,                                                                                                      \
             flags,                                                                                                     \
             PHP_AMQP_DECLARE_PROPERTY_OBJ_TYPE(__class_name, nullable),                                                \
+            __val                                                                                                      \
+        );                                                                                                             \
+    }
+
+/* Channels, queues, exchanges and connection IO hold either an AMQPConnection or an AMQP\Connection */
+#define PHP_AMQP_DECLARE_TYPED_PROPERTY_CONNECTION(class_entry)                                                        \
+    {                                                                                                                  \
+        zval __val;                                                                                                    \
+        ZVAL_UNDEF(&__val);                                                                                            \
+        zend_type_list *__list = malloc(ZEND_TYPE_LIST_SIZE(2));                                                       \
+        __list->num_types = 2;                                                                                         \
+        __list->types[0] = (zend_type) ZEND_TYPE_INIT_CLASS(zend_string_init(ZEND_STRL("AMQPConnection"), 1), 0, 0);   \
+        __list->types[1] = (zend_type) ZEND_TYPE_INIT_CLASS(zend_string_init(ZEND_STRL("AMQP\\Connection"), 1), 0, 0); \
+        PHP_AMQP_DECLARE_TYPED_PROPERTY_ZVAL(                                                                          \
+            class_entry,                                                                                               \
+            "connection",                                                                                              \
+            ZEND_ACC_PRIVATE,                                                                                          \
+            (zend_type) ZEND_TYPE_INIT_UNION(__list, 0),                                                               \
             __val                                                                                                      \
         );                                                                                                             \
     }
@@ -197,6 +215,7 @@ struct _amqp_connection_resource {
     amqp_channel_resource **slots;
     amqp_connection_state_t connection_state;
     amqp_socket_t *socket;
+    double read_timeout; /* last value applied with php_amqp_set_resource_read_timeout() */
 #ifndef PHP_WIN32
     pid_t owner_pid; /* process which opened the connection, see php_amqp_connection_resource_is_foreign() */
 #endif

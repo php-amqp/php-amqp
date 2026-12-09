@@ -15,5 +15,5 @@ echo get_class($ch) . "\n";
 echo $ch->isConnected() ? 'true' : 'false';
 ?>
 --EXPECT--
-AMQPChannel
+AMQP\Channel
 true

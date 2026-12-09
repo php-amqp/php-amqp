@@ -38,6 +38,27 @@ for your PHP installation. To install manually:
 - Add `extension=amqp` to the `php.ini` file
 - Check if the module is properly installed with <kbd>php -m</kbd>
 
+### Usage
+
+```php
+use AMQP\Channel;
+use AMQP\ConnectionInfo;
+use AMQP\ConnectionPool;
+use AMQP\Exchange;
+use AMQP\ExchangeType;
+use AMQP\Flags;
+
+$pool = new ConnectionPool();
+$connection = $pool->connect(ConnectionInfo::parse('amqp://guest:guest@localhost/%2F'));
+
+$exchange = new Exchange(new Channel($connection));
+$exchange->setName('events');
+$exchange->setType(ExchangeType::Topic);
+$exchange->setFlags(Flags::DURABLE);
+$exchange->declareExchange();
+$exchange->publish('hello', 'greetings.world');
+```
+
 ### Documentation
 
 Check out the official [RabbitMQ tutorials](http://www.rabbitmq.com/getstarted.html)
@@ -47,14 +68,14 @@ There are also [stub files](https://github.com/php-amqp/php-amqp/tree/latest/stu
 PHP AMQP. These stubs can also be used in your IDE for code completion, navigation and documentation.
 
 Check out the [upgrading guide](https://github.com/php-amqp/php-amqp/tree/latest/UPGRADING.md) to check
-breaking changes between versions, e.g. from 1.x to 2.x.
+breaking changes between versions, e.g. from 2.x to 3.x.
 
 Finally, check out the [tests](https://github.com/php-amqp/php-amqp/tree/latest/tests) to see usage examples and edge
 cases.
 
 ### Notes & limitations
 
-- You can't share any of AMQP API objects (`AMQPConnection`, `AMQPChannel`, `AMQPQueue`, `AMQPExchange`)
+- You can't share any of AMQP API objects (`AMQP\Connection`, `AMQP\Channel`, `AMQP\Queue`, `AMQP\Exchange`)
   between threads. Use a separate connection per thread.
 - There may only be one persistent connection
   per [connection information](https://github.com/search?q=repo%3Aphp-amqp%2Fphp-amqp+amqp_conn_res_h&type=code).

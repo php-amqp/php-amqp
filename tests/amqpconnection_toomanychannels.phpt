@@ -30,4 +30,4 @@ try {
 ?>
 --EXPECT--
 Good
-AMQPChannelException(0): Could not create channel. Connection has no open channel slots remaining.
+AMQP\ChannelException(0): Could not create channel. Connection has no open channel slots remaining.

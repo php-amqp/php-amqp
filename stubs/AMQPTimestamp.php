@@ -1,38 +1,14 @@
 <?php
 
-/**
- * stub class representing AMQPTimestamp from pecl-amqp
- */
-final readonly class AMQPTimestamp implements AMQPValue
-{
+use AMQP\Timestamp;
+
+class_alias(Timestamp::class, 'AMQPTimestamp');
+
+if (false) {
     /**
-     * @var float
+     * @deprecated 3.0.0 Use AMQP\Timestamp instead, the alias will be removed in 4.0
      */
-    public const MIN = 0.0;
-
-    /**
-     * @var float
-     */
-    public const MAX = 18446744073709551616;
-
-    private float $timestamp;
-
-    /**
-     * @throws AMQPValueException
-     */
-    public function __construct(float $timestamp)
-    {
-    }
-
-    public function __toString(): string
-    {
-    }
-
-    public function getTimestamp(): float
-    {
-    }
-
-    public function toAmqpValue()
+    class AMQPTimestamp
     {
     }
 }

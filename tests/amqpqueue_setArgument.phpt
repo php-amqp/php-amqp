@@ -50,45 +50,45 @@ $q_dead->removeArgument('x-does-not-exist');
 var_dump($q_dead);
 ?>
 --EXPECTF--
-object(AMQPQueue)#%d (%d) {
-  ["connection":"AMQPQueue":private]=>
+object(AMQP\Queue)#%d (%d) {
+  ["connection":"AMQP\Queue":private]=>
   %a
-  ["channel":"AMQPQueue":private]=>
+  ["channel":"AMQP\Queue":private]=>
   %a
-  ["name":"AMQPQueue":private]=>
+  ["name":"AMQP\Queue":private]=>
   string(%d) "test.queue.%s"
-  ["consumerTag":"AMQPQueue":private]=>
+  ["consumerTag":"AMQP\Queue":private]=>
   NULL
-  ["passive":"AMQPQueue":private]=>
+  ["passive":"AMQP\Queue":private]=>
   bool(false)
-  ["durable":"AMQPQueue":private]=>
+  ["durable":"AMQP\Queue":private]=>
   bool(false)
-  ["exclusive":"AMQPQueue":private]=>
+  ["exclusive":"AMQP\Queue":private]=>
   bool(false)
-  ["autoDelete":"AMQPQueue":private]=>
+  ["autoDelete":"AMQP\Queue":private]=>
   bool(true)
-  ["arguments":"AMQPQueue":private]=>
+  ["arguments":"AMQP\Queue":private]=>
   array(0) {
   }
 }
-object(AMQPQueue)#%d (%d) {
-  ["connection":"AMQPQueue":private]=>
+object(AMQP\Queue)#%d (%d) {
+  ["connection":"AMQP\Queue":private]=>
   %a
-  ["channel":"AMQPQueue":private]=>
+  ["channel":"AMQP\Queue":private]=>
   %a
-  ["name":"AMQPQueue":private]=>
+  ["name":"AMQP\Queue":private]=>
   string(%d) "test.queue.dead.%s"
-  ["consumerTag":"AMQPQueue":private]=>
+  ["consumerTag":"AMQP\Queue":private]=>
   NULL
-  ["passive":"AMQPQueue":private]=>
+  ["passive":"AMQP\Queue":private]=>
   bool(false)
-  ["durable":"AMQPQueue":private]=>
+  ["durable":"AMQP\Queue":private]=>
   bool(false)
-  ["exclusive":"AMQPQueue":private]=>
+  ["exclusive":"AMQP\Queue":private]=>
   bool(false)
-  ["autoDelete":"AMQPQueue":private]=>
+  ["autoDelete":"AMQP\Queue":private]=>
   bool(true)
-  ["arguments":"AMQPQueue":private]=>
+  ["arguments":"AMQP\Queue":private]=>
   array(%d) {
     ["x-dead-letter-exchange"]=>
     string(0) ""
@@ -111,15 +111,15 @@ object(AMQPQueue)#%d (%d) {
       string(3) "bar"
     }
     ["x-timestamp"]=>
-    object(AMQPTimestamp)#%d (%d) {
-      ["timestamp":"AMQPTimestamp":private]=>
+    object(AMQP\Timestamp)#%d (%d) {
+      ["timestamp":"AMQP\Timestamp":private]=>
       float(404)
     }
     ["x-decimal"]=>
-    object(AMQPDecimal)#%d (%d) {
-      ["exponent":"AMQPDecimal":private]=>
+    object(AMQP\Decimal)#%d (%d) {
+      ["exponent":"AMQP\Decimal":private]=>
       int(1)
-      ["significand":"AMQPDecimal":private]=>
+      ["significand":"AMQP\Decimal":private]=>
       int(2)
     }
     ["x-custom-value"]=>
@@ -127,24 +127,24 @@ object(AMQPQueue)#%d (%d) {
     }
   }
 }
-object(AMQPQueue)#%d (%d) {
-  ["connection":"AMQPQueue":private]=>
+object(AMQP\Queue)#%d (%d) {
+  ["connection":"AMQP\Queue":private]=>
   %a
-  ["channel":"AMQPQueue":private]=>
+  ["channel":"AMQP\Queue":private]=>
   %a
-  ["name":"AMQPQueue":private]=>
+  ["name":"AMQP\Queue":private]=>
   string(%d) "test.queue.dead.%s"
-  ["consumerTag":"AMQPQueue":private]=>
+  ["consumerTag":"AMQP\Queue":private]=>
   NULL
-  ["passive":"AMQPQueue":private]=>
+  ["passive":"AMQP\Queue":private]=>
   bool(false)
-  ["durable":"AMQPQueue":private]=>
+  ["durable":"AMQP\Queue":private]=>
   bool(false)
-  ["exclusive":"AMQPQueue":private]=>
+  ["exclusive":"AMQP\Queue":private]=>
   bool(false)
-  ["autoDelete":"AMQPQueue":private]=>
+  ["autoDelete":"AMQP\Queue":private]=>
   bool(true)
-  ["arguments":"AMQPQueue":private]=>
+  ["arguments":"AMQP\Queue":private]=>
   array(%d) {
     ["x-dead-letter-exchange"]=>
     string(0) ""
@@ -165,15 +165,15 @@ object(AMQPQueue)#%d (%d) {
       string(3) "bar"
     }
     ["x-timestamp"]=>
-    object(AMQPTimestamp)#%d (%d) {
-      ["timestamp":"AMQPTimestamp":private]=>
+    object(AMQP\Timestamp)#%d (%d) {
+      ["timestamp":"AMQP\Timestamp":private]=>
       float(404)
     }
     ["x-decimal"]=>
-    object(AMQPDecimal)#%d (%d) {
-      ["exponent":"AMQPDecimal":private]=>
+    object(AMQP\Decimal)#%d (%d) {
+      ["exponent":"AMQP\Decimal":private]=>
       int(1)
-      ["significand":"AMQPDecimal":private]=>
+      ["significand":"AMQP\Decimal":private]=>
       int(2)
     }
     ["x-custom-value"]=>

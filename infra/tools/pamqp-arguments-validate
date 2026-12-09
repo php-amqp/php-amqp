@@ -1,10 +1,20 @@
 #!/usr/bin/env php
 <?php
 
+// Classes implemented in a file not named after them
+const SOURCES = [
+    'AMQP\\Connection' => 'amqp_connection_pool.c',
+    'AMQP\\Flags' => 'amqp_enums.c',
+];
+
 function getSource(string $class): ?string
 {
+    if (isset(SOURCES[$class])) {
+        return file_get_contents(__DIR__ . '/../../' . SOURCES[$class]);
+    }
+
     // Split at lower-to-upper boundaries so acronyms stay whole: AMQPConnectionIO -> Connection, IO
-    $parts = preg_split('/(?<=[a-z])(?=[A-Z])/', preg_replace('/^AMQP/', '', $class), -1, PREG_SPLIT_NO_EMPTY);
+    $parts = preg_split('/(?<=[a-z])(?=[A-Z])/', preg_replace('/^AMQP\\\\?/', '', $class), -1, PREG_SPLIT_NO_EMPTY);
     assert(count($parts) > 0);
 
     $fileName = 'amqp_' . implode('_', array_map('strtolower', $parts)) . '.c';
@@ -26,7 +36,12 @@ function validate(string $class)
 {
     $refl = new ReflectionClass($class);
 
-    if ($refl->isInterface()) {
+    if ($refl->isInterface() || $refl->isEnum()) {
+        return;
+    }
+
+    if (strcasecmp($refl->getName(), $class) !== 0) {
+        // Deprecated alias of a namespaced class, validated under its own name
         return;
     }
 
@@ -49,10 +64,13 @@ function validate(string $class)
         assert(preg_match('/
                 PHP_METHOD\(.*?,\s*' . preg_quote($method->getName(), '/') . '\).*?
                 \{.*?
-                ((?<func>zend_parse_parameters)\(.+?,\s*\"(?<def>.*?)\"|PHP_AMQP_NOPARAMS|zend_parse_parameters_none)
+                ((?<func>zend_parse_parameters)\(.+?,\s*\"(?<def>.*?)\"|PHP_AMQP_NOPARAMS|zend_parse_parameters_none
+                 |(?<fast>ZEND_PARSE_PARAMETERS_START\(.*?ZEND_PARSE_PARAMETERS_END))
         /xs', $source, $matches), $class . ' ' . $method->getName());
 
-        $parametersString = $matches['def'] ?? '';
+        $parametersString = isset($matches['fast']) && $matches['fast'] !== ''
+            ? fastParametersToString($matches['fast'])
+            : ($matches['def'] ?? '');
 
         try {
             [$types, $numberOfRequiredParameters] = parseParameterString($parametersString);
@@ -88,7 +106,7 @@ function validate(string $class)
         }
 
         foreach ($method->getParameters() as $pos => $parameter) {
-            $reflectionType = $parameter->hasType() ? ($parameter->getType()->isBuiltin() ? $parameter->getType()->getName() : 'object') : 'mixed';
+            $reflectionType = getReflectionType($parameter->getType());
 
             if ($reflectionType !== $types[$pos]['type']) {
                 error(
@@ -102,7 +120,9 @@ function validate(string $class)
             }
 
             $reflectionNullable = $parameter->allowsNull() || !$parameter->hasType();
-            if ($reflectionNullable !== $types[$pos]['nullable']) {
+            // A union of builtin and class types is parsed as mixed and checked by hand
+            $checkedByHand = $types[$pos]['type'] === 'mixed' && $parameter->getType() instanceof ReflectionUnionType;
+            if (!$checkedByHand && $reflectionNullable !== $types[$pos]['nullable']) {
                 error(
                     '%s::%s(%s): type parsing and Reflection nullability differs. Parameter parsing: %s (%s). Reflection: %s',
                     $class,
@@ -115,6 +135,52 @@ function validate(string $class)
             }
         }
     }
+}
+
+function getReflectionType(?ReflectionType $type): string
+{
+    if ($type === null) {
+        return 'mixed';
+    }
+
+    if ($type instanceof ReflectionUnionType) {
+        foreach ($type->getTypes() as $member) {
+            if ($member->isBuiltin() && $member->getName() !== 'null') {
+                return 'mixed';
+            }
+        }
+
+        return 'object';
+    }
+
+    return $type->isBuiltin() ? $type->getName() : 'object';
+}
+
+// Translates fast parameter parsing to the equivalent zend_parse_parameters() string
+function fastParametersToString(string $source): string
+{
+    $macros = [
+        'Z_PARAM_OPTIONAL' => '|',
+        'Z_PARAM_STR_OR_NULL' => 's!',
+        'Z_PARAM_STR' => 's',
+        'Z_PARAM_LONG' => 'l',
+        'Z_PARAM_DOUBLE' => 'd',
+        'Z_PARAM_BOOL' => 'b',
+        'Z_PARAM_ARRAY_HT' => 'a',
+        'Z_PARAM_OBJ_OF_CLASS_OR_STR_OR_NULL' => 'z',
+        'Z_PARAM_OBJ_OF_CLASS' => 'O',
+        'Z_PARAM_ZVAL' => 'z',
+    ];
+
+    preg_match_all('/\b(Z_PARAM_[A-Z_]+)\b/', $source, $matches);
+
+    return implode(
+        '',
+        array_map(static fn (string $macro) => $macros[$macro] ?? throw new InvalidArgumentException(sprintf(
+            'Cannot handle %s',
+            $macro
+        )), $matches[1])
+    );
 }
 
 $isError = false;
@@ -133,7 +199,10 @@ function parseParameterString(string $str): array
 
     $types = [
         's' => 'string',
+        'S' => 'string',
         'O' => 'object',
+        'o' => 'object',
+        'h' => 'array',
         'l' => 'int',
         'a' => 'array',
         'f' => 'callable',

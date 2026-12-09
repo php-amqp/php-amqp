@@ -16,5 +16,5 @@ try {
 }
 ?>
 --EXPECT--
-AMQPConnectionException
+AMQP\ConnectionException
 Parameter 'readTimeout' must be greater than or equal to zero.

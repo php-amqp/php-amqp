@@ -44,7 +44,7 @@ for ($i = 0; $i < 4; $i++) {
 ?>
 --EXPECTF--
 call #0
-AMQPEnvelope
+AMQP\Envelope
     getBody:
         string(8) "message1"
     getContentType:
@@ -88,7 +88,7 @@ AMQPEnvelope
 }
 
 call #1
-AMQPEnvelope
+AMQP\Envelope
     getBody:
         string(8) "message2"
     getContentType:
@@ -130,7 +130,7 @@ AMQPEnvelope
 }
 
 call #2
-AMQPEnvelope
+AMQP\Envelope
     getBody:
         string(8) "message3"
     getContentType:

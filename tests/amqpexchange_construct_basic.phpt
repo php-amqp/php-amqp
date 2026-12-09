@@ -17,4 +17,4 @@ $ex = new AMQPExchange($ch);
 echo get_class($ex);
 ?>
 --EXPECT--
-AMQPExchange
+AMQP\Exchange

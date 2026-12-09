@@ -25,9 +25,9 @@ var_dump($ch->getPrefetchSize(), $ch->getPrefetchCount(), $ch->getGlobalPrefetch
 ?>
 ==DONE==
 --EXPECT--
-AMQPConnectionException: Parameter 'prefetchSize' must be between 0 and 4294967295.
-AMQPConnectionException: Parameter 'prefetchCount' must be between 0 and 65535.
-AMQPConnectionException: Parameter 'prefetchCount' must be between 0 and 65535.
+AMQP\ConnectionException: Parameter 'prefetchSize' must be between 0 and 4294967295.
+AMQP\ConnectionException: Parameter 'prefetchCount' must be between 0 and 65535.
+AMQP\ConnectionException: Parameter 'prefetchCount' must be between 0 and 65535.
 int(0)
 int(10)
 int(0)

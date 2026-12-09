@@ -83,6 +83,6 @@ unlink($proxyFile);
 ?>
 ==DONE==
 --EXPECT--
-AMQPConnectionException
+AMQP\ConnectionException
 bool(false)
 ==DONE==

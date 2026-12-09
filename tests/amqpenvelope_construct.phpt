@@ -9,46 +9,46 @@ if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 var_dump(new AMQPEnvelope());
 ?>
 --EXPECT--
-object(AMQPEnvelope)#1 (20) {
-  ["contentType":"AMQPBasicProperties":private]=>
+object(AMQP\Envelope)#1 (20) {
+  ["contentType":"AMQP\BasicProperties":private]=>
   NULL
-  ["contentEncoding":"AMQPBasicProperties":private]=>
+  ["contentEncoding":"AMQP\BasicProperties":private]=>
   NULL
-  ["headers":"AMQPBasicProperties":private]=>
+  ["headers":"AMQP\BasicProperties":private]=>
   array(0) {
   }
-  ["deliveryMode":"AMQPBasicProperties":private]=>
+  ["deliveryMode":"AMQP\BasicProperties":private]=>
   int(1)
-  ["priority":"AMQPBasicProperties":private]=>
+  ["priority":"AMQP\BasicProperties":private]=>
   int(0)
-  ["correlationId":"AMQPBasicProperties":private]=>
+  ["correlationId":"AMQP\BasicProperties":private]=>
   NULL
-  ["replyTo":"AMQPBasicProperties":private]=>
+  ["replyTo":"AMQP\BasicProperties":private]=>
   NULL
-  ["expiration":"AMQPBasicProperties":private]=>
+  ["expiration":"AMQP\BasicProperties":private]=>
   NULL
-  ["messageId":"AMQPBasicProperties":private]=>
+  ["messageId":"AMQP\BasicProperties":private]=>
   NULL
-  ["timestamp":"AMQPBasicProperties":private]=>
+  ["timestamp":"AMQP\BasicProperties":private]=>
   NULL
-  ["type":"AMQPBasicProperties":private]=>
+  ["type":"AMQP\BasicProperties":private]=>
   NULL
-  ["userId":"AMQPBasicProperties":private]=>
+  ["userId":"AMQP\BasicProperties":private]=>
   NULL
-  ["appId":"AMQPBasicProperties":private]=>
+  ["appId":"AMQP\BasicProperties":private]=>
   NULL
-  ["clusterId":"AMQPBasicProperties":private]=>
+  ["clusterId":"AMQP\BasicProperties":private]=>
   NULL
-  ["body":"AMQPEnvelope":private]=>
+  ["body":"AMQP\Envelope":private]=>
   string(0) ""
-  ["consumerTag":"AMQPEnvelope":private]=>
+  ["consumerTag":"AMQP\Envelope":private]=>
   NULL
-  ["deliveryTag":"AMQPEnvelope":private]=>
+  ["deliveryTag":"AMQP\Envelope":private]=>
   NULL
-  ["isRedelivery":"AMQPEnvelope":private]=>
+  ["isRedelivery":"AMQP\Envelope":private]=>
   bool(false)
-  ["exchangeName":"AMQPEnvelope":private]=>
+  ["exchangeName":"AMQP\Envelope":private]=>
   NULL
-  ["routingKey":"AMQPEnvelope":private]=>
+  ["routingKey":"AMQP\Envelope":private]=>
   string(0) ""
 }

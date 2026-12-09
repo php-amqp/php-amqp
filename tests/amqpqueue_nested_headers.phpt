@@ -85,8 +85,8 @@ array(1) {
     ["queue"]=>
     string(%d) "queue-%s"
     ["time"]=>
-    object(AMQPTimestamp)#%d (1) {
-      ["timestamp":"AMQPTimestamp":private]=>
+    object(AMQP\Timestamp)#%d (1) {
+      ["timestamp":"AMQP\Timestamp":private]=>
       float(%d)
     }
     ["exchange"]=>

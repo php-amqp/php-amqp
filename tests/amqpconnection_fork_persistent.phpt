@@ -56,7 +56,7 @@ $q->delete();
 $cnn->pdisconnect();
 ?>
 --EXPECT--
-child: inherited channel: AMQPConnectionException
+child: inherited channel: AMQP\ConnectionException
 child: own connected: true
 child: inherited connected: false
 child exit code: 0

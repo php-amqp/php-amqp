@@ -87,9 +87,9 @@ $ex->delete();
 --EXPECT--
 NULL
 NULL
-Unhandled basic.return method from server received. Use AMQPChannel::setReturnCallback() to process it.
-Unhandled basic.ack method from server received. Use AMQPChannel::setConfirmCallback() to process it.
-AMQPQueueException(0): Consumer timeout exceed
+Unhandled basic.return method from server received. Use AMQP\Channel::setReturnCallback() to process it.
+Unhandled basic.ack method from server received. Use AMQP\Channel::setConfirmCallback() to process it.
+AMQP\QueueException(0): Consumer timeout exceed
 NULL
 Message returned: NO_ROUTE, message body:message 2
 Message acked
@@ -99,4 +99,4 @@ array(2) {
   [1]=>
   bool(false)
 }
-AMQPQueueException(0): Consumer timeout exceed
+AMQP\QueueException(0): Consumer timeout exceed

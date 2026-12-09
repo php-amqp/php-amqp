@@ -97,5 +97,5 @@ array(1) {
   [0]=>
   string(4) "five"
 }
-AMQPQueueException: Consumer timeout exceed
+AMQP\QueueException: Consumer timeout exceed
 connected: yes

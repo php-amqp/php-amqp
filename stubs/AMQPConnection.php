@@ -1,7 +1,11 @@
 <?php
 
+use AMQP\ConnectionIO;
+
 /**
  * stub class representing AMQPConnection from pecl-amqp
+ *
+ * @deprecated 3.0.0 Use AMQP\ConnectionInfo and AMQP\ConnectionPool instead, AMQPConnection will be removed in 4.0
  */
 class AMQPConnection
 {
@@ -498,9 +502,9 @@ class AMQPConnection
     /**
      * Get low-level I/O access to the connection, e.g. to integrate with an event loop.
      *
-     * The returned object can break the connection when misused. See AMQPConnectionIO.
+     * The returned object can break the connection when misused. See AMQP\ConnectionIO.
      */
-    public function io(): AMQPConnectionIO
+    public function io(): ConnectionIO
     {
     }
 }

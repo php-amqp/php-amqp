@@ -55,6 +55,7 @@
 #include "amqp_channel.h"
 #include "amqp_connection_resource.h"
 #include "amqp_connection.h"
+#include "amqp_connection_pool.h"
 #include "amqp_connection_io.h"
 
 zend_class_entry *amqp_connection_class_entry;
@@ -151,7 +152,7 @@ static void php_amqp_cleanup_connection_resource(amqp_connection_resource *conne
     zend_list_delete(resource);
 }
 
-static void php_amqp_disconnect(amqp_connection_resource *resource)
+void php_amqp_disconnect(amqp_connection_resource *resource)
 {
     php_amqp_prepare_for_disconnect(resource);
     php_amqp_cleanup_connection_resource(resource);
@@ -166,14 +167,16 @@ void php_amqp_disconnect_force(amqp_connection_resource *resource)
 }
 
 /**
- * 	php_amqp_connect
- *	handles connecting to amqp
- *	called by connect(), pconnect(), reconnect(), preconnect()
+ * 	php_amqp_connect_with_params
+ *	opens a connection resource for the given parameters, reusing a matching persistent resource if available
+ *	called by php_amqp_connect() and AMQP\ConnectionPool::connect()
  */
-int php_amqp_connect(amqp_connection_object *connection, bool persistent, INTERNAL_FUNCTION_PARAMETERS)
+int php_amqp_connect_with_params(
+    amqp_connection_object *connection,
+    amqp_connection_params *connection_params,
+    bool persistent
+)
 {
-    zval rv;
-
     char *key = NULL;
     size_t key_len = 0;
 
@@ -189,34 +192,11 @@ int php_amqp_connect(amqp_connection_object *connection, bool persistent, INTERN
 
     assert(connection->connection_resource == NULL);
 
-    amqp_connection_params connection_params;
-
-    connection_params.host = PHP_AMQP_READ_THIS_PROP_STR("host");
-    connection_params.port = (int) PHP_AMQP_READ_THIS_PROP_LONG("port");
-    connection_params.vhost = PHP_AMQP_READ_THIS_PROP_STR("vhost");
-    connection_params.login = PHP_AMQP_READ_THIS_PROP_STR("login");
-    connection_params.password = PHP_AMQP_READ_THIS_PROP_STR("password");
-    connection_params.frame_max = (int) PHP_AMQP_READ_THIS_PROP_LONG("frameMax");
-    connection_params.channel_max = (int) PHP_AMQP_READ_THIS_PROP_LONG("channelMax");
-    connection_params.heartbeat = (int) PHP_AMQP_READ_THIS_PROP_LONG("heartbeat");
-    connection_params.read_timeout = PHP_AMQP_READ_THIS_PROP_DOUBLE("readTimeout");
-    connection_params.write_timeout = PHP_AMQP_READ_THIS_PROP_DOUBLE("writeTimeout");
-    connection_params.connect_timeout = PHP_AMQP_READ_THIS_PROP_DOUBLE("connectTimeout");
-    connection_params.rpc_timeout = PHP_AMQP_READ_THIS_PROP_DOUBLE("rpcTimeout");
-    connection_params.cacert = PHP_AMQP_READ_THIS_PROP_STRLEN("cacert") ? PHP_AMQP_READ_THIS_PROP_STR("cacert") : NULL;
-    connection_params.cert = PHP_AMQP_READ_THIS_PROP_STRLEN("cert") ? PHP_AMQP_READ_THIS_PROP_STR("cert") : NULL;
-    connection_params.key = PHP_AMQP_READ_THIS_PROP_STRLEN("key") ? PHP_AMQP_READ_THIS_PROP_STR("key") : NULL;
-    connection_params.verify = (int) PHP_AMQP_READ_THIS_PROP_BOOL("verify");
-    connection_params.default_ca = (int) PHP_AMQP_READ_THIS_PROP_BOOL("defaultCa");
-    connection_params.sasl_method = (int) PHP_AMQP_READ_THIS_PROP_LONG("saslMethod");
-    connection_params.connection_name =
-        PHP_AMQP_READ_THIS_PROP_STRLEN("connectionName") ? PHP_AMQP_READ_THIS_PROP_STR("connectionName") : NULL;
-
     if (persistent) {
         zend_resource *le = NULL;
 
         /* Look for an established resource */
-        key_len = php_amqp_get_connection_hash(&connection_params, &key);
+        key_len = php_amqp_get_connection_hash(connection_params, &key);
 
         le = zend_hash_str_find_ptr(&EG(persistent_list), key, key_len);
 
@@ -268,18 +248,14 @@ int php_amqp_connect(amqp_connection_object *connection, bool persistent, INTERN
             connection->connection_resource->parent = connection;
 
             /* Set desired timeouts */
-            if (php_amqp_set_resource_read_timeout(
-                    connection->connection_resource,
-                    PHP_AMQP_READ_THIS_PROP_DOUBLE("readTimeout")
-                ) == 0 ||
+            if (php_amqp_set_resource_read_timeout(connection->connection_resource, connection_params->read_timeout) ==
+                    0 ||
                 php_amqp_set_resource_write_timeout(
                     connection->connection_resource,
-                    PHP_AMQP_READ_THIS_PROP_DOUBLE("writeTimeout")
+                    connection_params->write_timeout
                 ) == 0 ||
-                php_amqp_set_resource_rpc_timeout(
-                    connection->connection_resource,
-                    PHP_AMQP_READ_THIS_PROP_DOUBLE("rpcTimeout")
-                ) == 0) {
+                php_amqp_set_resource_rpc_timeout(connection->connection_resource, connection_params->rpc_timeout) ==
+                    0) {
 
                 php_amqp_disconnect_force(connection->connection_resource);
                 return 0;
@@ -295,7 +271,7 @@ int php_amqp_connect(amqp_connection_object *connection, bool persistent, INTERN
         efree(key);
     }
 
-    connection->connection_resource = connection_resource_constructor(&connection_params, persistent);
+    connection->connection_resource = connection_resource_constructor(connection_params, persistent);
 
     if (connection->connection_resource == NULL) {
         return 0;
@@ -313,7 +289,7 @@ int php_amqp_connect(amqp_connection_object *connection, bool persistent, INTERN
     if (persistent) {
         connection->connection_resource->is_persistent = persistent;
 
-        key_len = php_amqp_get_connection_hash(&connection_params, &key);
+        key_len = php_amqp_get_connection_hash(connection_params, &key);
 
         zend_resource new_le;
 
@@ -337,6 +313,48 @@ int php_amqp_connect(amqp_connection_object *connection, bool persistent, INTERN
     }
 
     return 1;
+}
+
+/**
+ * 	php_amqp_connect
+ *	handles connecting to amqp
+ *	called by connect(), pconnect(), reconnect(), preconnect()
+ */
+int php_amqp_connect(amqp_connection_object *connection, bool persistent, INTERNAL_FUNCTION_PARAMETERS)
+{
+    zval rv;
+
+    amqp_connection_params connection_params;
+
+    connection_params.host = PHP_AMQP_READ_THIS_PROP_STR("host");
+    connection_params.port = (int) PHP_AMQP_READ_THIS_PROP_LONG("port");
+    connection_params.vhost = PHP_AMQP_READ_THIS_PROP_STR("vhost");
+    connection_params.login = PHP_AMQP_READ_THIS_PROP_STR("login");
+    connection_params.password = PHP_AMQP_READ_THIS_PROP_STR("password");
+    connection_params.frame_max = (int) PHP_AMQP_READ_THIS_PROP_LONG("frameMax");
+    connection_params.channel_max = (int) PHP_AMQP_READ_THIS_PROP_LONG("channelMax");
+    connection_params.heartbeat = (int) PHP_AMQP_READ_THIS_PROP_LONG("heartbeat");
+    connection_params.read_timeout = PHP_AMQP_READ_THIS_PROP_DOUBLE("readTimeout");
+    connection_params.write_timeout = PHP_AMQP_READ_THIS_PROP_DOUBLE("writeTimeout");
+    connection_params.connect_timeout = PHP_AMQP_READ_THIS_PROP_DOUBLE("connectTimeout");
+    connection_params.rpc_timeout = PHP_AMQP_READ_THIS_PROP_DOUBLE("rpcTimeout");
+    connection_params.cacert = PHP_AMQP_READ_THIS_PROP_STRLEN("cacert") ? PHP_AMQP_READ_THIS_PROP_STR("cacert") : NULL;
+    connection_params.cert = PHP_AMQP_READ_THIS_PROP_STRLEN("cert") ? PHP_AMQP_READ_THIS_PROP_STR("cert") : NULL;
+    connection_params.key = PHP_AMQP_READ_THIS_PROP_STRLEN("key") ? PHP_AMQP_READ_THIS_PROP_STR("key") : NULL;
+    connection_params.verify = (int) PHP_AMQP_READ_THIS_PROP_BOOL("verify");
+    connection_params.default_ca = (int) PHP_AMQP_READ_THIS_PROP_BOOL("defaultCa");
+    connection_params.sasl_method = (int) PHP_AMQP_READ_THIS_PROP_LONG("saslMethod");
+    connection_params.connection_name =
+        PHP_AMQP_READ_THIS_PROP_STRLEN("connectionName") ? PHP_AMQP_READ_THIS_PROP_STR("connectionName") : NULL;
+
+    return php_amqp_connect_with_params(connection, &connection_params, persistent);
+}
+
+bool php_amqp_is_connection(zval *object)
+{
+    return Z_TYPE_P(object) == IS_OBJECT &&
+           (instanceof_function(Z_OBJCE_P(object), amqp_connection_class_entry) ||
+            instanceof_function(Z_OBJCE_P(object), amqp_pooled_connection_class_entry));
 }
 
 void amqp_connection_free(zend_object *object)
@@ -1938,7 +1956,7 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(
     ZEND_ARG_TYPE_INFO(0, connectionName, IS_STRING, 1)
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_amqp_connection_class_io, ZEND_SEND_BY_VAL, 0, AMQPConnectionIO, 0)
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_amqp_connection_class_io, ZEND_SEND_BY_VAL, 0, AMQP\\ConnectionIO, 0)
 ZEND_END_ARG_INFO()
 
 zend_function_entry amqp_connection_class_functions[] = {

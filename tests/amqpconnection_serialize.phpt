@@ -23,4 +23,4 @@ foreach (['AMQPConnection', 'AMQPChannel'] as $class) {
 --EXPECT--
 Exception: Serialization of 'AMQPConnection' is not allowed
 Exception: Unserialization of 'AMQPConnection' is not allowed
-Exception: Unserialization of 'AMQPChannel' is not allowed
+Exception: Unserialization of 'AMQP\Channel' is not allowed

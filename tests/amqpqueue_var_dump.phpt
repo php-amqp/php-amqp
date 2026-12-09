@@ -23,24 +23,24 @@ $q->declareQueue();
 var_dump($q);
 ?>
 --EXPECTF--
-object(AMQPQueue)#4 (9) {
-  ["connection":"AMQPQueue":private]=>
+object(AMQP\Queue)#4 (9) {
+  ["connection":"AMQP\Queue":private]=>
   %a
-  ["channel":"AMQPQueue":private]=>
+  ["channel":"AMQP\Queue":private]=>
   %a
-  ["name":"AMQPQueue":private]=>
+  ["name":"AMQP\Queue":private]=>
   string(14) "queue_var_dump"
-  ["consumerTag":"AMQPQueue":private]=>
+  ["consumerTag":"AMQP\Queue":private]=>
   NULL
-  ["passive":"AMQPQueue":private]=>
+  ["passive":"AMQP\Queue":private]=>
   bool(false)
-  ["durable":"AMQPQueue":private]=>
+  ["durable":"AMQP\Queue":private]=>
   bool(false)
-  ["exclusive":"AMQPQueue":private]=>
+  ["exclusive":"AMQP\Queue":private]=>
   bool(false)
-  ["autoDelete":"AMQPQueue":private]=>
+  ["autoDelete":"AMQP\Queue":private]=>
   bool(true)
-  ["arguments":"AMQPQueue":private]=>
+  ["arguments":"AMQP\Queue":private]=>
   array(0) {
   }
 }

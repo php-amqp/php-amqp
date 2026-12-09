@@ -36,4 +36,4 @@ try {
 ?>
 --EXPECT--
 received: payload
-AMQPQueueException: Channel was disconnected during the consume callback.
+AMQP\QueueException: Channel was disconnected during the consume callback.

@@ -45,7 +45,7 @@ try {
 --EXPECTF--
 Channel id: 1
 Exchange declared: NULL
-AMQPExchangeException(406): Server channel error: 406, message: PRECONDITION_FAILED - %s exchange 'exchange-%s' in vhost '/'%s
+AMQP\ExchangeException(406): Server channel error: 406, message: PRECONDITION_FAILED - %s exchange 'exchange-%s' in vhost '/'%s
 Channel connected: false
 Connection connected: true
-AMQPChannelException(0): Could not create exchange. No channel available.
+AMQP\ChannelException(0): Could not create exchange. No channel available.

@@ -42,8 +42,9 @@ PHP_MINIT_FUNCTION(amqp_value)
 {
     zend_class_entry ce;
 
-    INIT_CLASS_ENTRY(ce, "AMQPValue", amqp_value_class_functions);
+    INIT_NS_CLASS_ENTRY(ce, "AMQP", "Value", amqp_value_class_functions);
     amqp_value_class_entry = zend_register_internal_interface(&ce);
+    zend_register_class_alias("AMQPValue", amqp_value_class_entry);
 
     return SUCCESS;
 }

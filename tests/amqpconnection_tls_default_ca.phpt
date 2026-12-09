@@ -34,6 +34,6 @@ $cnn->connect();
 echo ($cnn->isConnected() ? 'connected' : 'disconnected'), PHP_EOL;
 ?>
 --EXPECTF--
-AMQPConnectionException: Socket error: could not connect to host, %s
+AMQP\ConnectionException: Socket error: could not connect to host, %s
 connected
 connected
