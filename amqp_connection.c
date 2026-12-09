@@ -803,10 +803,8 @@ static PHP_METHOD(amqp_connection_class, __construct)
         ZVAL_DEREF(zdata);
         if (Z_TYPE_P(zdata) == IS_LONG) {
             sasl_method = Z_LVAL_P(zdata);
-        } else if (
-            Z_TYPE_P(zdata) != IS_STRING ||
-            is_numeric_string(Z_STRVAL_P(zdata), Z_STRLEN_P(zdata), &sasl_method, NULL, 0) != IS_LONG
-        ) {
+        } else if (Z_TYPE_P(zdata) != IS_STRING ||
+                   is_numeric_string(Z_STRVAL_P(zdata), Z_STRLEN_P(zdata), &sasl_method, NULL, 0) != IS_LONG) {
             sasl_method = -1;
         }
     }
@@ -1851,6 +1849,26 @@ static PHP_METHOD(amqp_connection_class, getSocket)
 }
 /* }}} */
 
+/* {{{ proto bool amqp::isDataPending() */
+static PHP_METHOD(amqp_connection_class, isDataPending)
+{
+    amqp_connection_object *connection;
+
+    PHP_AMQP_NOPARAMS()
+
+    connection = PHP_AMQP_GET_CONNECTION(getThis());
+
+    if (connection->connection_resource == NULL || !connection->connection_resource->is_connected) {
+        RETURN_FALSE;
+    }
+
+    RETURN_BOOL(
+        amqp_frames_enqueued(connection->connection_resource->connection_state) ||
+        amqp_data_in_buffer(connection->connection_resource->connection_state)
+    );
+}
+/* }}} */
+
 /* amqp_connection_class ARG_INFO definition */
 ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_connection_class__construct, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 0)
     ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, credentials, IS_ARRAY, 0, "[]")
@@ -2048,6 +2066,9 @@ ZEND_END_ARG_INFO()
 ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_connection_class_getSocket, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 0)
 ZEND_END_ARG_INFO()
 
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_connection_class_isDataPending, ZEND_SEND_BY_VAL, 0, _IS_BOOL, 0)
+ZEND_END_ARG_INFO()
+
 zend_function_entry amqp_connection_class_functions[] = {
     PHP_ME(amqp_connection_class, __construct, 	arginfo_amqp_connection_class__construct,	ZEND_ACC_PUBLIC)
     PHP_ME(amqp_connection_class, isConnected, 	arginfo_amqp_connection_class_isConnected,	ZEND_ACC_PUBLIC)
@@ -2116,6 +2137,7 @@ zend_function_entry amqp_connection_class_functions[] = {
     PHP_ME(amqp_connection_class, setConnectionName, 	arginfo_amqp_connection_class_setConnectionName,		ZEND_ACC_PUBLIC)
 
     PHP_ME(amqp_connection_class, getSocket, 	arginfo_amqp_connection_class_getSocket, 		ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_connection_class, isDataPending, 	arginfo_amqp_connection_class_isDataPending, 		ZEND_ACC_PUBLIC)
 
     {NULL, NULL, NULL}
 };
