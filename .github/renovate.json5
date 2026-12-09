@@ -132,11 +132,9 @@
       allowedVersions: '!/^(26\\.04|resolute)$/',
     },
     {
-      description: 'remi-release-9.rpm in infra/dev/Dockerfile must match the CentOS Stream major',
       matchDatasources: ['docker'],
       matchPackageNames: ['quay.io/centos/centos'],
       versioning: 'regex:^stream(?<major>\\d+)$',
-      prBodyNotes: ['Update the remi-release RPM in `infra/dev/Dockerfile` to the same major.'],
     },
     {
       matchDepNames: ['clang-format'],
