@@ -3,7 +3,8 @@
 
 function getSource(string $class): ?string
 {
-    $parts = preg_split('/(AMQP)?(?=[A-Z])/', $class, -1, PREG_SPLIT_NO_EMPTY);
+    // Split at lower-to-upper boundaries so acronyms stay whole: AMQPConnectionIO -> Connection, IO
+    $parts = preg_split('/(?<=[a-z])(?=[A-Z])/', preg_replace('/^AMQP/', '', $class), -1, PREG_SPLIT_NO_EMPTY);
     assert(count($parts) > 0);
 
     $fileName = 'amqp_' . implode('_', array_map('strtolower', $parts)) . '.c';

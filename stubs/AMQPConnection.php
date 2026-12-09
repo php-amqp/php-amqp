@@ -494,4 +494,13 @@ class AMQPConnection
     public function getConnectionName(): ?string
     {
     }
+
+    /**
+     * Get low-level I/O access to the connection, e.g. to integrate with an event loop.
+     *
+     * The returned object can break the connection when misused. See AMQPConnectionIO.
+     */
+    public function io(): AMQPConnectionIO
+    {
+    }
 }
