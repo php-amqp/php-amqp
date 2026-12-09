@@ -686,19 +686,27 @@ static PHP_METHOD(amqp_exchange_class, publish)
 
     zval *exchange_name = PHP_AMQP_READ_THIS_PROP("name");
 
-    /* NOTE: basic.publish is asynchronous and thus will not indicate failure if something goes wrong on the broker */
-    int status = amqp_basic_publish(
-        channel_resource->connection_resource->connection_state,
-        channel_resource->channel_id,
-        (Z_TYPE_P(exchange_name) == IS_STRING && Z_STRLEN_P(exchange_name) > 0
-             ? amqp_cstring_bytes(Z_STRVAL_P(exchange_name))
-             : amqp_empty_bytes),                                        /* exchange */
-        (key_len > 0 ? amqp_cstring_bytes(key_name) : amqp_empty_bytes), /* routing key */
-        (AMQP_MANDATORY & flags) ? 1 : 0,                                /* mandatory */
-        (AMQP_IMMEDIATE & flags) ? 1 : 0,                                /* immediate */
-        &props,
-        php_amqp_type_char_to_amqp_long(msg, msg_len) /* message body */
-    );
+    int status;
+
+    /* NOTE: basic.publish is asynchronous and thus will not indicate failure if something goes wrong on the broker.
+     * Writing to a socket the broker already closed (e.g. after missed heartbeats) succeeds as well, which would
+     * silently lose the message, so check for that first */
+    if (php_amqp_connection_resource_peer_closed(channel_resource->connection_resource)) {
+        status = AMQP_STATUS_CONNECTION_CLOSED;
+    } else {
+        status = amqp_basic_publish(
+            channel_resource->connection_resource->connection_state,
+            channel_resource->channel_id,
+            (Z_TYPE_P(exchange_name) == IS_STRING && Z_STRLEN_P(exchange_name) > 0
+                 ? amqp_cstring_bytes(Z_STRVAL_P(exchange_name))
+                 : amqp_empty_bytes),                                        /* exchange */
+            (key_len > 0 ? amqp_cstring_bytes(key_name) : amqp_empty_bytes), /* routing key */
+            (AMQP_MANDATORY & flags) ? 1 : 0,                                /* mandatory */
+            (AMQP_IMMEDIATE & flags) ? 1 : 0,                                /* immediate */
+            &props,
+            php_amqp_type_char_to_amqp_long(msg, msg_len) /* message body */
+        );
+    }
 
     if (headers) {
         php_amqp_type_free_amqp_table(headers);

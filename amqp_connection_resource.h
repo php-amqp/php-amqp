@@ -98,6 +98,9 @@ void php_amqp_restore_sigpipe(php_amqp_sigpipe_guard *guard, bool check_pending)
 int php_amqp_set_resource_read_timeout(amqp_connection_resource *resource, double read_timeout);
 int php_amqp_set_resource_write_timeout(amqp_connection_resource *resource, double write_timeout);
 
+/* Whether the broker already closed the socket, without consuming any pending input */
+bool php_amqp_connection_resource_peer_closed(amqp_connection_resource *resource);
+
 /*Not socket-related rpc timeout function */
 int php_amqp_set_resource_rpc_timeout(amqp_connection_resource *resource, double rpc_timeout);
 

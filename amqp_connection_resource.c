@@ -59,6 +59,12 @@
 #else
     #include <unistd.h>
     #include <fcntl.h>
+    #include <errno.h>
+    #include <poll.h>
+#endif
+
+#if !defined(PHP_WIN32) && !defined(POLLRDHUP)
+    #define POLLRDHUP 0
 #endif
 
 #include "amqp_methods_handling.h"
@@ -451,6 +457,53 @@ int php_amqp_set_resource_write_timeout(amqp_connection_resource *resource, doub
     }
 
     return 1;
+}
+
+
+bool php_amqp_connection_resource_peer_closed(amqp_connection_resource *resource)
+{
+#ifdef PHP_WIN32
+    return false;
+#else
+    int fd = amqp_get_sockfd(resource->connection_state);
+    struct pollfd pfd;
+    int res;
+
+    if (fd < 0) {
+        return true;
+    }
+
+    pfd.fd = fd;
+    pfd.events = POLLIN | POLLRDHUP;
+    pfd.revents = 0;
+
+    do {
+        res = poll(&pfd, 1, 0);
+    } while (res < 0 && errno == EINTR);
+
+    if (res <= 0) {
+        return false;
+    }
+
+    /* POLLRDHUP (Linux) reports the peer's FIN even when unread frames (e.g. heartbeats) are queued before it */
+    if (pfd.revents & (POLLHUP | POLLERR | POLLNVAL | POLLRDHUP)) {
+        return true;
+    }
+
+    if (!(pfd.revents & POLLIN)) {
+        return false;
+    }
+
+    /* Elsewhere, only detect EOF without pending data; reading frames here would steal them from later waits */
+    char byte;
+    ssize_t received;
+
+    do {
+        received = recv(fd, &byte, 1, MSG_PEEK | MSG_DONTWAIT);
+    } while (received < 0 && errno == EINTR);
+
+    return received == 0 || (received < 0 && errno != EAGAIN && errno != EWOULDBLOCK);
+#endif
 }
 
 
