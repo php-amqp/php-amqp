@@ -35,9 +35,12 @@ final class AMQPConnectionIO
      * Get the connection's socket as a stream, for use with stream_select().
      * Pass it to socket_import_stream() to use it with socket_select().
      *
-     * Reading, writing and changing the blocking mode fail with a warning, as they would corrupt the
-     * connection. A Socket from socket_import_stream() bypasses this, so only select on it.
-     * Closing the stream does not close the connection.
+     * Reading, writing, shutting down and changing the blocking mode fail with a warning, as they would
+     * corrupt the connection. The descriptor is only handed out to stream_select() and socket_import_stream(),
+     * so e.g. proc_open() refuses the stream. Closing the stream does not close the connection.
+     *
+     * This guards against accidents, not deliberate misuse: a Socket from socket_import_stream() is not
+     * guarded, so only select on it.
      *
      * librabbitmq may already have read data the socket no longer reports as readable, so check
      * hasBufferedInput() before waiting on the stream.

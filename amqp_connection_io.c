@@ -60,10 +60,12 @@ Only AMQPConnection::io() creates instances */
 static PHP_METHOD(amqp_connection_io_class, __construct) { PHP_AMQP_NOPARAMS() }
 /* }}} */
 
-/* Socket stream ops for a descriptor librabbitmq owns: selecting works, but reading, writing or changing the
- * blocking mode would corrupt the connection, and closing leaves the descriptor open */
+/* Socket stream ops for a descriptor librabbitmq owns: selecting works, but reading, writing, shutting down,
+ * changing the blocking mode or handing out the descriptor would corrupt the connection, and closing leaves the
+ * descriptor open. This guards against accidents only: socket_import_stream() and php://fd/ can still bypass it */
 static php_stream_ops php_amqp_socket_stream_ops;
 static int (*php_amqp_socket_stream_set_option_parent)(php_stream *stream, int option, int value, void *ptrparam);
+static int (*php_amqp_socket_stream_cast_parent)(php_stream *stream, int castas, void **ret);
 
 static ssize_t php_amqp_socket_stream_read(php_stream *stream, char *buf, size_t count)
 {
@@ -84,7 +86,28 @@ static int php_amqp_socket_stream_set_option(php_stream *stream, int option, int
         return PHP_STREAM_OPTION_RETURN_ERR;
     }
 
+    /* stream_socket_recvfrom(), stream_socket_sendto() and stream_socket_shutdown() bypass the read and write ops */
+    if (option == PHP_STREAM_OPTION_XPORT_API) {
+        php_stream_xport_param *xparam = (php_stream_xport_param *) ptrparam;
+
+        if (xparam->op != STREAM_XPORT_OP_GET_NAME && xparam->op != STREAM_XPORT_OP_GET_PEER_NAME) {
+            php_error_docref(NULL, E_WARNING, "This socket operation is not allowed on the AMQP connection stream");
+            return PHP_STREAM_OPTION_RETURN_ERR;
+        }
+    }
+
     return php_amqp_socket_stream_set_option_parent(stream, option, value, ptrparam);
+}
+
+/* Only stream_select() and socket_import_stream() get the descriptor. Others, like proc_open() or curl's file
+ * options, could read or write it */
+static int php_amqp_socket_stream_cast(php_stream *stream, int castas, void **ret)
+{
+    if (castas != PHP_STREAM_AS_FD_FOR_SELECT && castas != PHP_STREAM_AS_SOCKETD) {
+        return FAILURE;
+    }
+
+    return php_amqp_socket_stream_cast_parent(stream, castas, ret);
 }
 
 static int php_amqp_socket_stream_close(php_stream *stream, int close_handle)
@@ -122,7 +145,9 @@ static PHP_METHOD(amqp_connection_io_class, getStream)
     /* php_stream_generic_socket_ops is not exported, so derive ours from the stream */
     if (php_amqp_socket_stream_ops.close != php_amqp_socket_stream_close) {
         php_amqp_socket_stream_set_option_parent = stream->ops->set_option;
+        php_amqp_socket_stream_cast_parent = stream->ops->cast;
         php_amqp_socket_stream_ops = *stream->ops;
+        php_amqp_socket_stream_ops.cast = php_amqp_socket_stream_cast;
         php_amqp_socket_stream_ops.read = php_amqp_socket_stream_read;
         php_amqp_socket_stream_ops.write = php_amqp_socket_stream_write;
         php_amqp_socket_stream_ops.set_option = php_amqp_socket_stream_set_option;

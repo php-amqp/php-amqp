@@ -1,5 +1,5 @@
 --TEST--
-AMQPConnectionIO::getStream() refuses reads, writes and blocking mode changes
+AMQPConnectionIO::getStream() refuses operations that would corrupt the connection
 --SKIPIF--
 <?php
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
@@ -28,6 +28,14 @@ var_dump(stream_select($read, $write, $except, 5));
 var_dump(fread($stream, 8));
 var_dump(fwrite($stream, 'garbage'));
 var_dump(stream_set_blocking($stream, true));
+var_dump(stream_socket_recvfrom($stream, 8));
+var_dump(stream_socket_sendto($stream, 'garbage'));
+var_dump(stream_socket_shutdown($stream, STREAM_SHUT_RDWR));
+var_dump(proc_open('cat', [0 => $stream], $pipes));
+
+// Lookups stay available
+var_dump(stream_socket_get_name($stream, true) !== false);
+var_dump(stream_isatty($stream));
 
 // Nothing was consumed from or injected into the connection
 $q->consume(function (AMQPEnvelope $envelope) {
@@ -47,6 +55,20 @@ Warning: fwrite(): Writing to the AMQP connection stream is not allowed in %s on
 bool(false)
 
 Warning: stream_set_blocking(): Changing the blocking mode of the AMQP connection stream is not allowed in %s on line %d
+bool(false)
+
+Warning: stream_socket_recvfrom(): This socket operation is not allowed on the AMQP connection stream in %s on line %d
+bool(false)
+
+Warning: stream_socket_sendto(): This socket operation is not allowed on the AMQP connection stream in %s on line %d
+int(-1)
+
+Warning: stream_socket_shutdown(): This socket operation is not allowed on the AMQP connection stream in %s on line %d
+bool(false)
+
+Warning: proc_open(): Cannot represent a stream of type amqp_socket as a File Descriptor in %s on line %d
+bool(false)
+bool(true)
 bool(false)
 received: intact
 bool(true)
