@@ -289,12 +289,7 @@ int php_amqp_connection_resource_error_advanced(amqp_rpc_reply_t reply, char **m
     }
 
     if (channel->channel_resource->channel_id != frame.channel) {
-        if (*message != NULL) {
-            efree(*message);
-        }
-
-        spprintf(message, 0, "Channel mismatch");
-        return PHP_AMQP_RESOURCE_RESPONSE_ERROR;
+        return php_amqp_handle_foreign_method(message, channel->channel_resource->connection_resource, &frame);
     }
 
     if (AMQP_FRAME_METHOD == frame.frame_type) {

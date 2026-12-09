@@ -40,6 +40,7 @@ typedef struct _amqp_channel_object amqp_channel_object;
 typedef struct _amqp_channel_resource amqp_channel_resource;
 typedef struct _amqp_channel_callbacks amqp_channel_callbacks;
 typedef struct _amqp_callback_bucket amqp_callback_bucket;
+typedef struct _amqp_pending_confirm amqp_pending_confirm;
 
 #if HAVE_LIBRABBITMQ_NEW_LAYOUT
     #include <rabbitmq-c/amqp.h>
@@ -173,12 +174,24 @@ extern zend_module_entry amqp_module_entry;
 
 #define PHP_AMQP_CONNECTION_RES_NAME "AMQP Connection Resource"
 
+struct _amqp_pending_confirm {
+    amqp_method_number_t id;
+    uint64_t delivery_tag;
+    amqp_boolean_t multiple;
+    amqp_boolean_t requeue;
+};
+
 struct _amqp_channel_resource {
     uint64_t generation;
     char is_connected;
     amqp_channel_t channel_id;
     amqp_connection_resource *connection_resource;
     amqp_channel_object *parent;
+    /* basic.ack and basic.nack read while waiting on another channel of the same connection, replayed by waitForConfirm() */
+    amqp_pending_confirm *pending_confirms;
+    size_t pending_confirms_head;
+    size_t pending_confirms_count;
+    size_t pending_confirms_size;
 };
 
 struct _amqp_callback_bucket {
