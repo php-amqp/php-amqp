@@ -25,9 +25,15 @@
       customType: 'regex',
       description: 'docker-image:// build contexts in docker-compose.yml',
       managerFilePatterns: ['/^docker-compose\\.ya?ml$/'],
-      matchStrings: ['docker-image://(?<depName>[^:\\s]+):(?<currentValue>[^\\s@]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?'],
+      // Two steps, so the replaced string leaves out "docker-image://": Renovate reads "docker-image://php:8.5@sha256:…"
+      // as a URL with credentials (user "php", password "8.5") and then refuses to cache the extract result
+      matchStringsStrategy: 'recursive',
+      matchStrings: [
+        'docker-image://\\S+',
+        '(?<depName>[^:/\\s][^:\\s]*):(?<currentValue>[^\\s@/]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?$',
+      ],
       datasourceTemplate: 'docker',
-      autoReplaceStringTemplate: 'docker-image://{{depName}}:{{newValue}}{{#if newDigest}}@{{newDigest}}{{/if}}',
+      autoReplaceStringTemplate: '{{depName}}:{{newValue}}{{#if newDigest}}@{{newDigest}}{{/if}}',
     },
     {
       customType: 'regex',
