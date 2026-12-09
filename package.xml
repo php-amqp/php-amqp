@@ -25,8 +25,8 @@
     <date>2026-01-02</date>
     <time>12:21:10</time>
     <version>
-        <release>2.2.1dev</release>
-        <api>2.2.1dev</api>
+        <release>3.0.0dev</release>
+        <api>3.0.0dev</api>
     </version>
     <stability>
         <release>devel</release>
