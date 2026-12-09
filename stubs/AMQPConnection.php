@@ -496,7 +496,7 @@ class AMQPConnection
     }
 
     /**
-     * Experimental: expose the connection's internals, e.g. to integrate with an event loop.
+     * Expose the connection's internals, e.g. to integrate with an event loop.
      *
      * The returned object can break the connection when misused. See AMQPConnectionInternals.
      */

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Experimental: low-level access to a connection, e.g. to integrate with an event loop.
+ * Low-level access to a connection, e.g. to integrate with an event loop.
  *
  * Misuse can corrupt or drop the connection. Get an instance from AMQPConnection::expose().
  * It always reflects the connection's current state, including after reconnecting.
