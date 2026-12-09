@@ -53,8 +53,8 @@ https://github.com/php-amqp/php-amqp/compare/v2.2.0...latest
             <file name="amqp_channel.c" role="src"/>
             <file name="amqp_channel.h" role="src"/>
             <file name="amqp_connection.c" role="src"/>
-            <file name="amqp_connection_internals.c" role="src"/>
-            <file name="amqp_connection_internals.h" role="src"/>
+            <file name="amqp_connection_io.c" role="src"/>
+            <file name="amqp_connection_io.h" role="src"/>
             <file name="amqp_connection.h" role="src"/>
             <file name="amqp_connection_resource.c" role="src"/>
             <file name="amqp_connection_resource.h" role="src"/>
@@ -291,7 +291,7 @@ https://github.com/php-amqp/php-amqp/compare/v2.2.0...latest
             <file name="stubs/AMQPChannel.php" role="doc"/>
             <file name="stubs/AMQPChannelException.php" role="doc"/>
             <file name="stubs/AMQPConnection.php" role="doc"/>
-            <file name="stubs/AMQPConnectionInternals.php" role="doc"/>
+            <file name="stubs/AMQPConnectionIO.php" role="doc"/>
             <file name="stubs/AMQPConnectionException.php" role="doc"/>
             <file name="stubs/AMQPDecimal.php" role="doc"/>
             <file name="stubs/AMQPEnvelope.php" role="doc"/>

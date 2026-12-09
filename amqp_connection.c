@@ -59,7 +59,7 @@
 #include "amqp_channel.h"
 #include "amqp_connection_resource.h"
 #include "amqp_connection.h"
-#include "amqp_connection_internals.h"
+#include "amqp_connection_io.h"
 
 zend_class_entry *amqp_connection_class_entry;
 #define this_ce amqp_connection_class_entry
@@ -1805,14 +1805,14 @@ static PHP_METHOD(amqp_connection_class, setConnectionName)
 }
 /* }}} */
 
-/* {{{ proto AMQPConnectionInternals amqp::expose() */
-static PHP_METHOD(amqp_connection_class, expose)
+/* {{{ proto AMQPConnectionIO amqp::io() */
+static PHP_METHOD(amqp_connection_class, io)
 {
     PHP_AMQP_NOPARAMS()
 
-    object_init_ex(return_value, amqp_connection_internals_class_entry);
+    object_init_ex(return_value, amqp_connection_io_class_entry);
     zend_update_property(
-        amqp_connection_internals_class_entry,
+        amqp_connection_io_class_entry,
         PHP_AMQP_COMPAT_OBJ_P(return_value),
         ZEND_STRL("connection"),
         getThis()
@@ -2014,13 +2014,7 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(
     ZEND_ARG_TYPE_INFO(0, connectionName, IS_STRING, 1)
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(
-    arginfo_amqp_connection_class_expose,
-    ZEND_SEND_BY_VAL,
-    0,
-    AMQPConnectionInternals,
-    0
-)
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_amqp_connection_class_io, ZEND_SEND_BY_VAL, 0, AMQPConnectionIO, 0)
 ZEND_END_ARG_INFO()
 
 zend_function_entry amqp_connection_class_functions[] = {
@@ -2090,7 +2084,7 @@ zend_function_entry amqp_connection_class_functions[] = {
     PHP_ME(amqp_connection_class, getConnectionName, 	arginfo_amqp_connection_class_getConnectionName,		ZEND_ACC_PUBLIC)
     PHP_ME(amqp_connection_class, setConnectionName, 	arginfo_amqp_connection_class_setConnectionName,		ZEND_ACC_PUBLIC)
 
-    PHP_ME(amqp_connection_class, expose, 	arginfo_amqp_connection_class_expose, 		ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_connection_class, io, 	arginfo_amqp_connection_class_io, 		ZEND_ACC_PUBLIC)
 
     {NULL, NULL, NULL}
 };

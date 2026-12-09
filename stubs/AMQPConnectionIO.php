@@ -3,27 +3,27 @@
 /**
  * Low-level access to a connection, e.g. to integrate with an event loop.
  *
- * Misuse can corrupt or drop the connection. Get an instance from AMQPConnection::expose().
+ * Misuse can corrupt or drop the connection. Get an instance from AMQPConnection::io().
  * It always reflects the connection's current state, including after reconnecting.
  *
  * Driving a connection from your own select loop:
  *
- *     $internals = $connection->expose();
+ *     $io = $connection->io();
  *     while (true) {
- *         if ($internals->isDataPending()) {
- *             $ready = [$internals->getSocket()];
+ *         if ($io->hasBufferedInput()) {
+ *             $ready = [$io->getStream()];
  *         } else {
- *             $ready = [$internals->getSocket(), $otherStream];
+ *             $ready = [$io->getStream(), $otherStream];
  *             stream_select($ready, $write, $except, 15); // below half the heartbeat interval
  *         }
  *         // consume with AMQP_NB_CONSUME so a partially received frame does not block
  *         $queue->consume($callback, AMQP_JUST_CONSUME | AMQP_NB_CONSUME);
  *         if ($ready === []) {
- *             $internals->sendHeartbeat();
+ *             $io->sendHeartbeat();
  *         }
  *     }
  */
-final class AMQPConnectionInternals
+final class AMQPConnectionIO
 {
     private AMQPConnection $connection;
 
@@ -35,21 +35,24 @@ final class AMQPConnectionInternals
      * Get the connection's socket as a stream, for use with stream_select().
      * Pass it to socket_import_stream() to use it with socket_select().
      *
-     * Do not read from, write to or reconfigure the stream. Closing it does not close the connection.
+     * Reading, writing and changing the blocking mode fail with a warning, as they would corrupt the
+     * connection. A Socket from socket_import_stream() bypasses this, so only select on it.
+     * Closing the stream does not close the connection.
+     *
      * librabbitmq may already have read data the socket no longer reports as readable, so check
-     * isDataPending() before waiting on the socket.
+     * hasBufferedInput() before waiting on the stream.
      *
      * @return resource|null The socket stream, or null when not connected
      */
-    public function getSocket()
+    public function getStream()
     {
     }
 
     /**
-     * Whether librabbitmq has already read data that is not processed yet.
-     * When true, consume before waiting on the socket.
+     * Whether librabbitmq has buffered input that is not processed yet.
+     * When true, consume before waiting on the stream.
      */
-    public function isDataPending(): bool
+    public function hasBufferedInput(): bool
     {
     }
 

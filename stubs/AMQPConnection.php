@@ -496,11 +496,11 @@ class AMQPConnection
     }
 
     /**
-     * Expose the connection's internals, e.g. to integrate with an event loop.
+     * Get low-level I/O access to the connection, e.g. to integrate with an event loop.
      *
-     * The returned object can break the connection when misused. See AMQPConnectionInternals.
+     * The returned object can break the connection when misused. See AMQPConnectionIO.
      */
-    public function expose(): AMQPConnectionInternals
+    public function io(): AMQPConnectionIO
     {
     }
 }

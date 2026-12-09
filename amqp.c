@@ -61,7 +61,7 @@
 #include "amqp_queue.h"
 #include "amqp_value.h"
 #include "amqp_timestamp.h"
-#include "amqp_connection_internals.h"
+#include "amqp_connection_io.h"
 #include "amqp_decimal.h"
 
 #ifdef PHP_WIN32
@@ -341,7 +341,7 @@ static PHP_MINIT_FUNCTION(amqp) /* {{{ */
     amqp_value_exception_class_entry = zend_register_internal_class_ex(&ce, amqp_exception_class_entry);
 
     PHP_MINIT(amqp_connection)(INIT_FUNC_ARGS_PASSTHRU);
-    PHP_MINIT(amqp_connection_internals)(INIT_FUNC_ARGS_PASSTHRU);
+    PHP_MINIT(amqp_connection_io)(INIT_FUNC_ARGS_PASSTHRU);
     PHP_MINIT(amqp_channel)(INIT_FUNC_ARGS_PASSTHRU);
     PHP_MINIT(amqp_queue)(INIT_FUNC_ARGS_PASSTHRU);
     PHP_MINIT(amqp_exchange)(INIT_FUNC_ARGS_PASSTHRU);

@@ -50,18 +50,42 @@
 
 #include "php_amqp.h"
 #include "amqp_connection.h"
-#include "amqp_connection_internals.h"
+#include "amqp_connection_io.h"
 
-zend_class_entry *amqp_connection_internals_class_entry;
-#define this_ce amqp_connection_internals_class_entry
+zend_class_entry *amqp_connection_io_class_entry;
+#define this_ce amqp_connection_io_class_entry
 
-/* {{{ proto AMQPConnectionInternals::__construct()
-Only AMQPConnection::expose() creates instances */
-static PHP_METHOD(amqp_connection_internals_class, __construct) { PHP_AMQP_NOPARAMS() }
+/* {{{ proto AMQPConnectionIO::__construct()
+Only AMQPConnection::io() creates instances */
+static PHP_METHOD(amqp_connection_io_class, __construct) { PHP_AMQP_NOPARAMS() }
 /* }}} */
 
-/* Socket stream ops that leave the descriptor open on close, as librabbitmq owns it */
+/* Socket stream ops for a descriptor librabbitmq owns: selecting works, but reading, writing or changing the
+ * blocking mode would corrupt the connection, and closing leaves the descriptor open */
 static php_stream_ops php_amqp_socket_stream_ops;
+static int (*php_amqp_socket_stream_set_option_parent)(php_stream *stream, int option, int value, void *ptrparam);
+
+static ssize_t php_amqp_socket_stream_read(php_stream *stream, char *buf, size_t count)
+{
+    php_error_docref(NULL, E_WARNING, "Reading from the AMQP connection stream is not allowed");
+    return -1;
+}
+
+static ssize_t php_amqp_socket_stream_write(php_stream *stream, const char *buf, size_t count)
+{
+    php_error_docref(NULL, E_WARNING, "Writing to the AMQP connection stream is not allowed");
+    return -1;
+}
+
+static int php_amqp_socket_stream_set_option(php_stream *stream, int option, int value, void *ptrparam)
+{
+    if (option == PHP_STREAM_OPTION_BLOCKING) {
+        php_error_docref(NULL, E_WARNING, "Changing the blocking mode of the AMQP connection stream is not allowed");
+        return PHP_STREAM_OPTION_RETURN_ERR;
+    }
+
+    return php_amqp_socket_stream_set_option_parent(stream, option, value, ptrparam);
+}
 
 static int php_amqp_socket_stream_close(php_stream *stream, int close_handle)
 {
@@ -69,8 +93,8 @@ static int php_amqp_socket_stream_close(php_stream *stream, int close_handle)
     return 0;
 }
 
-/* {{{ proto resource|null AMQPConnectionInternals::getSocket() */
-static PHP_METHOD(amqp_connection_internals_class, getSocket)
+/* {{{ proto resource|null AMQPConnectionIO::getStream() */
+static PHP_METHOD(amqp_connection_io_class, getStream)
 {
     zval rv;
     amqp_connection_object *connection;
@@ -97,7 +121,11 @@ static PHP_METHOD(amqp_connection_internals_class, getSocket)
 
     /* php_stream_generic_socket_ops is not exported, so derive ours from the stream */
     if (php_amqp_socket_stream_ops.close != php_amqp_socket_stream_close) {
+        php_amqp_socket_stream_set_option_parent = stream->ops->set_option;
         php_amqp_socket_stream_ops = *stream->ops;
+        php_amqp_socket_stream_ops.read = php_amqp_socket_stream_read;
+        php_amqp_socket_stream_ops.write = php_amqp_socket_stream_write;
+        php_amqp_socket_stream_ops.set_option = php_amqp_socket_stream_set_option;
         php_amqp_socket_stream_ops.close = php_amqp_socket_stream_close;
         php_amqp_socket_stream_ops.label = "amqp_socket";
     }
@@ -107,8 +135,8 @@ static PHP_METHOD(amqp_connection_internals_class, getSocket)
 }
 /* }}} */
 
-/* {{{ proto bool AMQPConnectionInternals::isDataPending() */
-static PHP_METHOD(amqp_connection_internals_class, isDataPending)
+/* {{{ proto bool AMQPConnectionIO::hasBufferedInput() */
+static PHP_METHOD(amqp_connection_io_class, hasBufferedInput)
 {
     zval rv;
     amqp_connection_object *connection;
@@ -128,8 +156,8 @@ static PHP_METHOD(amqp_connection_internals_class, isDataPending)
 }
 /* }}} */
 
-/* {{{ proto void AMQPConnectionInternals::sendHeartbeat() */
-static PHP_METHOD(amqp_connection_internals_class, sendHeartbeat)
+/* {{{ proto void AMQPConnectionIO::sendHeartbeat() */
+static PHP_METHOD(amqp_connection_io_class, sendHeartbeat)
 {
     zval rv;
     amqp_connection_object *connection;
@@ -174,14 +202,14 @@ static PHP_METHOD(amqp_connection_internals_class, sendHeartbeat)
 }
 /* }}} */
 
-ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_connection_internals_class__construct, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 0)
+ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_connection_io_class__construct, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 0)
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_connection_internals_class_getSocket, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 0)
+ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_connection_io_class_getStream, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 0)
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(
-    arginfo_amqp_connection_internals_class_isDataPending,
+    arginfo_amqp_connection_io_class_hasBufferedInput,
     ZEND_SEND_BY_VAL,
     0,
     _IS_BOOL,
@@ -189,29 +217,23 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(
 )
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(
-    arginfo_amqp_connection_internals_class_sendHeartbeat,
-    ZEND_SEND_BY_VAL,
-    0,
-    IS_VOID,
-    0
-)
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_connection_io_class_sendHeartbeat, ZEND_SEND_BY_VAL, 0, IS_VOID, 0)
 ZEND_END_ARG_INFO()
 
-zend_function_entry amqp_connection_internals_class_functions[] = {
-    PHP_ME(amqp_connection_internals_class, __construct, 	arginfo_amqp_connection_internals_class__construct,	ZEND_ACC_PRIVATE)
-    PHP_ME(amqp_connection_internals_class, getSocket, 	arginfo_amqp_connection_internals_class_getSocket,	ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_connection_internals_class, isDataPending, 	arginfo_amqp_connection_internals_class_isDataPending,	ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_connection_internals_class, sendHeartbeat, 	arginfo_amqp_connection_internals_class_sendHeartbeat,	ZEND_ACC_PUBLIC)
+zend_function_entry amqp_connection_io_class_functions[] = {
+    PHP_ME(amqp_connection_io_class, __construct, 	arginfo_amqp_connection_io_class__construct,	ZEND_ACC_PRIVATE)
+    PHP_ME(amqp_connection_io_class, getStream, 	arginfo_amqp_connection_io_class_getStream,	ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_connection_io_class, hasBufferedInput, 	arginfo_amqp_connection_io_class_hasBufferedInput,	ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_connection_io_class, sendHeartbeat, 	arginfo_amqp_connection_io_class_sendHeartbeat,	ZEND_ACC_PUBLIC)
 
     {NULL, NULL, NULL}
 };
 
-PHP_MINIT_FUNCTION(amqp_connection_internals)
+PHP_MINIT_FUNCTION(amqp_connection_io)
 {
     zend_class_entry ce;
 
-    INIT_CLASS_ENTRY(ce, "AMQPConnectionInternals", amqp_connection_internals_class_functions);
+    INIT_CLASS_ENTRY(ce, "AMQPConnectionIO", amqp_connection_io_class_functions);
     this_ce = zend_register_internal_class(&ce);
     this_ce->ce_flags |= ZEND_ACC_FINAL;
 #if PHP_VERSION_ID >= 80100

@@ -1,5 +1,5 @@
 --TEST--
-AMQPConnectionInternals::getSocket() works with ext/sockets
+AMQPConnectionIO::getStream() works with ext/sockets
 --SKIPIF--
 <?php
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
@@ -10,10 +10,10 @@ elseif (!extension_loaded("sockets")) print "skip sockets extension is not loade
 <?php
 $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
-$internals = $cnn->expose();
+$io = $cnn->io();
 $cnn->connect();
 
-$socket = socket_import_stream($internals->getSocket());
+$socket = socket_import_stream($io->getStream());
 var_dump(socket_get_option($socket, SOL_SOCKET, SO_TYPE) === SOCK_STREAM);
 
 $read = [$socket];

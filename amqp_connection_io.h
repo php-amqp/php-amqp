@@ -22,6 +22,6 @@
 */
 #include "php.h"
 
-extern zend_class_entry *amqp_connection_internals_class_entry;
+extern zend_class_entry *amqp_connection_io_class_entry;
 
-PHP_MINIT_FUNCTION(amqp_connection_internals);
+PHP_MINIT_FUNCTION(amqp_connection_io);
