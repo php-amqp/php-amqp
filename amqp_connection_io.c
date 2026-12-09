@@ -30,11 +30,7 @@
 #include "php_network.h"
 
 #ifdef PHP_WIN32
-    #if PHP_VERSION_ID >= 80000
-        #include <stdint.h>
-    #else
-        #include "win32/php_stdint.h"
-    #endif
+    #include <stdint.h>
     #include "win32/signal.h"
 #else
     #include <signal.h>
@@ -261,12 +257,7 @@ PHP_MINIT_FUNCTION(amqp_connection_io)
     INIT_CLASS_ENTRY(ce, "AMQPConnectionIO", amqp_connection_io_class_functions);
     this_ce = zend_register_internal_class(&ce);
     this_ce->ce_flags |= ZEND_ACC_FINAL;
-#if PHP_VERSION_ID >= 80100
     this_ce->ce_flags |= ZEND_ACC_NOT_SERIALIZABLE;
-#else
-    this_ce->serialize = zend_class_serialize_deny;
-    this_ce->unserialize = zend_class_unserialize_deny;
-#endif
 
     PHP_AMQP_DECLARE_TYPED_PROPERTY_OBJ(this_ce, "connection", ZEND_ACC_PRIVATE, AMQPConnection, 0);
 

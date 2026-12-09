@@ -31,11 +31,7 @@
 #include "zend_exceptions.h"
 
 #ifdef PHP_WIN32
-    #if PHP_VERSION_ID >= 80000
-        #include <stdint.h>
-    #else
-        #include "win32/php_stdint.h"
-    #endif
+    #include <stdint.h>
     #include "win32/signal.h"
 #else
     #include <stdint.h>

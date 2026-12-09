@@ -25,18 +25,12 @@ all the logs, especially the RabbitMQ logs.
 
 Various development containers are provided:
 
-- `debian-74`: PHP 7.4 on Debian 11 ("Bullseye") with debug build enabled
-- `debian-80`: PHP 8.0 on Debian 12 ("Bookworm") with debug build enabled
-- `debian-81`: PHP 8.1 on Debian 12 ("Bookworm") with debug build enabled
 - `debian-82`: PHP 8.2 on Debian 12 ("Bookworm") with debug build enabled
-- `ubuntu-74`: PHP 7.4 on Ubuntu 20 ("Jammy")
-- `ubuntu-80`: PHP 8.0 on Ubuntu 22 ("Jammy")
-- `ubuntu-81`: PHP 8.1 on Ubuntu 22 ("Jammy")
-- `ubuntu-82`: PHP 8.2 on Ubuntu 22 ("Jammy")
-- `centos-74`: PHP 7.4 on Centos Stream 9
-- `centos-80`: PHP 8.0 on Centos Stream 9
-- `centos-81`: PHP 8.1 on Centos Stream 9
-- `centos-82`: PHP 8.2 on Centos Stream 9
+- `debian-83`: PHP 8.3 on Debian 12 ("Bookworm") with debug build enabled
+- `debian-84`: PHP 8.4 on Debian 13 ("Trixie") with debug build enabled
+- `debian-85`: PHP 8.5 on Debian 13 ("Trixie") with debug build enabled
+- `ubuntu-82` to `ubuntu-85`: PHP 8.2 to 8.5 on Ubuntu 24 ("Noble")
+- `centos-82` to `centos-85`: PHP 8.2 to 8.5 on CentOS Stream 10
 
 To enter the container, run this command:
 

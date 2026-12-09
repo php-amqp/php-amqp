@@ -76,9 +76,7 @@ function getClassMetadata(string $class): array
         'abstract' => $refl->isAbstract(),
         'interface' => $refl->isInterface(),
         'implements' => $refl->getInterfaceNames(),
-        'readonly' => method_exists($refl, 'isReadonly')
-            ? $refl->isReadonly() || strpos($refl->getDocComment(), '@readonly') !== false
-            : null,
+        'readonly' => $refl->isReadOnly(),
         'extends' => getParents($refl),
     ];
 
@@ -185,11 +183,7 @@ function getClassMetadata(string $class): array
                 error('%s::%s(…%s…) contains underscore', $class, $method->getName(), $parameter->getName());
             }
 
-            $default = 'unknown';
-            if (version_compare(PHP_VERSION, '8.0.0', '>=')) {
-                // Cannot set default values before 8.0 in native extension
-                $default = $parameter->isDefaultValueAvailable() ? $parameter->getDefaultValue() : 'none';
-            }
+            $default = $parameter->isDefaultValueAvailable() ? $parameter->getDefaultValue() : 'none';
 
             $methodMetadata['parameters'][] = [
                 'method' => $class . '::' . $method->getName(),
@@ -210,11 +204,7 @@ function getClassMetadata(string $class): array
         if (strpos($property->getName(), '_') !== false) {
             error('Property %s::%s contains underscore', $class, $property->getName());
         }
-        $default = 'unknown';
-        if (version_compare(PHP_VERSION, '8.0.0', '>=')) {
-            // Cannot set default values before 8.0 in native extension
-            $default = $property->isDefault() ? $property->getDefaultValue() : 'none';
-        }
+        $default = $property->isDefault() ? $property->getDefaultValue() : 'none';
         $propertyTypeMetadata = getTypeMetadata($property->getType());
         if ($propertyTypeMetadata === null) {
             error('Property %s::%s has no type declared', $class, $property->getName());

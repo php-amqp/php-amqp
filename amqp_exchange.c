@@ -28,11 +28,7 @@
 #include "zend_exceptions.h"
 
 #ifdef PHP_WIN32
-    #if PHP_VERSION_ID >= 80000
-        #include <stdint.h>
-    #else
-        #include "win32/php_stdint.h"
-    #endif
+    #include <stdint.h>
     #include "win32/signal.h"
 #else
     #include <signal.h>
@@ -79,16 +75,16 @@ static PHP_METHOD(amqp_exchange_class, __construct)
 
     ZVAL_UNDEF(&arguments);
     array_init(&arguments);
-    zend_update_property(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("arguments"), &arguments);
+    zend_update_property(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("arguments"), &arguments);
     zval_ptr_dtor(&arguments);
 
     channel_resource = PHP_AMQP_GET_CHANNEL_RESOURCE(channelObj);
     PHP_AMQP_VERIFY_CHANNEL_RESOURCE(channel_resource, "Could not create exchange.");
 
-    zend_update_property(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("channel"), channelObj);
+    zend_update_property(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("channel"), channelObj);
     zend_update_property(
         this_ce,
-        PHP_AMQP_COMPAT_OBJ_P(getThis()),
+        Z_OBJ_P(getThis()),
         ZEND_STRL("connection"),
         PHP_AMQP_READ_OBJ_PROP(amqp_channel_class_entry, channelObj, "connection")
     );
@@ -135,7 +131,7 @@ static PHP_METHOD(amqp_exchange_class, setName)
     }
 
     /* Set the exchange name */
-    zend_update_property_stringl(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("name"), name, name_len);
+    zend_update_property_stringl(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("name"), name, name_len);
 }
 /* }}} */
 
@@ -184,10 +180,10 @@ static PHP_METHOD(amqp_exchange_class, setFlags)
 
     flags = flags & PHP_AMQP_EXCHANGE_FLAGS;
 
-    zend_update_property_bool(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("passive"), IS_PASSIVE(flags));
-    zend_update_property_bool(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("durable"), IS_DURABLE(flags));
-    zend_update_property_bool(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("autoDelete"), IS_AUTODELETE(flags));
-    zend_update_property_bool(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("internal"), IS_INTERNAL(flags));
+    zend_update_property_bool(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("passive"), IS_PASSIVE(flags));
+    zend_update_property_bool(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("durable"), IS_DURABLE(flags));
+    zend_update_property_bool(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("autoDelete"), IS_AUTODELETE(flags));
+    zend_update_property_bool(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("internal"), IS_INTERNAL(flags));
 }
 /* }}} */
 
@@ -220,7 +216,7 @@ static PHP_METHOD(amqp_exchange_class, setType)
         RETURN_THROWS();
     }
 
-    zend_update_property_stringl(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("type"), type, type_len);
+    zend_update_property_stringl(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("type"), type, type_len);
 }
 /* }}} */
 
@@ -285,7 +281,7 @@ static PHP_METHOD(amqp_exchange_class, setArguments)
         RETURN_THROWS();
     }
 
-    zend_update_property(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("arguments"), zvalArguments);
+    zend_update_property(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("arguments"), zvalArguments);
 }
 /* }}} */
 
@@ -1018,11 +1014,7 @@ PHP_MINIT_FUNCTION(amqp_exchange)
     PHP_AMQP_DECLARE_TYPED_PROPERTY_WITH_DEFAULT(this_ce, "durable", ZEND_ACC_PRIVATE, _IS_BOOL, 0, ZVAL_FALSE);
     PHP_AMQP_DECLARE_TYPED_PROPERTY_WITH_DEFAULT(this_ce, "autoDelete", ZEND_ACC_PRIVATE, _IS_BOOL, 0, ZVAL_FALSE);
     PHP_AMQP_DECLARE_TYPED_PROPERTY_WITH_DEFAULT(this_ce, "internal", ZEND_ACC_PRIVATE, _IS_BOOL, 0, ZVAL_FALSE);
-#if PHP_VERSION_ID >= 80000
     PHP_AMQP_DECLARE_TYPED_PROPERTY_WITH_DEFAULT(this_ce, "arguments", ZEND_ACC_PRIVATE, IS_ARRAY, 0, ZVAL_EMPTY_ARRAY);
-#else
-    PHP_AMQP_DECLARE_TYPED_PROPERTY_WITH_DEFAULT(this_ce, "arguments", ZEND_ACC_PRIVATE, IS_ARRAY, 0, ZVAL_NULL);
-#endif
 
     return SUCCESS;
 }

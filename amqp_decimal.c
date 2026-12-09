@@ -81,8 +81,8 @@ static PHP_METHOD(amqp_decimal_class, __construct)
         return;
     }
 
-    zend_update_property_long(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("exponent"), exponent);
-    zend_update_property_long(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("significand"), significand);
+    zend_update_property_long(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("exponent"), exponent);
+    zend_update_property_long(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("significand"), significand);
 }
 /* }}} */
 
@@ -151,9 +151,7 @@ PHP_MINIT_FUNCTION(amqp_decimal)
     this_ce = zend_register_internal_class(&ce);
     zend_class_implements(this_ce, 1, amqp_value_class_entry);
     this_ce->ce_flags |= ZEND_ACC_FINAL;
-#if PHP_VERSION_ID >= 80200
     this_ce->ce_flags |= ZEND_ACC_READONLY_CLASS;
-#endif
 
     zend_declare_class_constant_long(this_ce, ZEND_STRL("EXPONENT_MIN"), AMQP_DECIMAL_EXPONENT_MIN);
     zend_declare_class_constant_long(this_ce, ZEND_STRL("EXPONENT_MAX"), AMQP_DECIMAL_EXPONENT_MAX);

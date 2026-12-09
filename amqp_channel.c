@@ -30,11 +30,7 @@
 #include "zend_interfaces.h"
 
 #ifdef PHP_WIN32
-    #if PHP_VERSION_ID >= 80000
-        #include <stdint.h>
-    #else
-        #include "win32/php_stdint.h"
-    #endif
+    #include <stdint.h>
     #include "win32/signal.h"
 #else
     #include <stdint.h>
@@ -184,15 +180,9 @@ static zval *php_amqp_get_fci_gc_data(zend_fcall_info *fci, zval *gc_data)
     return gc_data;
 }
 
-#if PHP_MAJOR_VERSION < 8
-static HashTable *amqp_channel_gc(zval *object, zval **table, int *n) /* {{{ */
-{
-    amqp_channel_object *channel = PHP_AMQP_GET_CHANNEL(object);
-#else
 static HashTable *amqp_channel_gc(zend_object *object, zval **table, int *n) /* {{{ */
 {
     amqp_channel_object *channel = php_amqp_channel_object_fetch(object);
-#endif
     int basic_return_cnt = php_amqp_get_fci_gc_data_count(&channel->callbacks.basic_return.fci);
     int basic_ack_cnt = php_amqp_get_fci_gc_data_count(&channel->callbacks.basic_ack.fci);
     int basic_nack_cnt = php_amqp_get_fci_gc_data_count(&channel->callbacks.basic_nack.fci);
@@ -268,20 +258,9 @@ zend_object *amqp_channel_ctor(zend_class_entry *ce)
     zend_object_std_init(&channel->zo, ce);
     AMQP_OBJECT_PROPERTIES_INIT(channel->zo, ce);
 
-#if PHP_MAJOR_VERSION >= 7
     channel->zo.handlers = &amqp_channel_object_handlers;
 
     return &channel->zo;
-#else
-    zend_object *new_value;
-
-    new_value.handle =
-        zend_objects_store_put(channel, NULL, (zend_objects_free_object_storage_t) amqp_channel_free, NULL);
-
-    new_value.handlers = zend_get_std_object_handlers();
-
-    return new_value;
-#endif
 }
 
 
@@ -308,7 +287,7 @@ static PHP_METHOD(amqp_channel_class, __construct)
     ZVAL_UNDEF(&consumers);
     array_init(&consumers);
 
-    zend_update_property(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("consumers"), &consumers);
+    zend_update_property(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("consumers"), &consumers);
 
     zval_ptr_dtor(&consumers);
 
@@ -320,7 +299,7 @@ static PHP_METHOD(amqp_channel_class, __construct)
     /* Set the prefetch count */
     zend_update_property_long(
         this_ce,
-        PHP_AMQP_COMPAT_OBJ_P(getThis()),
+        Z_OBJ_P(getThis()),
         ZEND_STRL("prefetchCount"),
         zend_ini_long_literal("amqp.prefetch_count")
     );
@@ -328,7 +307,7 @@ static PHP_METHOD(amqp_channel_class, __construct)
     /* Set the prefetch size */
     zend_update_property_long(
         this_ce,
-        PHP_AMQP_COMPAT_OBJ_P(getThis()),
+        Z_OBJ_P(getThis()),
         ZEND_STRL("prefetchSize"),
         zend_ini_long_literal("amqp.prefetch_size")
     );
@@ -336,7 +315,7 @@ static PHP_METHOD(amqp_channel_class, __construct)
     /* Set the global prefetch count */
     zend_update_property_long(
         this_ce,
-        PHP_AMQP_COMPAT_OBJ_P(getThis()),
+        Z_OBJ_P(getThis()),
         ZEND_STRL("globalPrefetchCount"),
         zend_ini_long_literal("amqp.global_prefetch_count")
     );
@@ -344,7 +323,7 @@ static PHP_METHOD(amqp_channel_class, __construct)
     /* Set the global prefetch size */
     zend_update_property_long(
         this_ce,
-        PHP_AMQP_COMPAT_OBJ_P(getThis()),
+        Z_OBJ_P(getThis()),
         ZEND_STRL("globalPrefetchSize"),
         zend_ini_long_literal("amqp.global_prefetch_size")
     );
@@ -371,7 +350,7 @@ static PHP_METHOD(amqp_channel_class, __construct)
         return;
     }
 
-    zend_update_property(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("connection"), connection_object);
+    zend_update_property(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("connection"), connection_object);
 
     channel_resource = (amqp_channel_resource *) ecalloc(1, sizeof(amqp_channel_resource));
     channel->channel_resource = channel_resource;
@@ -614,8 +593,8 @@ static PHP_METHOD(amqp_channel_class, setPrefetchCount)
     }
 
     /* Set the prefetch count - the implication is to disable the size */
-    zend_update_property_long(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("prefetchCount"), prefetch_count);
-    zend_update_property_long(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("prefetchSize"), 0);
+    zend_update_property_long(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("prefetchCount"), prefetch_count);
+    zend_update_property_long(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("prefetchSize"), 0);
 }
 /* }}} */
 
@@ -701,8 +680,8 @@ static PHP_METHOD(amqp_channel_class, setPrefetchSize)
     }
 
     /* Set the prefetch size - the implication is to disable the count */
-    zend_update_property_long(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("prefetchCount"), 0);
-    zend_update_property_long(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("prefetchSize"), prefetch_size);
+    zend_update_property_long(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("prefetchCount"), 0);
+    zend_update_property_long(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("prefetchSize"), prefetch_size);
 }
 /* }}} */
 
@@ -763,13 +742,8 @@ static PHP_METHOD(amqp_channel_class, setGlobalPrefetchCount)
     }
 
     /* Set the global prefetch count - the implication is to disable the size */
-    zend_update_property_long(
-        this_ce,
-        PHP_AMQP_COMPAT_OBJ_P(getThis()),
-        ZEND_STRL("globalPrefetchCount"),
-        global_prefetch_count
-    );
-    zend_update_property_long(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("globalPrefetchSize"), 0);
+    zend_update_property_long(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("globalPrefetchCount"), global_prefetch_count);
+    zend_update_property_long(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("globalPrefetchSize"), 0);
 }
 /* }}} */
 
@@ -830,13 +804,8 @@ static PHP_METHOD(amqp_channel_class, setGlobalPrefetchSize)
     }
 
     /* Set the global prefetch size - the implication is to disable the count */
-    zend_update_property_long(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("globalPrefetchCount"), 0);
-    zend_update_property_long(
-        this_ce,
-        PHP_AMQP_COMPAT_OBJ_P(getThis()),
-        ZEND_STRL("globalPrefetchSize"),
-        global_prefetch_size
-    );
+    zend_update_property_long(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("globalPrefetchCount"), 0);
+    zend_update_property_long(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("globalPrefetchSize"), global_prefetch_size);
 }
 /* }}} */
 
@@ -890,26 +859,11 @@ static PHP_METHOD(amqp_channel_class, qos)
 
     /* Set the prefetch size and prefetch count */
     if (global) {
-        zend_update_property_long(
-            this_ce,
-            PHP_AMQP_COMPAT_OBJ_P(getThis()),
-            ZEND_STRL("globalPrefetchSize"),
-            prefetch_size
-        );
-        zend_update_property_long(
-            this_ce,
-            PHP_AMQP_COMPAT_OBJ_P(getThis()),
-            ZEND_STRL("globalPrefetchCount"),
-            prefetch_count
-        );
+        zend_update_property_long(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("globalPrefetchSize"), prefetch_size);
+        zend_update_property_long(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("globalPrefetchCount"), prefetch_count);
     } else {
-        zend_update_property_long(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("prefetchSize"), prefetch_size);
-        zend_update_property_long(
-            this_ce,
-            PHP_AMQP_COMPAT_OBJ_P(getThis()),
-            ZEND_STRL("prefetchCount"),
-            prefetch_count
-        );
+        zend_update_property_long(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("prefetchSize"), prefetch_size);
+        zend_update_property_long(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("prefetchCount"), prefetch_count);
     }
 
     /* If we are already connected, set the new prefetch count */
@@ -1430,7 +1384,7 @@ static PHP_METHOD(amqp_channel_class, getConsumers)
 {
     zval rv;
     PHP_AMQP_NOPARAMS()
-    zval *tmp = zend_read_property(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("consumers"), 0, &rv);
+    zval *tmp = zend_read_property(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("consumers"), 0, &rv);
     // Return a proper copy, so that the internal consumer map can be safely modified
     ZVAL_DUP(return_value, tmp);
 }
@@ -1592,34 +1546,21 @@ PHP_MINIT_FUNCTION(amqp_channel)
     INIT_CLASS_ENTRY(ce, "AMQPChannel", amqp_channel_class_functions);
     ce.create_object = amqp_channel_ctor;
     amqp_channel_class_entry = zend_register_internal_class(&ce);
-#if PHP_VERSION_ID >= 80100
     amqp_channel_class_entry->ce_flags |= ZEND_ACC_NOT_SERIALIZABLE;
-#else
-    amqp_channel_class_entry->serialize = zend_class_serialize_deny;
-    amqp_channel_class_entry->unserialize = zend_class_unserialize_deny;
-#endif
 
     PHP_AMQP_DECLARE_TYPED_PROPERTY_OBJ(this_ce, "connection", ZEND_ACC_PRIVATE, AMQPConnection, 0);
     PHP_AMQP_DECLARE_TYPED_PROPERTY(this_ce, "prefetchCount", ZEND_ACC_PRIVATE, IS_LONG, 1);
     PHP_AMQP_DECLARE_TYPED_PROPERTY(this_ce, "prefetchSize", ZEND_ACC_PRIVATE, IS_LONG, 1);
     PHP_AMQP_DECLARE_TYPED_PROPERTY(this_ce, "globalPrefetchCount", ZEND_ACC_PRIVATE, IS_LONG, 1);
     PHP_AMQP_DECLARE_TYPED_PROPERTY(this_ce, "globalPrefetchSize", ZEND_ACC_PRIVATE, IS_LONG, 1);
-#if PHP_VERSION_ID >= 80000
     PHP_AMQP_DECLARE_TYPED_PROPERTY_WITH_DEFAULT(this_ce, "consumers", ZEND_ACC_PRIVATE, IS_ARRAY, 0, ZVAL_EMPTY_ARRAY);
-#else
-    PHP_AMQP_DECLARE_TYPED_PROPERTY_WITH_DEFAULT(this_ce, "consumers", ZEND_ACC_PRIVATE, IS_ARRAY, 0, ZVAL_NULL);
-#endif
 
-#if PHP_MAJOR_VERSION >= 7
     memcpy(&amqp_channel_object_handlers, zend_get_std_object_handlers(), sizeof(zend_object_handlers));
 
     amqp_channel_object_handlers.offset = offsetof(amqp_channel_object, zo);
     amqp_channel_object_handlers.free_obj = amqp_channel_free;
-#endif
 
-#if ZEND_MODULE_API_NO >= 20100000
     amqp_channel_object_handlers.get_gc = amqp_channel_gc;
-#endif
 
     return SUCCESS;
 }

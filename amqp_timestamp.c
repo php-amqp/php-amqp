@@ -72,7 +72,7 @@ static PHP_METHOD(amqp_timestamp_class, __construct)
         return;
     }
 
-    zend_update_property_double(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("timestamp"), floor(timestamp));
+    zend_update_property_double(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("timestamp"), floor(timestamp));
 }
 /* }}} */
 
@@ -96,7 +96,7 @@ static PHP_METHOD(amqp_timestamp_class, __toString)
     zval rv;
     PHP_AMQP_NOPARAMS()
 
-    zval *timestamp = zend_read_property(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("timestamp"), 0, &rv);
+    zval *timestamp = zend_read_property(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("timestamp"), 0, &rv);
 
     RETURN_NEW_STR(_php_math_number_format_ex(Z_DVAL_P(timestamp), 0, "", 0, "", 0));
 }
@@ -144,9 +144,7 @@ PHP_MINIT_FUNCTION(amqp_timestamp)
     this_ce = zend_register_internal_class(&ce);
     zend_class_implements(this_ce, 1, amqp_value_class_entry);
     this_ce->ce_flags |= ZEND_ACC_FINAL;
-#if PHP_VERSION_ID >= 80200
     this_ce->ce_flags |= ZEND_ACC_READONLY_CLASS;
-#endif
 
     PHP_AMQP_DECLARE_TYPED_PROPERTY(this_ce, "timestamp", ZEND_ACC_PRIVATE, IS_DOUBLE, 0);
 

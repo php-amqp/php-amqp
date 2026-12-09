@@ -2,10 +2,8 @@
 
 /**
  * stub class representing AMQPTimestamp from pecl-amqp
- *
- * @readonly
  */
-final /* readonly */ class AMQPTimestamp implements AMQPValue
+final readonly class AMQPTimestamp implements AMQPValue
 {
     /**
      * @var float

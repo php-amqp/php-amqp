@@ -2,10 +2,8 @@
 
 /**
  * stub class representing AMQPDecimal from pecl-amqp
- *
- * @readonly
  */
-final /* readonly */ class AMQPDecimal implements AMQPValue
+final readonly class AMQPDecimal implements AMQPValue
 {
     /**
      * @var int

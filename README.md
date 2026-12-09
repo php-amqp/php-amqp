@@ -4,7 +4,7 @@ Object-oriented PHP bindings for the AMQP C library (https://github.com/alanxz/r
 
 ### Requirements:
 
-- PHP >= 7.4 with either ZTS or non-ZTS version.
+- PHP >= 8.2 with either ZTS or non-ZTS version.
 - Starting with php-amqp 2.0.0 at least version 0.8.0 of [librabbitmq](https://github.com/alanxz/rabbitmq-c) is
   required (at least 0.10.0 is recommended)
 - to run tests [RabbitMQ server](https://www.rabbitmq.com/) >= 3.4.0 required.

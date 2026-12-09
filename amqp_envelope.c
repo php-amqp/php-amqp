@@ -28,11 +28,7 @@
 #include "zend_exceptions.h"
 
 #ifdef PHP_WIN32
-    #if PHP_VERSION_ID >= 80000
-        #include <stdint.h>
-    #else
-        #include "win32/php_stdint.h"
-    #endif
+    #include <stdint.h>
     #include "win32/signal.h"
 #else
     #include <signal.h>
@@ -72,7 +68,7 @@ void convert_amqp_envelope_to_zval(amqp_envelope_t *amqp_envelope, zval *envelop
 
     zend_update_property_stringl(
         this_ce,
-        PHP_AMQP_COMPAT_OBJ_P(envelope),
+        Z_OBJ_P(envelope),
         ZEND_STRL("body"),
         (const char *) message->body.bytes,
         (size_t) message->body.len
@@ -80,33 +76,33 @@ void convert_amqp_envelope_to_zval(amqp_envelope_t *amqp_envelope, zval *envelop
 
     zend_update_property_stringl(
         this_ce,
-        PHP_AMQP_COMPAT_OBJ_P(envelope),
+        Z_OBJ_P(envelope),
         ZEND_STRL("consumerTag"),
         (const char *) amqp_envelope->consumer_tag.bytes,
         (size_t) amqp_envelope->consumer_tag.len
     );
     zend_update_property_long(
         this_ce,
-        PHP_AMQP_COMPAT_OBJ_P(envelope),
+        Z_OBJ_P(envelope),
         ZEND_STRL("deliveryTag"),
         (zend_long) amqp_envelope->delivery_tag
     );
     zend_update_property_bool(
         this_ce,
-        PHP_AMQP_COMPAT_OBJ_P(envelope),
+        Z_OBJ_P(envelope),
         ZEND_STRL("isRedelivery"),
         (zend_long) amqp_envelope->redelivered
     );
     zend_update_property_stringl(
         this_ce,
-        PHP_AMQP_COMPAT_OBJ_P(envelope),
+        Z_OBJ_P(envelope),
         ZEND_STRL("exchangeName"),
         (const char *) amqp_envelope->exchange.bytes,
         (size_t) amqp_envelope->exchange.len
     );
     zend_update_property_stringl(
         this_ce,
-        PHP_AMQP_COMPAT_OBJ_P(envelope),
+        Z_OBJ_P(envelope),
         ZEND_STRL("routingKey"),
         (const char *) amqp_envelope->routing_key.bytes,
         (size_t) amqp_envelope->routing_key.len

@@ -20,8 +20,8 @@ if test "$PHP_AMQP" != "no"; then
                 PHP_REF_FOUND_VERNUM=`${PHP_CONFIG} --vernum`
         fi
 
-	if test "$PHP_REF_FOUND_VERNUM" -lt "70400"; then
-		AC_MSG_ERROR([PHP version not supported, >= 7.4 required, but $PHP_REF_FOUND_VERSION found])
+	if test "$PHP_REF_FOUND_VERNUM" -lt "80200"; then
+		AC_MSG_ERROR([PHP version not supported, >= 8.2 required, but $PHP_REF_FOUND_VERSION found])
 	else
 		AC_MSG_RESULT([supported ($PHP_REF_FOUND_VERSION)])
 	fi
