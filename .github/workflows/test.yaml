@@ -51,10 +51,10 @@ jobs:
       - name: Install clang-format
         uses: myci-actions/add-deb-repo@43408b9f0225d1c64ba667d59e337c6140383bbe # 11
         with:
-          repo: 'deb https://apt.llvm.org/noble/ llvm-toolchain-noble-20 main'
+          repo: 'deb https://apt.llvm.org/noble/ llvm-toolchain-noble-23 main'
           repo-name: llvm
           keys-asc: https://apt.llvm.org/llvm-snapshot.gpg.key
-          install: clang-format-20
+          install: clang-format-23
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
