@@ -803,8 +803,10 @@ static PHP_METHOD(amqp_connection_class, __construct)
         ZVAL_DEREF(zdata);
         if (Z_TYPE_P(zdata) == IS_LONG) {
             sasl_method = Z_LVAL_P(zdata);
-        } else if (Z_TYPE_P(zdata) != IS_STRING ||
-                   is_numeric_string(Z_STRVAL_P(zdata), Z_STRLEN_P(zdata), &sasl_method, NULL, 0) != IS_LONG) {
+        } else if (
+            Z_TYPE_P(zdata) != IS_STRING ||
+            is_numeric_string(Z_STRVAL_P(zdata), Z_STRLEN_P(zdata), &sasl_method, NULL, 0) != IS_LONG
+        ) {
             sasl_method = -1;
         }
     }

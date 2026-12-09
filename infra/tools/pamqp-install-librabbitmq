@@ -38,6 +38,8 @@ mkdir -p $BUILD_TMP
 curl -sSLf "https://codeload.github.com/alanxz/rabbitmq-c/tar.gz/$LIBRABBITMQ_VERSION" | tar xz --directory=$BUILD_TMP
 
 export CFLAGS=""
+# CMake 4 refuses old releases (e.g. 0.11.0) that require CMake < 3.5, older CMake ignores this
+export CMAKE_POLICY_VERSION_MINIMUM=3.5
 
 cd $BUILD_TMP/rabbitmq-c-*
 sed -e "s:@VERSION@:@RMQ_VERSION@:g" -i librabbitmq.pc.in

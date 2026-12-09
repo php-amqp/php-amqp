@@ -18,7 +18,7 @@ jobs:
   prep:
     name: Prepare
     continue-on-error: true
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     outputs:
       should_skip: ${{ steps.skip_check.outputs.should_skip }}
       php_versions: ${{ steps.matrix.outputs.php_versions }}
@@ -43,18 +43,19 @@ jobs:
 
   checkstyle:
     name: Check C formatting
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     needs: prep
     if: needs.prep.outputs.should_skip != 'true'
 
     steps:
+      # Use the runner's own release: packages built for another one can have unresolvable dependencies
       - name: Install clang-format
-        uses: myci-actions/add-deb-repo@43408b9f0225d1c64ba667d59e337c6140383bbe # 11
-        with:
-          repo: 'deb https://apt.llvm.org/noble/ llvm-toolchain-noble-20 main'
-          repo-name: llvm
-          keys-asc: https://apt.llvm.org/llvm-snapshot.gpg.key
-          install: clang-format-20
+        run: |
+          . /etc/os-release
+          curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key | sudo tee /etc/apt/trusted.gpg.d/llvm-snapshot.asc > /dev/null
+          echo "deb https://apt.llvm.org/$VERSION_CODENAME/ llvm-toolchain-$VERSION_CODENAME-23 main" | sudo tee /etc/apt/sources.list.d/llvm.list
+          sudo apt-get update -qq
+          sudo apt-get install -yqq clang-format-23
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -64,7 +65,7 @@ jobs:
 
   stubs:
     name: Check stubs php-${{ matrix.php-version }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     needs: prep
     if: needs.prep.outputs.should_skip != 'true'
 
@@ -112,7 +113,7 @@ jobs:
 
   test:
     name: ${{ matrix.test-php-args == '-m' && 'Memtest' || 'Test' }} php-${{ matrix.php-version }}${{ matrix.php-thread-safe && '-ts' || '-nts' }} librabbitmq-${{ matrix.librabbitmq-version }} ${{ matrix.compiler }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     needs: prep
     if: needs.prep.outputs.should_skip != 'true'
 
@@ -149,7 +150,7 @@ jobs:
         uses: awalsh128/cache-apt-pkgs-action@9b0ebd2696a96af6cadc7d8863f1facc97353a82 # v2.0.4
         with:
           packages: cmake valgrind libc6-dbg gcc clang
-          version: ubuntu-24.04
+          version: ubuntu-26.04
 
       - name: Setup PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0

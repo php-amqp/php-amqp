@@ -25,20 +25,34 @@
       customType: 'regex',
       description: 'docker-image:// build contexts in docker-compose.yml',
       managerFilePatterns: ['/^docker-compose\\.ya?ml$/'],
-      matchStrings: ['docker-image://(?<depName>[^:\\s]+):(?<currentValue>[^\\s@]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?'],
+      // Two steps, so the replaced string leaves out "docker-image://": Renovate reads "docker-image://php:8.5@sha256:…"
+      // as a URL with credentials (user "php", password "8.5") and then refuses to cache the extract result
+      matchStringsStrategy: 'recursive',
+      matchStrings: [
+        'docker-image://\\S+',
+        '(?<depName>[^:/\\s][^:\\s]*):(?<currentValue>[^\\s@/]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?$',
+      ],
       datasourceTemplate: 'docker',
-      autoReplaceStringTemplate: 'docker-image://{{depName}}:{{newValue}}{{#if newDigest}}@{{newDigest}}{{/if}}',
+      autoReplaceStringTemplate: '{{depName}}:{{newValue}}{{#if newDigest}}@{{newDigest}}{{/if}}',
     },
     {
       customType: 'regex',
       description: 'clang-format from apt.llvm.org',
-      managerFilePatterns: ['/^\\.github/workflows/.+\\.ya?ml$/', '/(^|/)Dockerfile$/'],
+      managerFilePatterns: ['/^\\.github/workflows/.+\\.ya?ml$/', '/(^|/)Dockerfile$/', '/^infra/tools/pamqp-format$/'],
       matchStrings: ['llvm-toolchain-[A-Za-z$_{}]+-(?<currentValue>\\d+)', 'clang-format-(?<currentValue>\\d+)'],
       depNameTemplate: 'clang-format',
       packageNameTemplate: 'llvm/llvm-project',
       datasourceTemplate: 'github-releases',
       extractVersionTemplate: '^llvmorg-(?<version>\\d+)\\.',
       versioningTemplate: 'loose',
+    },
+    {
+      customType: 'regex',
+      description: 'cache-apt-pkgs cache key, must match runs-on or the cache from another release is restored',
+      managerFilePatterns: ['/^\\.github/workflows/.+\\.ya?ml$/'],
+      matchStrings: ['version: ubuntu-(?<currentValue>\\d+\\.\\d+)'],
+      depNameTemplate: 'ubuntu',
+      datasourceTemplate: 'github-runners',
     },
     {
       customType: 'regex',
@@ -111,11 +125,16 @@
       separateMinorPatch: true,
     },
     {
-      description: 'remi-release-9.rpm in infra/dev/Dockerfile must match the CentOS Stream major',
+      description: 'The ondrej/php PPA has no packages for resolute yet, so the Ubuntu dev images stay on noble',
+      matchDatasources: ['docker'],
+      matchPackageNames: ['ubuntu'],
+      // Ubuntu versioning compares release numbers, the codename is only the tag
+      allowedVersions: '!/^(26\\.04|resolute)$/',
+    },
+    {
       matchDatasources: ['docker'],
       matchPackageNames: ['quay.io/centos/centos'],
       versioning: 'regex:^stream(?<major>\\d+)$',
-      prBodyNotes: ['Update the remi-release RPM in `infra/dev/Dockerfile` to the same major.'],
     },
     {
       matchDepNames: ['clang-format'],

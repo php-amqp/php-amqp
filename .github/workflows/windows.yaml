@@ -19,19 +19,19 @@ jobs:
     steps:
       - id: skip_check
         name: Prevent duplicate builds
-        uses: fkirc/skip-duplicate-actions@v5.3.1
+        uses: fkirc/skip-duplicate-actions@68d9818f695f5790eaca026a4c1531c4985ccc4b # v5.3.3
         with:
           skip_after_successful_duplicate: 'true'
           cancel_others: 'true'
           concurrent_skipping: 'same_content_newer'
 
       - name: Checkout
-        uses: actions/checkout@v6.0.3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # Reads the supported PHP versions from composer.json and picks the matching Windows runner per version
       - name: Get extension matrix
         id: extension-matrix
-        uses: php/php-windows-builder/extension-matrix@1.10.0
+        uses: php/php-windows-builder/extension-matrix@227d3cb94e4fd9e9ab9459020df2394ee9a00eb4 # 1.10.0
         with:
           arch-list: 'x64, x86'
           ts-list: 'nts, ts'
@@ -49,7 +49,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v6.0.3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # The builder points the tests at "rabbitmq" and "rabbitmq.example.org"
       - name: Configure hostnames
@@ -101,7 +101,7 @@ jobs:
         run: echo "ref=${GITHUB_REF_NAME//\//-}" >> "$GITHUB_OUTPUT"
 
       - name: Build and test PHP extension
-        uses: php/php-windows-builder/extension@1.10.0
+        uses: php/php-windows-builder/extension@227d3cb94e4fd9e9ab9459020df2394ee9a00eb4 # 1.10.0
         with:
           # Pull requests are handled by the builder itself
           extension-ref: ${{ github.event_name != 'pull_request' && steps.ref.outputs.ref || '' }}
@@ -121,7 +121,7 @@ jobs:
     steps:
       # Creates a draft release so the maintainer can review the DLLs and notes before publishing
       - name: Upload artifacts to release
-        uses: php/php-windows-builder/release@1.10.0
+        uses: php/php-windows-builder/release@227d3cb94e4fd9e9ab9459020df2394ee9a00eb4 # 1.10.0
         with:
           release: ${{ github.ref }}
           token: ${{ secrets.GITHUB_TOKEN }}

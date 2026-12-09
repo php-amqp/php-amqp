@@ -112,7 +112,7 @@ services:
       args:
         php_version: "7.4"
       additional_contexts:
-        base: docker-image://ubuntu:jammy@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
+        base: docker-image://ubuntu:noble@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
     volumes:
       - ./:/src
     depends_on:
