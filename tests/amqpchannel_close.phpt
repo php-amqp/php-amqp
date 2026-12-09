@@ -17,14 +17,14 @@ $channel_1 = new AMQPChannel($cnn_1);
 $channel_1->setPrefetchCount(5);
 
 $exchange_1 = new AMQPExchange($channel_1);
-$exchange_1->setType(AMQP_EX_TYPE_TOPIC);
+$exchange_1->setType(AMQP\ExchangeType::Topic);
 $exchange_1->setName('test_' . $time);
-$exchange_1->setFlags(AMQP_AUTODELETE);
+$exchange_1->setFlags(AMQP\ExchangeFlags::AUTODELETE);
 $exchange_1->declareExchange();
 
 $queue_1 = new AMQPQueue($channel_1);
 $queue_1->setName('test_' . $time);
-$queue_1->setFlags(AMQP_DURABLE);
+$queue_1->setFlags(AMQP\QueueFlags::DURABLE);
 $queue_1->declareQueue();
 
 $queue_1->bind($exchange_1->getName(), 'test');

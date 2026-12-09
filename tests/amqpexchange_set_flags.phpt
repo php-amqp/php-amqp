@@ -14,9 +14,9 @@ $ch = new AMQPChannel($cnn);
 // Declare a new exchange
 $ex = new AMQPExchange($ch);
 $ex->setName('exchange-' . bin2hex(random_bytes(32)));
-$ex->setType(AMQP_EX_TYPE_FANOUT);
+$ex->setType(AMQP\ExchangeType::Fanout);
 $ex->setArguments(array("x-ha-policy" => "all"));
-$ex->setFlags(AMQP_PASSIVE | AMQP_DURABLE | AMQP_AUTODELETE | AMQP_INTERNAL);
+$ex->setFlags(AMQP\ExchangeFlags::PASSIVE | AMQP\ExchangeFlags::DURABLE | AMQP\ExchangeFlags::AUTODELETE | AMQP\ExchangeFlags::INTERNAL);
 
 var_dump($ex);
 ?>

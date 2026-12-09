@@ -14,7 +14,7 @@ $ch = new AMQPChannel($cnn);
 // Declare a new exchange
 $ex = new AMQPExchange($ch);
 $ex->setName('exchange1');
-$ex->setType(AMQP_EX_TYPE_FANOUT);
+$ex->setType(AMQP\ExchangeType::Fanout);
 $ex->declareExchange();
 // Create a new queue
 $q = new AMQPQueue($ch);
@@ -23,7 +23,7 @@ $q->declareQueue();
 var_dump($q);
 ?>
 --EXPECTF--
-object(AMQP\Queue)#4 (9) {
+object(AMQP\Queue)#5 (9) {
   ["connection":"AMQP\Queue":private]=>
   %a
   ["channel":"AMQP\Queue":private]=>

@@ -14,7 +14,7 @@ $ch = new AMQPChannel($cnn);
 
 $ex = new AMQPExchange($ch);
 $ex->setName('exchange-' . bin2hex(random_bytes(32)));
-$ex->setType(AMQP_EX_TYPE_FANOUT);
+$ex->setType(AMQP\ExchangeType::Fanout);
 $ex->declareExchange();
 
 $queue = new AMQPQueue($ch);

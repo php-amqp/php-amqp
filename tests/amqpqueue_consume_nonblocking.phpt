@@ -1,5 +1,5 @@
 --TEST--
-AMQPQueue::consume with AMQP_NB_CONSUME
+AMQPQueue::consume with AMQP\ConsumeFlags::NB_CONSUME
 --SKIPIF--
 <?php
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
@@ -38,21 +38,21 @@ $ex = new AMQPExchange($ch);
 
 $q = new AMQPQueue($ch);
 $q->setName('queue-' . bin2hex(random_bytes(32)));
-$q->setFlags(AMQP_AUTODELETE);
+$q->setFlags(AMQP\QueueFlags::AUTODELETE);
 $q->declareQueue();
 
-echo 'constant: ', AMQP_NB_CONSUME, PHP_EOL;
+echo 'constant: ', AMQP\ConsumeFlags::NB_CONSUME, PHP_EOL;
 
 // Subscribes and returns immediately on an empty queue
 $start = microtime(true);
-var_dump(drain($q, AMQP_AUTOACK | AMQP_NB_CONSUME));
+var_dump(drain($q, AMQP\ConsumeFlags::AUTOACK | AMQP\ConsumeFlags::NB_CONSUME));
 echo 'returned immediately: ', (microtime(true) - $start) < 1 ? 'yes' : 'no', PHP_EOL;
 
 // Drains all pending deliveries in one call
 $ex->publish('one', $q->getName());
 $ex->publish('two', $q->getName());
 $ex->publish('three', $q->getName());
-var_dump(drainUntil($q, AMQP_JUST_CONSUME | AMQP_NB_CONSUME, 3));
+var_dump(drainUntil($q, AMQP\ConsumeFlags::JUST_CONSUME | AMQP\ConsumeFlags::NB_CONSUME, 3));
 
 // Stops when the callback returns false and leaves the remaining deliveries for the next call
 $ex->publish('four', $q->getName());
@@ -60,16 +60,16 @@ $ex->publish('five', $q->getName());
 $deadline = microtime(true) + 5;
 $first = [];
 while (!$first && microtime(true) < $deadline) {
-    $first = drain($q, AMQP_JUST_CONSUME | AMQP_NB_CONSUME, true);
+    $first = drain($q, AMQP\ConsumeFlags::JUST_CONSUME | AMQP\ConsumeFlags::NB_CONSUME, true);
     usleep(10000);
 }
 var_dump($first);
-var_dump(drainUntil($q, AMQP_JUST_CONSUME | AMQP_NB_CONSUME, 1));
+var_dump(drainUntil($q, AMQP\ConsumeFlags::JUST_CONSUME | AMQP\ConsumeFlags::NB_CONSUME, 1));
 
-// Without AMQP_NB_CONSUME the read timeout still throws
+// Without AMQP\ConsumeFlags::NB_CONSUME the read timeout still throws
 $cnn->setReadTimeout(.1);
 try {
-    drain($q, AMQP_JUST_CONSUME);
+    drain($q, AMQP\ConsumeFlags::JUST_CONSUME);
 } catch (AMQPQueueException $e) {
     echo get_class($e), ': ', $e->getMessage(), PHP_EOL;
 }

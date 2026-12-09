@@ -24,7 +24,7 @@ function create_channel($cnn) {
 function create_exchange($channel) {
 	$exchange = new AMQPExchange($channel);
 	$exchange->setName('test_cancel_exchange');
-	$exchange->setType(AMQP_EX_TYPE_DIRECT);
+	$exchange->setType(AMQP\ExchangeType::Direct);
 	$exchange->declareExchange();
 	return $exchange;
 }
@@ -32,7 +32,7 @@ function create_exchange($channel) {
 function create_queue($channel) {
 	$queue = new AMQPQueue($channel);
 	$queue->setName('test_cancel_queue');
-	$queue->setFlags(AMQP_NOPARAM);
+	$queue->setFlags(AMQP\QueueFlags::NOPARAM);
 	$queue->declareQueue();
 	$queue->bind('test_cancel_exchange', 'test_cancel_routing_key');
 	return $queue;
@@ -73,13 +73,13 @@ function wait_for_messages($queue, $consumer_tag, $message_count, $cancel_afterw
 	switch ($consumeMethod->getNumberOfParameters())
 	{
 		case 3:
-			$queue->consume(get_acceptor($message_count), AMQP_NOPARAM, $consumer_tag);
+			$queue->consume(get_acceptor($message_count), AMQP\ConsumeFlags::NOPARAM, $consumer_tag);
 			if ($cancel_afterwards)
 				$queue->cancel($consumer_tag);
 			break;
 
 		case 2:
-			$queue->consume(get_acceptor($message_count), AMQP_NOPARAM);
+			$queue->consume(get_acceptor($message_count), AMQP\ConsumeFlags::NOPARAM);
 			if ($cancel_afterwards)
 				$queue->cancel();
 			break;
@@ -123,7 +123,7 @@ send_message($exchange, 'message 4');
 
 wait_for_messages($queue_3, $consumer_tag_prefix.'_3', 2, false);
 
-$queue_3->delete(AMQP_NOPARAM);
+$queue_3->delete(AMQP\DeleteFlags::NOPARAM);
 $exchange->delete();
 ?>
 --EXPECT--

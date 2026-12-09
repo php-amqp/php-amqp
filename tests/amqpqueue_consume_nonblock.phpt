@@ -1,10 +1,9 @@
 --TEST--
-AMQPQueue::consume with AMQP_NB_CONSUME (non-blocking drain)
+AMQPQueue::consume with AMQP\ConsumeFlags::NB_CONSUME (non-blocking drain)
 --SKIPIF--
 <?php
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable is not set";
-elseif (!defined("AMQP_NB_CONSUME")) print "skip AMQP_NB_CONSUME constant is not available";
 ?>
 --FILE--
 <?php
@@ -18,7 +17,7 @@ $ch = new AMQPChannel($cnn);
 
 $ex = new AMQPExchange($ch);
 $ex->setName('exchange-nb-' . $id);
-$ex->setType(AMQP_EX_TYPE_DIRECT);
+$ex->setType(AMQP\ExchangeType::Direct);
 $ex->declareExchange();
 
 $q = new AMQPQueue($ch);
@@ -34,7 +33,7 @@ $got = 'sentinel';
 $q->consume(function (AMQPEnvelope $envelope) use (&$got) {
     $got = $envelope->getBody();
     return false;
-}, AMQP_JUST_CONSUME | AMQP_NB_CONSUME);
+}, AMQP\ConsumeFlags::JUST_CONSUME | AMQP\ConsumeFlags::NB_CONSUME);
 echo "empty: ", $got, PHP_EOL;
 
 // 2) After publishing, the non-blocking drain delivers the message.
@@ -47,7 +46,7 @@ do {
     $q->consume(function (AMQPEnvelope $envelope) use (&$got) {
         $got = $envelope->getBody();
         return false;
-    }, AMQP_JUST_CONSUME | AMQP_NB_CONSUME | AMQP_AUTOACK);
+    }, AMQP\ConsumeFlags::JUST_CONSUME | AMQP\ConsumeFlags::NB_CONSUME | AMQP\ConsumeFlags::AUTOACK);
     if ($got !== 'sentinel') {
         break;
     }
@@ -55,13 +54,13 @@ do {
 } while (microtime(true) < $deadline);
 echo "drained: ", $got, PHP_EOL;
 
-// 3) Without AMQP_NB_CONSUME, the existing timeout-exception behaviour is preserved.
+// 3) Without AMQP\ConsumeFlags::NB_CONSUME, the existing timeout-exception behaviour is preserved.
 $cnn2 = new AMQPConnection(['read_timeout' => 0.5]);
 $cnn2->setHost(getenv('PHP_AMQP_HOST'));
 $cnn2->connect();
 $ch2 = new AMQPChannel($cnn2);
 $q2 = new AMQPQueue($ch2);
-$q2->setFlags(AMQP_EXCLUSIVE);
+$q2->setFlags(AMQP\QueueFlags::EXCLUSIVE);
 $q2->declareQueue();
 try {
     $q2->consume(function () { return false; });

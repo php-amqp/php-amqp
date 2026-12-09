@@ -24,7 +24,7 @@ var_dump($adjusted->readTimeout, $adjusted->writeTimeout, $adjusted->rpcTimeout,
 // The read timeout applies to consuming
 $channel = new AMQP\Channel($connection);
 $queue = new AMQP\Queue($channel);
-$queue->setFlags(AMQP\Flags::EXCLUSIVE);
+$queue->setFlags(AMQP\QueueFlags::EXCLUSIVE);
 $queue->declareQueue();
 
 $start = microtime(true);

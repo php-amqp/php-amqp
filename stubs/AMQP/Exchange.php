@@ -106,7 +106,7 @@ class Exchange
      *
      * @param string $exchangeName Optional name of exchange to delete. If not specified it uses the name of the
      *                             exchange object
-     * @param int $flags Optionally AMQP_IFUNUSED can be specified
+     * @param int $flags Optionally DeleteFlags::IFUNUSED can be specified
      *                   to indicate the exchange should not be
      *                   deleted until no clients are connected to
      *                   it.
@@ -184,8 +184,8 @@ class Exchange
      * @param string $message The message to publish.
      * @param string|null $routingKey The optional routing key to which to
      *                                publish to.
-     * @param int $flags One or more of AMQP_MANDATORY and
-     *                   AMQP_IMMEDIATE.
+     * @param int $flags One or more of PublishFlags::MANDATORY and
+     *                   PublishFlags::IMMEDIATE.
      * @param array $headers One of content_type, content_encoding,
      *                       message_id, user_id, app_id, delivery_mode,
      *                       priority, timestamp, expiration, type
@@ -233,10 +233,8 @@ class Exchange
     /**
      * Set the flags on an exchange.
      *
-     * @param int $flags A bitmask of flags. This call currently only
-     *                   considers the following flags:
-     *                   AMQP_DURABLE, AMQP_PASSIVE
-     *                   (and AMQP_DURABLE, if librabbitmq version >= 0.5.3)
+     * @param int $flags A bitmask of ExchangeFlags::DURABLE, ExchangeFlags::PASSIVE,
+     *                   ExchangeFlags::AUTODELETE and ExchangeFlags::INTERNAL.
      */
     public function setFlags(?int $flags): void
     {

@@ -66,7 +66,7 @@ $ch = new AMQPChannel($cnn);
 
 $q = new AMQPQueue($ch);
 $q->setName('test.queue.' . bin2hex(random_bytes(32)));
-$q->setFlags(AMQP_AUTODELETE);
+$q->setFlags(AMQP\QueueFlags::AUTODELETE);
 $q->declareQueue();
 (new AMQPExchange($ch))->publish(str_repeat('x', 1000000), $q->getName());
 

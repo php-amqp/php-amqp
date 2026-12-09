@@ -15,7 +15,7 @@ $ch = new AMQPChannel($cnn);
 
 $ex = new AMQPExchange($ch);
 $ex->setName("exchange-" . bin2hex(random_bytes(32)));
-$ex->setType(AMQP_EX_TYPE_FANOUT);
+$ex->setType(AMQP\ExchangeType::Fanout);
 $ex->declareExchange();
 
 $q = new AMQPQueue($ch);
@@ -25,9 +25,9 @@ $q->bind($ex->getName());
 
 $headers = ['headerName' => new AMQPDecimal(123, 456)];
 
-$ex->publish('message', 'routing.key', AMQP_NOPARAM, array('headers' => $headers));
+$ex->publish('message', 'routing.key', AMQP\PublishFlags::NOPARAM, array('headers' => $headers));
 
-$message =$q->get(AMQP_AUTOACK);
+$message =$q->get(AMQP\ConsumeFlags::AUTOACK);
 var_dump($message->getHeaders());
 var_dump($headers);
 echo $message->getHeaders() == $headers ? 'same' : 'differs';
@@ -38,7 +38,7 @@ echo $message->getHeaders() == $headers ? 'same' : 'differs';
 --EXPECTF--
 array(1) {
   ["headerName"]=>
-  object(AMQP\Decimal)#7 (2) {
+  object(AMQP\Decimal)#8 (2) {
     ["exponent":"AMQP\Decimal":private]=>
     int(123)
     ["significand":"AMQP\Decimal":private]=>
@@ -47,7 +47,7 @@ array(1) {
 }
 array(1) {
   ["headerName"]=>
-  object(AMQP\Decimal)#5 (2) {
+  object(AMQP\Decimal)#6 (2) {
     ["exponent":"AMQP\Decimal":private]=>
     int(123)
     ["significand":"AMQP\Decimal":private]=>

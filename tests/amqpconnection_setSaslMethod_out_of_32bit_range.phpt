@@ -9,11 +9,11 @@ elseif (PHP_INT_SIZE < 8) print "skip 64-bit only";
 <?php
 $cnn = new AMQPConnection();
 try {
-    $cnn->setSaslMethod((1 << 32) + AMQP_SASL_METHOD_PLAIN);
+    $cnn->setSaslMethod((1 << 32) + AMQP\SaslMethod::Plain->value);
 } catch (AMQPConnectionException $e) {
     echo get_class($e), ": ", $e->getMessage(), "\n";
 }
-var_dump($cnn->getSaslMethod() === AMQP_SASL_METHOD_PLAIN);
+var_dump($cnn->getSaslMethod() === AMQP\SaslMethod::Plain->value);
 ?>
 ==DONE==
 --EXPECT--

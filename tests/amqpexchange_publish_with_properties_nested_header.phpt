@@ -15,7 +15,7 @@ $ch = new AMQPChannel($cnn);
 
 $ex = new AMQPExchange($ch);
 $ex->setName("exchange-" . bin2hex(random_bytes(32)));
-$ex->setType(AMQP_EX_TYPE_FANOUT);
+$ex->setType(AMQP\ExchangeType::Fanout);
 $ex->declareExchange();
 
 $q = new AMQPQueue($ch);
@@ -34,9 +34,9 @@ $headers = array(
     ),
 );
 
-$ex->publish('message', 'routing.key', AMQP_NOPARAM, array('headers' => $headers));
+$ex->publish('message', 'routing.key', AMQP\PublishFlags::NOPARAM, array('headers' => $headers));
 
-$message = $q->get(AMQP_AUTOACK);
+$message = $q->get(AMQP\ConsumeFlags::AUTOACK);
 var_dump($message->getHeaders());
 var_dump($headers);
 echo $message->getHeaders() === $headers ? 'same' : 'differs';
@@ -56,9 +56,9 @@ $originalHeaders = array(
     )
 );
 
-$ex->publish('message', 'routing.key', AMQP_NOPARAM, array('headers' => $originalHeaders));
+$ex->publish('message', 'routing.key', AMQP\PublishFlags::NOPARAM, array('headers' => $originalHeaders));
 
-$message = $q->get(AMQP_AUTOACK);
+$message = $q->get(AMQP\ConsumeFlags::AUTOACK);
 $messageHeaders = $message->getHeaders();
 ksort($messageHeaders);
 var_dump($originalHeaders);
@@ -139,7 +139,7 @@ array(1) {
       ["queue"]=>
       string(8) "my_queue"
       ["time"]=>
-      object(AMQP\Timestamp)#7 (1) {
+      object(AMQP\Timestamp)#8 (1) {
         ["timestamp":"AMQP\Timestamp":private]=>
         float(1410527691)
       }

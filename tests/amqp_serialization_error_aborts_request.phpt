@@ -16,7 +16,7 @@ $ch = new AMQPChannel($cnn);
 
 $q = new AMQPQueue($ch);
 $q->setName('test.queue.' . bin2hex(random_bytes(32)));
-$q->setFlags(AMQP_AUTODELETE);
+$q->setFlags(AMQP\QueueFlags::AUTODELETE);
 $q->declareQueue();
 
 $tooDeep = ['a' => ['b' => ['c' => ['d' => 1]]]];
@@ -29,12 +29,12 @@ try {
     echo get_class($e), ": ", $e->getMessage(), "\n";
 }
 usleep(200000);
-var_dump($q->get(AMQP_AUTOACK));
+var_dump($q->get(AMQP\ConsumeFlags::AUTOACK));
 
 echo "declareQueue\n";
 $q2 = new AMQPQueue($ch);
 $q2->setName('test.queue.' . bin2hex(random_bytes(32)));
-$q2->setFlags(AMQP_AUTODELETE);
+$q2->setFlags(AMQP\QueueFlags::AUTODELETE);
 $q2->setArguments($tooDeep);
 try {
     $q2->declareQueue();
@@ -44,7 +44,7 @@ try {
 
 $passive = new AMQPQueue(new AMQPChannel($cnn));
 $passive->setName($q2->getName());
-$passive->setFlags(AMQP_PASSIVE);
+$passive->setFlags(AMQP\QueueFlags::PASSIVE);
 try {
     $passive->declareQueue();
     echo "queue was declared\n";

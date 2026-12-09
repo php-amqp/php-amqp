@@ -13,7 +13,7 @@ $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 $ch = new AMQPChannel($cnn);
 $q = new AMQPQueue($ch);
-$q->setFlags(AMQP_EXCLUSIVE);
+$q->setFlags(AMQP\QueueFlags::EXCLUSIVE);
 $q->declareQueue();
 
 // curl gets a FILE* wrapping the stream, so its writes still go through the stream's guarded write

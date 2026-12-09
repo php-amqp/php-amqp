@@ -16,7 +16,7 @@ $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 $chan = new AMQPChannel($cnn);
 $queue = new AMQPQueue($chan);
-$queue->setFlags(AMQP_EXCLUSIVE);
+$queue->setFlags(AMQP\QueueFlags::EXCLUSIVE);
 $queue->declareQueue();
 $start = microtime(true);
 try {

@@ -15,11 +15,11 @@ $channel = new AMQPChannel($cnn);
 
 $queue = new AMQPQueue($channel);
 $queue->setName('consume-close-' . bin2hex(random_bytes(16)));
-$queue->setFlags(AMQP_AUTODELETE);
+$queue->setFlags(AMQP\QueueFlags::AUTODELETE);
 $queue->declareQueue();
 
 $exchange = new AMQPExchange($channel);
-$exchange->setType(AMQP_EX_TYPE_DIRECT);
+$exchange->setType(AMQP\ExchangeType::Direct);
 $exchange->setName('');
 $exchange->publish('payload', $queue->getName());
 

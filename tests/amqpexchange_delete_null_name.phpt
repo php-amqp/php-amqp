@@ -14,13 +14,13 @@ $chan = new AMQPChannel($cnn);
 
 $ex = new AMQPExchange($chan);
 $ex->setName('test.queue.' . bin2hex(random_bytes(32)));
-$ex->setType(AMQP_EX_TYPE_DIRECT);
+$ex->setType(AMQP\ExchangeType::Direct);
 $ex->declareExchange();
 
 $ex->delete(null, null);
 
 // Deleting with explicit null deleted the current exchange, so we should be able to redeclare
-$ex->setType(AMQP_EX_TYPE_FANOUT);
+$ex->setType(AMQP\ExchangeType::Fanout);
 $ex->declare();
 $ex->delete();
 ?>

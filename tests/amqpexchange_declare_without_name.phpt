@@ -15,7 +15,7 @@ $ch = new AMQPChannel($cnn);
 
 
 $ex = new AMQPExchange($ch);
-$ex->setType(AMQP_EX_TYPE_FANOUT);
+$ex->setType(AMQP\ExchangeType::Fanout);
 
 try {
     $ex->declareExchange();

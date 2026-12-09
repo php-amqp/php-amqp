@@ -27,16 +27,16 @@ $ch->confirmSelect();
 
 $ex = new AMQPExchange($ch);
 $ex->setName("exchange-" . bin2hex(random_bytes(32)));
-$ex->setType(AMQP_EX_TYPE_FANOUT);
-$ex->setFlags(AMQP_AUTODELETE);
+$ex->setType(AMQP\ExchangeType::Fanout);
+$ex->setFlags(AMQP\ExchangeFlags::AUTODELETE);
 $ex->declareExchange();
 
-var_dump($ex->publish('message 1', 'routing.key', AMQP_MANDATORY));
+var_dump($ex->publish('message 1', 'routing.key', AMQP\PublishFlags::MANDATORY));
 
 // Create a new queue
 $q = new AMQPQueue($ch);
 $q->setName('queue-' . bin2hex(random_bytes(32)));
-$q->setFlags(AMQP_AUTODELETE);
+$q->setFlags(AMQP\QueueFlags::AUTODELETE);
 $q->declareQueue();
 
 $msg = $q->get();
@@ -52,7 +52,7 @@ try {
     echo get_class($e), "({$e->getCode()}): ", $e->getMessage(). PHP_EOL;
 }
 
-var_dump($ex->publish('message 2', 'routing.key', AMQP_MANDATORY));
+var_dump($ex->publish('message 2', 'routing.key', AMQP\PublishFlags::MANDATORY));
 
 /* callback(int $reply_code, string $reply_text, string $exchange, string $routing_key, AMQPBasicProperties $properties, string $body); */
 $ch->setReturnCallback(function ($reply_code, $reply_text, $exchange, $routing_key, AMQPBasicProperties $properties, $body) {

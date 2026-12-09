@@ -15,11 +15,11 @@ $ch = new AMQPChannel($cnn);
 
 $ex = new AMQPExchange($ch);
 var_dump($ex->getType());
-$ex->setType(AMQP_EX_TYPE_FANOUT);
+$ex->setType(AMQP\ExchangeType::Fanout);
 var_dump($ex->getType());
 $ex->setType(null);
 var_dump($ex->getType());
-$ex->setType(AMQP_EX_TYPE_DIRECT);
+$ex->setType(AMQP\ExchangeType::Direct);
 var_dump($ex->getType());
 $ex->setType("");
 var_dump($ex->getType());

@@ -15,7 +15,7 @@ $ch = new AMQPChannel($cnn);
 
 $ex = new AMQPExchange($ch);
 $ex->setName('ex-' . bin2hex(random_bytes(32)));
-$ex->setType(AMQP_EX_TYPE_FANOUT);
+$ex->setType(AMQP\ExchangeType::Fanout);
 $ex->declare();
 
 $q = new AMQPQueue($ch);
@@ -50,7 +50,7 @@ $ex->publish('msg', null, null, ['headers' => [
     'x-nested-timestamp' => new MyNestedAmqpValue(new AMQPTimestamp(987))
 ]]);
 
-$msg = $q->get(AMQP_AUTOACK);
+$msg = $q->get(AMQP\ConsumeFlags::AUTOACK);
 
 var_dump($msg->getHeader('x-val'));
 var_dump($msg->getHeader('x-nested'));

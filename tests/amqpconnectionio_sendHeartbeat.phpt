@@ -28,7 +28,7 @@ while (microtime(true) < $until) {
 }
 
 $q = new AMQPQueue($ch);
-$q->setFlags(AMQP_EXCLUSIVE);
+$q->setFlags(AMQP\QueueFlags::EXCLUSIVE);
 $q->declareQueue();
 var_dump($cnn->isConnected());
 ?>

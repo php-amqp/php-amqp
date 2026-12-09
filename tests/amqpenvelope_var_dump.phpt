@@ -16,7 +16,7 @@ $ch = new AMQPChannel($cnn);
 // Declare a new exchange
 $ex = new AMQPExchange($ch);
 $ex->setName('exchange1');
-$ex->setType(AMQP_EX_TYPE_FANOUT);
+$ex->setType(AMQP\ExchangeType::Fanout);
 $ex->declareExchange();
 // Create a new queue
 $q = new AMQPQueue($ch);
@@ -26,14 +26,14 @@ $q->declareQueue();
 $q->bind($ex->getName(), 'routing.*');
 // Publish a message to the exchange with a routing key
 $ex->publish('message', 'routing.1');
-$ex->publish('message', 'routing.1', AMQP_NOPARAM, array("headers" => array("test" => "passed")));
+$ex->publish('message', 'routing.1', AMQP\PublishFlags::NOPARAM, array("headers" => array("test" => "passed")));
 
 // Read from the queue
 $q->consume("consumeThings");
 $q->consume("consumeThings", null);
 ?>
 --EXPECTF--
-object(AMQP\Envelope)#5 (20) {
+object(AMQP\Envelope)#6 (20) {
   ["contentType":"AMQP\BasicProperties":private]=>
   string(10) "text/plain"
   ["contentEncoding":"AMQP\BasicProperties":private]=>
@@ -76,7 +76,7 @@ object(AMQP\Envelope)#5 (20) {
   ["routingKey":"AMQP\Envelope":private]=>
   string(9) "routing.1"
 }
-object(AMQP\Envelope)#5 (20) {
+object(AMQP\Envelope)#6 (20) {
   ["contentType":"AMQP\BasicProperties":private]=>
   string(10) "text/plain"
   ["contentEncoding":"AMQP\BasicProperties":private]=>

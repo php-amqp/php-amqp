@@ -13,9 +13,9 @@ $cnn->setSaslMethod(0);
 var_dump($cnn->getSaslMethod());
 $cnn->setSaslMethod(1);
 var_dump($cnn->getSaslMethod());
-$cnn->setSaslMethod(AMQP_SASL_METHOD_PLAIN);
+$cnn->setSaslMethod(AMQP\SaslMethod::Plain->value);
 var_dump($cnn->getSaslMethod());
-$cnn->setSaslMethod(AMQP_SASL_METHOD_EXTERNAL);
+$cnn->setSaslMethod(AMQP\SaslMethod::External->value);
 var_dump($cnn->getSaslMethod());
 ?>
 --EXPECT--

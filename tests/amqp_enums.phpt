@@ -1,5 +1,5 @@
 --TEST--
-AMQP\ExchangeType, AMQP\SaslMethod, AMQP\DeliveryMode and AMQP\Flags match the global constants
+AMQP\ExchangeType, AMQP\SaslMethod, AMQP\DeliveryMode and the flag classes
 --SKIPIF--
 <?php
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
@@ -12,27 +12,27 @@ foreach ([AMQP\ExchangeType::class, AMQP\SaslMethod::class, AMQP\DeliveryMode::c
         echo '    ', $case->name, ' = ', var_export($case->value, true), PHP_EOL;
     }
 }
-
-var_dump(AMQP\ExchangeType::Direct->value === AMQP_EX_TYPE_DIRECT);
-var_dump(AMQP\ExchangeType::Fanout->value === AMQP_EX_TYPE_FANOUT);
-var_dump(AMQP\ExchangeType::Topic->value === AMQP_EX_TYPE_TOPIC);
-var_dump(AMQP\ExchangeType::Headers->value === AMQP_EX_TYPE_HEADERS);
-var_dump(AMQP\SaslMethod::Plain->value === AMQP_SASL_METHOD_PLAIN);
-var_dump(AMQP\SaslMethod::External->value === AMQP_SASL_METHOD_EXTERNAL);
-var_dump(AMQP\DeliveryMode::Transient->value === AMQP_DELIVERY_MODE_TRANSIENT);
-var_dump(AMQP\DeliveryMode::Persistent->value === AMQP_DELIVERY_MODE_PERSISTENT);
 var_dump(AMQP\ExchangeType::from('topic'), AMQP\DeliveryMode::tryFrom(3));
 
-foreach ((new ReflectionClass(AMQP\Flags::class))->getConstants() as $name => $value) {
-    if (constant('AMQP_' . $name) !== $value) {
-        echo 'Mismatch for ', $name, PHP_EOL;
+$flagClasses = [
+    AMQP\QueueFlags::class,
+    AMQP\ExchangeFlags::class,
+    AMQP\ConsumeFlags::class,
+    AMQP\AckFlags::class,
+    AMQP\DeleteFlags::class,
+    AMQP\PublishFlags::class,
+];
+foreach ($flagClasses as $class) {
+    $refl = new ReflectionClass($class);
+    echo $class, $refl->isFinal() ? ' (final)' : '', PHP_EOL;
+    foreach ($refl->getConstants() as $name => $value) {
+        echo '    ', $name, ' = ', $value, PHP_EOL;
     }
 }
-echo count((new ReflectionClass(AMQP\Flags::class))->getConstants()), ' flags', PHP_EOL;
-var_dump(AMQP\Flags::DURABLE | AMQP\Flags::AUTODELETE);
+var_dump(AMQP\QueueFlags::DURABLE | AMQP\QueueFlags::AUTODELETE);
 
 try {
-    new AMQP\Flags();
+    new AMQP\QueueFlags();
 } catch (Error $e) {
     echo $e->getMessage(), PHP_EOL;
 }
@@ -49,16 +49,37 @@ AMQP\SaslMethod
 AMQP\DeliveryMode
     Transient = 1
     Persistent = 2
-bool(true)
-bool(true)
-bool(true)
-bool(true)
-bool(true)
-bool(true)
-bool(true)
-bool(true)
 enum(AMQP\ExchangeType::Topic)
 NULL
-17 flags
+AMQP\QueueFlags (final)
+    NOPARAM = 0
+    DURABLE = 2
+    PASSIVE = 4
+    EXCLUSIVE = 8
+    AUTODELETE = 16
+AMQP\ExchangeFlags (final)
+    NOPARAM = 0
+    DURABLE = 2
+    PASSIVE = 4
+    AUTODELETE = 16
+    INTERNAL = 32
+AMQP\ConsumeFlags (final)
+    NOPARAM = 0
+    JUST_CONSUME = 1
+    NOLOCAL = 64
+    AUTOACK = 128
+    NB_CONSUME = 32768
+AMQP\AckFlags (final)
+    NOPARAM = 0
+    MULTIPLE = 4096
+    REQUEUE = 16384
+AMQP\DeleteFlags (final)
+    NOPARAM = 0
+    IFEMPTY = 256
+    IFUNUSED = 512
+AMQP\PublishFlags (final)
+    NOPARAM = 0
+    MANDATORY = 1024
+    IMMEDIATE = 2048
 int(18)
-Call to private AMQP\Flags::__construct() from global scope
+Call to private AMQP\QueueFlags::__construct() from global scope

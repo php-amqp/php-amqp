@@ -104,10 +104,22 @@ $channel = new Channel($connection);
 - `AMQP\DeliveryMode` replaces the `AMQP_DELIVERY_MODE_*` constants. The `AMQP\BasicProperties` constructor and the
   `delivery_mode` attribute of `AMQP\Exchange::publish()` accept a case or an int.
 - `AMQP\SaslMethod` replaces the `AMQP_SASL_METHOD_*` constants in `AMQP\ConnectionInfo`.
-- `AMQP\Flags` holds the flag constants, e.g. `AMQP\Flags::DURABLE | AMQP\Flags::AUTODELETE` instead of
-  `AMQP_DURABLE | AMQP_AUTODELETE`.
+- The flag constants moved to one class per operation:
 
-The global constants keep working.
+| Class                 | Used with                                        | Constants                                       |
+|-----------------------|--------------------------------------------------|-------------------------------------------------|
+| `AMQP\QueueFlags`     | `Queue::setFlags()`                              | `DURABLE`, `PASSIVE`, `EXCLUSIVE`, `AUTODELETE` |
+| `AMQP\ExchangeFlags`  | `Exchange::setFlags()`                           | `DURABLE`, `PASSIVE`, `AUTODELETE`, `INTERNAL`  |
+| `AMQP\ConsumeFlags`   | `Queue::consume()`, `Queue::get()`               | `JUST_CONSUME`, `NOLOCAL`, `AUTOACK`, `NB_CONSUME` |
+| `AMQP\AckFlags`       | `Queue::ack()`, `Queue::nack()`, `Queue::reject()` | `MULTIPLE`, `REQUEUE`                         |
+| `AMQP\DeleteFlags`    | `Queue::delete()`, `Exchange::delete()`          | `IFEMPTY`, `IFUNUSED`                           |
+| `AMQP\PublishFlags`   | `Exchange::publish()`                            | `MANDATORY`, `IMMEDIATE`                        |
+
+  Every flag class also has `NOPARAM`. `AMQP_NOWAIT` has no replacement, the extension never used it.
+
+The global constants replaced by enums and flag classes keep their values but are deprecated: using one raises
+`E_DEPRECATED` ("Constant AMQP_DURABLE is deprecated"). `AMQP_EXTENSION_VERSION*`, `AMQP_OS_SOCKET_TIMEOUT_ERRNO` and
+`PHP_AMQP_MAX_CHANNELS` are not deprecated.
 
 # Breaking changes in 2.0.0
 

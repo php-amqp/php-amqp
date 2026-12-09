@@ -18,7 +18,7 @@ $ch = new AMQPChannel($cnn);
 // Declare a new exchange
 $ex = new AMQPExchange($ch);
 $ex->setName('exchange-'. bin2hex(random_bytes(32)));
-$ex->setType(AMQP_EX_TYPE_FANOUT);
+$ex->setType(AMQP\ExchangeType::Fanout);
 $ex->declareExchange();
 
 // Create a new queue
@@ -29,14 +29,14 @@ $q->declareQueue();
 // Bind it on the exchange to routing.key
 $q->bind($ex->getName(), 'routing.*');
 // Publish a message to the exchange with a routing key
-$ex->publish('message1', 'routing.1', AMQP_NOPARAM, array('content_type' => 'plain/test', 'headers' => array('foo' => 'bar')));
-$ex->publish('message2', 'routing.2', AMQP_DURABLE);
+$ex->publish('message1', 'routing.1', AMQP\PublishFlags::NOPARAM, array('content_type' => 'plain/test', 'headers' => array('foo' => 'bar')));
+$ex->publish('message2', 'routing.2', AMQP\QueueFlags::DURABLE);
 $ex->publish('message3', 'routing.3');
 
 for ($i = 0; $i < 4; $i++) {
     echo "call #$i", PHP_EOL;
 	// Read from the queue
-	$msg = $q->get(AMQP_AUTOACK);
+	$msg = $q->get(AMQP\ConsumeFlags::AUTOACK);
     dump_message($msg);
     echo PHP_EOL;
 }

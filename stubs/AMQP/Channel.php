@@ -80,7 +80,7 @@ class Channel
      * particular setting. A call to Channel::qos() will overwrite any
      * values set by calling Channel::setPrefetchSize() and
      * Channel::setPrefetchCount(). If the call to either
-     * Queue::consume() or Queue::get() is done with the AMQP_AUTOACK
+     * Queue::consume() or Queue::get() is done with the ConsumeFlags::AUTOACK
      * flag set, the client will not do any prefetching of data, regardless of
      * the QOS settings.
      *
@@ -134,7 +134,7 @@ class Channel
      * Queue::consume() or Queue::get(). Any call to this method will
      * automatically set the prefetch message count to 0, meaning that the
      * prefetch message count setting will be ignored. If the call to either
-     * Queue::consume() or Queue::get() is done with the AMQP_AUTOACK
+     * Queue::consume() or Queue::get() is done with the ConsumeFlags::AUTOACK
      * flag set, this setting will be ignored.
      *
      * @param int $size The window size, in octets, to prefetch.
@@ -180,7 +180,7 @@ class Channel
      * Queue::consume() or Queue::get(). Any call to this method will
      * automatically set the prefetch message count to 0, meaning that the
      * prefetch message count setting will be ignored. If the call to either
-     * Queue::consume() or Queue::get() is done with the AMQP_AUTOACK
+     * Queue::consume() or Queue::get() is done with the ConsumeFlags::AUTOACK
      * flag set, this setting will be ignored.
      *
      * @param int $size The window size, in octets, to prefetch.

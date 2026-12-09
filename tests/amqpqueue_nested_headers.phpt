@@ -16,7 +16,7 @@ $ch = new AMQPChannel($cnn);
 // create an error exchange and bind a queue to it:
 $errorXchange = new AMQPExchange($ch);
 $errorXchange->setName('errorXchange' . bin2hex(random_bytes(32)));
-$errorXchange->setType(AMQP_EX_TYPE_TOPIC);
+$errorXchange->setType(AMQP\ExchangeType::Topic);
 $errorXchange->declareExchange();
 
 $errorQ = new AMQPQueue($ch);
@@ -28,7 +28,7 @@ $errorQ->bind($errorXchange->getName(), '#');
 // Declare a new exchange and queue using this dead-letter-exchange:
 $ex = new AMQPExchange($ch);
 $ex->setName('exchange-' . bin2hex(random_bytes(32)));
-$ex->setType(AMQP_EX_TYPE_TOPIC);
+$ex->setType(AMQP\ExchangeType::Topic);
 $ex->declareExchange();
 $q = new AMQPQueue($ch);
 $q->setName('queue-' . bin2hex(random_bytes(32)));
@@ -39,7 +39,7 @@ $q->bind($ex->getName(), '#');
 
 // publish a message:
 $ex->publish(
-    'body', 'routing.1', AMQP_NOPARAM, array(
+    'body', 'routing.1', AMQP\PublishFlags::NOPARAM, array(
         'headers' => array(
             'foo' => 'fval',
             'bar' => array(array('aa', 'bb', array('bar_nested' => 'nested'))),
@@ -50,12 +50,12 @@ $ex->publish(
 );
 
 // Read from the queue and reject, so it gets dead-lettered:
-$msg = $q->get(AMQP_NOPARAM);
+$msg = $q->get(AMQP\ConsumeFlags::NOPARAM);
 $q->nack($msg->getDeliveryTag());
 
 sleep(1);
 // Now read from the error queue:
-$msg = $errorQ->get(AMQP_AUTOACK);
+$msg = $errorQ->get(AMQP\ConsumeFlags::AUTOACK);
 
 $header = $msg->getHeader('x-death');
 

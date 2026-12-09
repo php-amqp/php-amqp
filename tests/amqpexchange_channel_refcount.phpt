@@ -25,7 +25,7 @@ $ex = buildExchange();
 
 echo $ex->getName() . "\n";
 
-$ex->setType(AMQP_EX_TYPE_FANOUT);
+$ex->setType(AMQP\ExchangeType::Fanout);
 
 $ex->declareExchange();
 

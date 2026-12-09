@@ -20,8 +20,8 @@ use AMQPConnection;
  *             $ready = [$io->getStream(), $otherStream];
  *             stream_select($ready, $write, $except, 15); // below half the heartbeat interval
  *         }
- *         // consume with AMQP_NB_CONSUME so a partially received frame does not block
- *         $queue->consume($callback, AMQP_JUST_CONSUME | AMQP_NB_CONSUME);
+ *         // consume with ConsumeFlags::NB_CONSUME so a partially received frame does not block
+ *         $queue->consume($callback, ConsumeFlags::JUST_CONSUME | ConsumeFlags::NB_CONSUME);
  *         if ($ready === []) {
  *             $io->sendHeartbeat();
  *         }

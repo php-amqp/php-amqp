@@ -32,7 +32,7 @@ $cnn = connect();
 $ch = new AMQPChannel($cnn);
 $ex = new AMQPExchange($ch);
 $ch->setReturnCallback(function () use ($cnn) { $cnn->disconnect(); });
-$ex->publish('message', 'unroutable.' . bin2hex(random_bytes(16)), AMQP_MANDATORY);
+$ex->publish('message', 'unroutable.' . bin2hex(random_bytes(16)), AMQP\PublishFlags::MANDATORY);
 try {
     $ch->waitForBasicReturn(1);
 } catch (AMQPException $e) {

@@ -39,7 +39,12 @@
 zend_class_entry *amqp_exchange_type_class_entry;
 zend_class_entry *amqp_sasl_method_class_entry;
 zend_class_entry *amqp_delivery_mode_class_entry;
-zend_class_entry *amqp_flags_class_entry;
+zend_class_entry *amqp_queue_flags_class_entry;
+zend_class_entry *amqp_exchange_flags_class_entry;
+zend_class_entry *amqp_consume_flags_class_entry;
+zend_class_entry *amqp_ack_flags_class_entry;
+zend_class_entry *amqp_delete_flags_class_entry;
+zend_class_entry *amqp_publish_flags_class_entry;
 
 bool php_amqp_enum_or_long(zend_class_entry *enum_ce, zval *value, zend_long *result)
 {
@@ -70,8 +75,8 @@ static void php_amqp_enum_add_long_case(zend_class_entry *ce, const char *name, 
     zend_enum_add_case_cstr(ce, name, &case_value);
 }
 
-/* {{{ proto AMQP\Flags::__construct()
-Flags only holds constants */
+/* {{{ proto AMQP\QueueFlags::__construct()
+Flag classes only hold constants */
 static PHP_METHOD(amqp_flags_class, __construct) { PHP_AMQP_NOPARAMS() }
 /* }}} */
 
@@ -84,10 +89,21 @@ zend_function_entry amqp_flags_class_functions[] = {
     {NULL, NULL, NULL}
 };
 
+static zend_class_entry *php_amqp_register_flags_class(const char *name)
+{
+    zend_class_entry ce, *flags_ce;
+
+    INIT_CLASS_ENTRY_EX(ce, name, strlen(name), amqp_flags_class_functions);
+    flags_ce = zend_register_internal_class(&ce);
+    flags_ce->ce_flags |= ZEND_ACC_FINAL | ZEND_ACC_NOT_SERIALIZABLE;
+
+    zend_declare_class_constant_long(flags_ce, ZEND_STRL("NOPARAM"), AMQP_NOPARAM);
+
+    return flags_ce;
+}
+
 PHP_MINIT_FUNCTION(amqp_enums)
 {
-    zend_class_entry ce;
-
     amqp_exchange_type_class_entry = zend_register_internal_enum("AMQP\\ExchangeType", IS_STRING, NULL);
     amqp_exchange_type_class_entry->ce_flags |= ZEND_ACC_FINAL; /* like userland enums, not implied before PHP 8.3 */
     php_amqp_enum_add_string_case(amqp_exchange_type_class_entry, "Direct", AMQP_EX_TYPE_DIRECT);
@@ -105,27 +121,35 @@ PHP_MINIT_FUNCTION(amqp_enums)
     php_amqp_enum_add_long_case(amqp_delivery_mode_class_entry, "Transient", AMQP_DELIVERY_NONPERSISTENT);
     php_amqp_enum_add_long_case(amqp_delivery_mode_class_entry, "Persistent", AMQP_DELIVERY_PERSISTENT);
 
-    INIT_NS_CLASS_ENTRY(ce, "AMQP", "Flags", amqp_flags_class_functions);
-    amqp_flags_class_entry = zend_register_internal_class(&ce);
-    amqp_flags_class_entry->ce_flags |= ZEND_ACC_FINAL | ZEND_ACC_NOT_SERIALIZABLE;
+    amqp_queue_flags_class_entry = php_amqp_register_flags_class("AMQP\\QueueFlags");
+    zend_declare_class_constant_long(amqp_queue_flags_class_entry, ZEND_STRL("DURABLE"), AMQP_DURABLE);
+    zend_declare_class_constant_long(amqp_queue_flags_class_entry, ZEND_STRL("PASSIVE"), AMQP_PASSIVE);
+    zend_declare_class_constant_long(amqp_queue_flags_class_entry, ZEND_STRL("EXCLUSIVE"), AMQP_EXCLUSIVE);
+    zend_declare_class_constant_long(amqp_queue_flags_class_entry, ZEND_STRL("AUTODELETE"), AMQP_AUTODELETE);
 
-    zend_declare_class_constant_long(amqp_flags_class_entry, ZEND_STRL("NOPARAM"), AMQP_NOPARAM);
-    zend_declare_class_constant_long(amqp_flags_class_entry, ZEND_STRL("JUST_CONSUME"), AMQP_JUST_CONSUME);
-    zend_declare_class_constant_long(amqp_flags_class_entry, ZEND_STRL("DURABLE"), AMQP_DURABLE);
-    zend_declare_class_constant_long(amqp_flags_class_entry, ZEND_STRL("PASSIVE"), AMQP_PASSIVE);
-    zend_declare_class_constant_long(amqp_flags_class_entry, ZEND_STRL("EXCLUSIVE"), AMQP_EXCLUSIVE);
-    zend_declare_class_constant_long(amqp_flags_class_entry, ZEND_STRL("AUTODELETE"), AMQP_AUTODELETE);
-    zend_declare_class_constant_long(amqp_flags_class_entry, ZEND_STRL("INTERNAL"), AMQP_INTERNAL);
-    zend_declare_class_constant_long(amqp_flags_class_entry, ZEND_STRL("NOLOCAL"), AMQP_NOLOCAL);
-    zend_declare_class_constant_long(amqp_flags_class_entry, ZEND_STRL("AUTOACK"), AMQP_AUTOACK);
-    zend_declare_class_constant_long(amqp_flags_class_entry, ZEND_STRL("IFEMPTY"), AMQP_IFEMPTY);
-    zend_declare_class_constant_long(amqp_flags_class_entry, ZEND_STRL("IFUNUSED"), AMQP_IFUNUSED);
-    zend_declare_class_constant_long(amqp_flags_class_entry, ZEND_STRL("MANDATORY"), AMQP_MANDATORY);
-    zend_declare_class_constant_long(amqp_flags_class_entry, ZEND_STRL("IMMEDIATE"), AMQP_IMMEDIATE);
-    zend_declare_class_constant_long(amqp_flags_class_entry, ZEND_STRL("MULTIPLE"), AMQP_MULTIPLE);
-    zend_declare_class_constant_long(amqp_flags_class_entry, ZEND_STRL("NOWAIT"), AMQP_NOWAIT);
-    zend_declare_class_constant_long(amqp_flags_class_entry, ZEND_STRL("REQUEUE"), AMQP_REQUEUE);
-    zend_declare_class_constant_long(amqp_flags_class_entry, ZEND_STRL("NB_CONSUME"), AMQP_NB_CONSUME);
+    amqp_exchange_flags_class_entry = php_amqp_register_flags_class("AMQP\\ExchangeFlags");
+    zend_declare_class_constant_long(amqp_exchange_flags_class_entry, ZEND_STRL("DURABLE"), AMQP_DURABLE);
+    zend_declare_class_constant_long(amqp_exchange_flags_class_entry, ZEND_STRL("PASSIVE"), AMQP_PASSIVE);
+    zend_declare_class_constant_long(amqp_exchange_flags_class_entry, ZEND_STRL("AUTODELETE"), AMQP_AUTODELETE);
+    zend_declare_class_constant_long(amqp_exchange_flags_class_entry, ZEND_STRL("INTERNAL"), AMQP_INTERNAL);
+
+    amqp_consume_flags_class_entry = php_amqp_register_flags_class("AMQP\\ConsumeFlags");
+    zend_declare_class_constant_long(amqp_consume_flags_class_entry, ZEND_STRL("JUST_CONSUME"), AMQP_JUST_CONSUME);
+    zend_declare_class_constant_long(amqp_consume_flags_class_entry, ZEND_STRL("NOLOCAL"), AMQP_NOLOCAL);
+    zend_declare_class_constant_long(amqp_consume_flags_class_entry, ZEND_STRL("AUTOACK"), AMQP_AUTOACK);
+    zend_declare_class_constant_long(amqp_consume_flags_class_entry, ZEND_STRL("NB_CONSUME"), AMQP_NB_CONSUME);
+
+    amqp_ack_flags_class_entry = php_amqp_register_flags_class("AMQP\\AckFlags");
+    zend_declare_class_constant_long(amqp_ack_flags_class_entry, ZEND_STRL("MULTIPLE"), AMQP_MULTIPLE);
+    zend_declare_class_constant_long(amqp_ack_flags_class_entry, ZEND_STRL("REQUEUE"), AMQP_REQUEUE);
+
+    amqp_delete_flags_class_entry = php_amqp_register_flags_class("AMQP\\DeleteFlags");
+    zend_declare_class_constant_long(amqp_delete_flags_class_entry, ZEND_STRL("IFEMPTY"), AMQP_IFEMPTY);
+    zend_declare_class_constant_long(amqp_delete_flags_class_entry, ZEND_STRL("IFUNUSED"), AMQP_IFUNUSED);
+
+    amqp_publish_flags_class_entry = php_amqp_register_flags_class("AMQP\\PublishFlags");
+    zend_declare_class_constant_long(amqp_publish_flags_class_entry, ZEND_STRL("MANDATORY"), AMQP_MANDATORY);
+    zend_declare_class_constant_long(amqp_publish_flags_class_entry, ZEND_STRL("IMMEDIATE"), AMQP_IMMEDIATE);
 
     return SUCCESS;
 }

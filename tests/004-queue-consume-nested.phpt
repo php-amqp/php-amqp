@@ -28,7 +28,7 @@ function test(AMQPChannel $channel1)
 
     $ex1 = new AMQPExchange($channel1);
     $ex1->setName('ex1-' . bin2hex(random_bytes(32)));
-    $ex1->setType(AMQP_EX_TYPE_FANOUT);
+    $ex1->setType(AMQP\ExchangeType::Fanout);
     $ex1->declareExchange();
 
     $q1 = new AMQPQueue($channel1);
@@ -55,7 +55,7 @@ function test(AMQPChannel $channel1)
 
         $ex2 = new AMQPExchange($channel2);
         $ex2->setName('ex2-' . bin2hex(random_bytes(32)));
-        $ex2->setType(AMQP_EX_TYPE_FANOUT);
+        $ex2->setType(AMQP\ExchangeType::Fanout);
         $ex2->declareExchange();
 
         $q2 = new AMQPQueue($channel2);

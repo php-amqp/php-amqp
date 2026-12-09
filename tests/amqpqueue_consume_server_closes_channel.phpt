@@ -15,7 +15,7 @@ $ch = new AMQPChannel($cnn);
 $sibling = new AMQPChannel($cnn);
 $q = new AMQPQueue($ch);
 $q->setName('test.queue.' . bin2hex(random_bytes(32)));
-$q->setFlags(AMQP_AUTODELETE);
+$q->setFlags(AMQP\QueueFlags::AUTODELETE);
 $q->declareQueue();
 (new AMQPExchange($ch))->publish('message', $q->getName());
 

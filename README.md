@@ -46,7 +46,7 @@ use AMQP\ConnectionInfo;
 use AMQP\ConnectionPool;
 use AMQP\Exchange;
 use AMQP\ExchangeType;
-use AMQP\Flags;
+use AMQP\ExchangeFlags;
 
 $pool = new ConnectionPool();
 $connection = $pool->connect(ConnectionInfo::parse('amqp://guest:guest@localhost/%2F'));
@@ -54,7 +54,7 @@ $connection = $pool->connect(ConnectionInfo::parse('amqp://guest:guest@localhost
 $exchange = new Exchange(new Channel($connection));
 $exchange->setName('events');
 $exchange->setType(ExchangeType::Topic);
-$exchange->setFlags(Flags::DURABLE);
+$exchange->setFlags(ExchangeFlags::DURABLE);
 $exchange->declareExchange();
 $exchange->publish('hello', 'greetings.world');
 ```

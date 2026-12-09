@@ -25,7 +25,12 @@
 extern zend_class_entry *amqp_exchange_type_class_entry;
 extern zend_class_entry *amqp_sasl_method_class_entry;
 extern zend_class_entry *amqp_delivery_mode_class_entry;
-extern zend_class_entry *amqp_flags_class_entry;
+extern zend_class_entry *amqp_queue_flags_class_entry;
+extern zend_class_entry *amqp_exchange_flags_class_entry;
+extern zend_class_entry *amqp_consume_flags_class_entry;
+extern zend_class_entry *amqp_ack_flags_class_entry;
+extern zend_class_entry *amqp_delete_flags_class_entry;
+extern zend_class_entry *amqp_publish_flags_class_entry;
 
 /* Accepts a backed case of the given enum or a plain value of its backing type, writes the plain value to result */
 bool php_amqp_enum_or_long(zend_class_entry *enum_ce, zval *value, zend_long *result);

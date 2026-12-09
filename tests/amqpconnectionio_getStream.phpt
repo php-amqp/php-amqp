@@ -19,9 +19,9 @@ var_dump(stream_get_meta_data($socket)['stream_type']);
 
 $ch = new AMQPChannel($cnn);
 $q = new AMQPQueue($ch);
-$q->setFlags(AMQP_EXCLUSIVE);
+$q->setFlags(AMQP\QueueFlags::EXCLUSIVE);
 $q->declareQueue();
-$q->consume(null, AMQP_AUTOACK);
+$q->consume(null, AMQP\ConsumeFlags::AUTOACK);
 
 $read = [$socket];
 $write = $except = null;
@@ -35,7 +35,7 @@ echo "after publish: ", stream_select($read, $write, $except, 5), "\n";
 $q->consume(function (AMQPEnvelope $envelope) {
     echo "received: ", $envelope->getBody(), "\n";
     return false;
-}, AMQP_JUST_CONSUME);
+}, AMQP\ConsumeFlags::JUST_CONSUME);
 
 // Closing the stream must not close the connection socket
 fclose($socket);
@@ -45,7 +45,7 @@ var_dump($cnn->isConnected());
 $q->consume(function (AMQPEnvelope $envelope) {
     echo "received: ", $envelope->getBody(), "\n";
     return false;
-}, AMQP_JUST_CONSUME);
+}, AMQP\ConsumeFlags::JUST_CONSUME);
 
 $cnn->disconnect();
 var_dump($io->getStream());

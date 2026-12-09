@@ -13,7 +13,7 @@ class BasicProperties
 
     private array $headers = [];
 
-    private int $deliveryMode = AMQP_DELIVERY_MODE_TRANSIENT;
+    private int $deliveryMode = 1;
 
     private int $priority = 0;
 
@@ -39,7 +39,7 @@ class BasicProperties
         ?string $contentType = null,
         ?string $contentEncoding = null,
         array $headers = [],
-        DeliveryMode|int $deliveryMode = AMQP_DELIVERY_MODE_TRANSIENT,
+        DeliveryMode|int $deliveryMode = DeliveryMode::Transient,
         int $priority = 0,
         ?string $correlationId = null,
         ?string $replyTo = null,

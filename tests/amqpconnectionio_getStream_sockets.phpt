@@ -25,7 +25,7 @@ unset($socket);
 gc_collect_cycles();
 $ch = new AMQPChannel($cnn);
 $q = new AMQPQueue($ch);
-$q->setFlags(AMQP_EXCLUSIVE);
+$q->setFlags(AMQP\QueueFlags::EXCLUSIVE);
 $q->declareQueue();
 var_dump($cnn->isConnected());
 ?>

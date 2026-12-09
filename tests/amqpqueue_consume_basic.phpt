@@ -18,7 +18,7 @@ $ch = new AMQPChannel($cnn);
 // Declare a new exchange
 $ex = new AMQPExchange($ch);
 $ex->setName('exchange-' . bin2hex(random_bytes(32)));
-$ex->setType(AMQP_EX_TYPE_FANOUT);
+$ex->setType(AMQP\ExchangeType::Fanout);
 $ex->declareExchange();
 
 // Create a new queue
@@ -30,9 +30,9 @@ $q->declareQueue();
 $q->bind($ex->getName(), 'routing.*');
 
 // Publish a message to the exchange with a routing key
-$ex->publish('message1', 'routing.1', AMQP_NOPARAM, array('content_type' => 'plain/test', 'headers' => array('foo' => 'bar')));
-$ex->publish('message2', 'routing.2', AMQP_NOPARAM, array('delivery_mode' => AMQP_DELIVERY_MODE_PERSISTENT));
-$ex->publish('message3', 'routing.3', AMQP_DURABLE); // this is wrong way to make messages persistent
+$ex->publish('message1', 'routing.1', AMQP\PublishFlags::NOPARAM, array('content_type' => 'plain/test', 'headers' => array('foo' => 'bar')));
+$ex->publish('message2', 'routing.2', AMQP\PublishFlags::NOPARAM, array('delivery_mode' => AMQP\DeliveryMode::Persistent));
+$ex->publish('message3', 'routing.3', AMQP\QueueFlags::DURABLE); // this is wrong way to make messages persistent
 
 $count = 0;
 
@@ -53,7 +53,7 @@ function consumeThingsTwoTimes($message, $queue) {
 }
 
 // Read from the queue
-$q->consume("consumeThingsTwoTimes", AMQP_AUTOACK);
+$q->consume("consumeThingsTwoTimes", AMQP\ConsumeFlags::AUTOACK);
 
 $q->delete();
 $ex->delete();

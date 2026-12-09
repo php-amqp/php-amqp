@@ -23,7 +23,7 @@ $q->declareQueue();
 var_dump($q->getConsumerTag());
 $q->consume();
 var_dump($tag1=$q->getConsumerTag());
-$q->consume(null, AMQP_JUST_CONSUME);
+$q->consume(null, AMQP\ConsumeFlags::JUST_CONSUME);
 var_dump($tag2=$q->getConsumerTag());
 
 echo ($tag1 == $tag2 ? 'equals' : 'differs'), PHP_EOL;

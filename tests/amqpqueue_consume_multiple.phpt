@@ -20,7 +20,7 @@ $ch3 = new AMQPChannel($cnn);
 // Declare a new exchange
 $ex = new AMQPExchange($ch);
 $ex->setName('exchange-' . $id);
-$ex->setType(AMQP_EX_TYPE_TOPIC);
+$ex->setType(AMQP\ExchangeType::Topic);
 $ex->declareExchange();
 
 // Create and bind queues

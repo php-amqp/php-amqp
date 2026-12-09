@@ -19,13 +19,13 @@ $exchangge_name = "exchange-" . bin2hex(random_bytes(32));
 
 $ex = new AMQPExchange($ch);
 $ex->setName($exchangge_name);
-$ex->setType(AMQP_EX_TYPE_FANOUT);
+$ex->setType(AMQP\ExchangeType::Fanout);
 echo "Exchange declared: ", var_export($ex->declareExchange(), true), PHP_EOL;
 
 try {
     $ex = new AMQPExchange($ch);
     $ex->setName($exchangge_name);
-    $ex->setType(AMQP_EX_TYPE_TOPIC);
+    $ex->setType(AMQP\ExchangeType::Topic);
     $ex->declareExchange();
     echo 'exchange ', $ex->getName(), ' declared', PHP_EOL;
 } catch (AMQPException $e) {

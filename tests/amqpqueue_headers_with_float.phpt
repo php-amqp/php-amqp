@@ -15,7 +15,7 @@ $ch = new AMQPChannel($cnn);
 
 $ex = new AMQPExchange($ch);
 $ex->setName('exchange' . bin2hex(random_bytes(32)));
-$ex->setType(AMQP_EX_TYPE_TOPIC);
+$ex->setType(AMQP\ExchangeType::Topic);
 $ex->declareExchange();
 $q = new AMQPQueue($ch);
 $q->setName('queue1' . bin2hex(random_bytes(32)));
@@ -25,7 +25,7 @@ $q->bind($ex->getName(), '#');
 
 // publish a message:
 $ex->publish(
-    'body', 'routing.1', AMQP_NOPARAM, array(
+    'body', 'routing.1', AMQP\PublishFlags::NOPARAM, array(
         'headers' => array(
             'foo' => 'bar',
             'positive' => 2.3,
@@ -37,7 +37,7 @@ $ex->publish(
 );
 
 // Read from the queue
-$msg = $q->get(AMQP_AUTOACK);
+$msg = $q->get(AMQP\ConsumeFlags::AUTOACK);
 
 $headers = $msg->getHeaders();
 ksort($headers);

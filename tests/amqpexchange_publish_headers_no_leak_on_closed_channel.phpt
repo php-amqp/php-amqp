@@ -14,13 +14,13 @@ $cnn->connect();
 $channel = new AMQPChannel($cnn);
 
 $exchange = new AMQPExchange($channel);
-$exchange->setType(AMQP_EX_TYPE_DIRECT);
+$exchange->setType(AMQP\ExchangeType::Direct);
 $exchange->setName('');
 
 $cnn->disconnect();
 
 try {
-    $exchange->publish('body', 'rk', AMQP_NOPARAM, ['headers' => ['x-foo' => str_repeat('A', 4096)]]);
+    $exchange->publish('body', 'rk', AMQP\PublishFlags::NOPARAM, ['headers' => ['x-foo' => str_repeat('A', 4096)]]);
     echo "no exception\n";
 } catch (AMQPChannelException $e) {
     echo get_class($e), ': ', $e->getMessage(), "\n";

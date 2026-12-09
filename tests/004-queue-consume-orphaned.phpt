@@ -15,7 +15,7 @@ $channel1 = new AMQPChannel($cnn);
 
 $ex1 = new AMQPExchange($channel1);
 $ex1->setName('ex1-' . bin2hex(random_bytes(32)));
-$ex1->setType(AMQP_EX_TYPE_FANOUT);
+$ex1->setType(AMQP\ExchangeType::Fanout);
 $ex1->declareExchange();
 
 $q1 = new AMQPQueue($channel1);
@@ -26,10 +26,10 @@ $q1->bind($ex1->getName());
 $ex1->publish("test passed");
 $ex1->publish("test orphaned");
 
-// With AMQP_AUTOACK, deliveries buffered after cancel() cannot be requeued and still surface as orphaned
+// With AMQP\ConsumeFlags::AUTOACK, deliveries buffered after cancel() cannot be requeued and still surface as orphaned
 $q1->consume(function (AMQPEnvelope $message, AMQPQueue $queue) {
     return false;
-}, AMQP_AUTOACK);
+}, AMQP\ConsumeFlags::AUTOACK);
 
 $q1->cancel();
 
@@ -56,7 +56,7 @@ try {
 --EXPECTF--
 AMQP\EnvelopeException: Orphaned envelope:
 
-object(AMQP\Envelope)#6 (20) {
+object(AMQP\Envelope)#7 (20) {
   ["contentType":"AMQP\BasicProperties":private]=>
   string(10) "text/plain"
   ["contentEncoding":"AMQP\BasicProperties":private]=>

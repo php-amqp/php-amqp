@@ -43,7 +43,7 @@ class AMQPConnection
 
     private bool $defaultCa = false;
 
-    private int $saslMethod = AMQP_SASL_METHOD_PLAIN;
+    private int $saslMethod = 0;
 
     private ?string $connectionName;
 
@@ -481,7 +481,7 @@ class AMQPConnection
     /**
      * set authentication method
      *
-     * @param int $saslMethod AMQP_SASL_METHOD_PLAIN | AMQP_SASL_METHOD_EXTERNAL
+     * @param int $saslMethod AMQP\SaslMethod::Plain->value | AMQP\SaslMethod::External->value
      */
     public function setSaslMethod(int $saslMethod): void
     {

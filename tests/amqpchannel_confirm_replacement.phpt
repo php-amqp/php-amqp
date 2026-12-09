@@ -11,7 +11,7 @@ $cnn = new AMQPConnection(['host' => getenv('PHP_AMQP_HOST')]);
 $cnn->connect();
 $ch = new AMQPChannel($cnn);
 $q = new AMQPQueue($ch);
-$q->setFlags(AMQP_EXCLUSIVE | AMQP_AUTODELETE);
+$q->setFlags(AMQP\QueueFlags::EXCLUSIVE | AMQP\QueueFlags::AUTODELETE);
 $q->declareQueue();
 $ex = new AMQPExchange($ch);
 $ch->confirmSelect();

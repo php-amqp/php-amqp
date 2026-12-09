@@ -4,7 +4,12 @@
 // Classes implemented in a file not named after them
 const SOURCES = [
     'AMQP\\Connection' => 'amqp_connection_pool.c',
-    'AMQP\\Flags' => 'amqp_enums.c',
+    'AMQP\\AckFlags' => 'amqp_enums.c',
+    'AMQP\\ConsumeFlags' => 'amqp_enums.c',
+    'AMQP\\DeleteFlags' => 'amqp_enums.c',
+    'AMQP\\ExchangeFlags' => 'amqp_enums.c',
+    'AMQP\\PublishFlags' => 'amqp_enums.c',
+    'AMQP\\QueueFlags' => 'amqp_enums.c',
 ];
 
 function getSource(string $class): ?string

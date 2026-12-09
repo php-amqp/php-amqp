@@ -15,12 +15,12 @@ $ch = new AMQPChannel($cnn);
 
 $ex = new AMQPExchange($ch);
 $ex->setName("exchange_testing_19707");
-$ex->setType(AMQP_EX_TYPE_FANOUT);
+$ex->setType(AMQP\ExchangeType::Fanout);
 $ex->declareExchange();
 
 $q = new AMQPQueue($ch);
 $q->setName('queue' . bin2hex(random_bytes(32)));
-$q->setFlags(AMQP_DURABLE);
+$q->setFlags(AMQP\QueueFlags::DURABLE);
 $q->declareQueue();
 
 $q->bind($ex->getName(), 'routing.key');

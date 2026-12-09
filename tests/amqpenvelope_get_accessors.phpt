@@ -16,7 +16,7 @@ $ch = new AMQPChannel($cnn);
 // Declare a new exchange
 $ex = new AMQPExchange($ch);
 $ex->setName('exchange-'. bin2hex(random_bytes(32)));
-$ex->setType(AMQP_EX_TYPE_FANOUT);
+$ex->setType(AMQP\ExchangeType::Fanout);
 $ex->declareExchange();
 // Create a new queue
 $q = new AMQPQueue($ch);
@@ -40,7 +40,7 @@ var_dump($header);
 
 ?>
 --EXPECTF--
-object(AMQP\Envelope)#5 (20) {
+object(AMQP\Envelope)#6 (20) {
   ["contentType":"AMQP\BasicProperties":private]=>
   string(10) "text/plain"
   ["contentEncoding":"AMQP\BasicProperties":private]=>

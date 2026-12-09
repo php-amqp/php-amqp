@@ -18,7 +18,7 @@ $ch = new AMQPChannel($cnn);
 // Declare a new exchange
 $ex = new AMQPExchange($ch);
 $ex->setName('exchange-' . bin2hex(random_bytes(32)));
-$ex->setType(AMQP_EX_TYPE_FANOUT);
+$ex->setType(AMQP\ExchangeType::Fanout);
 $ex->declareExchange();
 
 // Create a new queue
@@ -40,7 +40,7 @@ function consume($message, $queue) {
 	return false;
 }
 
-$q->consume(null, AMQP_AUTOACK, null);
+$q->consume(null, AMQP\ConsumeFlags::AUTOACK, null);
 
 $q->delete();
 $ex->delete();

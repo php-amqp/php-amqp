@@ -15,7 +15,7 @@ $ch = new AMQPChannel($cnn);
 
 $ex = new AMQPExchange($ch);
 $ex->setName('exchange' . bin2hex(random_bytes(32)));
-$ex->setType(AMQP_EX_TYPE_FANOUT);
+$ex->setType(AMQP\ExchangeType::Fanout);
 $ex->declareExchange();
 
 $q = new AMQPQueue($ch);
@@ -26,7 +26,7 @@ $q->bind($ex->getName(), '*');
 
 $ex->publish('');
 
-$msg = $q->get(AMQP_AUTOACK);
+$msg = $q->get(AMQP\ConsumeFlags::AUTOACK);
 echo "MSG1\n";
 var_dump($msg->getBody(), $msg->getRoutingKey(), $msg->getConsumerTag(), $msg->getDeliveryTag(), $msg->getExchangeName());
 

@@ -27,15 +27,15 @@ $queue_1->declareQueue();
 var_dump($queue_1->purge());
 
 $exchange = new \AMQPExchange($extChannel);
-$exchange->setType(AMQP_EX_TYPE_DIRECT);
+$exchange->setType(AMQP\ExchangeType::Direct);
 $exchange->setName($exchange_name);
 $exchange->declareExchange();
 
-$exchange->publish( 'test message', $queue_name, AMQP_NOPARAM, []);
+$exchange->publish( 'test message', $queue_name, AMQP\PublishFlags::NOPARAM, []);
 
 $queue_2 = new \AMQPQueue($extChannel);
 $queue_2->setName($queue_name);
-$queue_2->consume(null, AMQP_NOPARAM, '');
+$queue_2->consume(null, AMQP\ConsumeFlags::NOPARAM, '');
 
 $consumer_tag = $queue_2->getConsumerTag();
 

@@ -44,13 +44,13 @@ class Queue
      * Acknowledge the receipt of a message.
      *
      * This method allows the acknowledgement of a message that is retrieved
-     * without the AMQP_AUTOACK flag through Queue::get() or
+     * without the ConsumeFlags::AUTOACK flag through Queue::get() or
      * Queue::consume()
      *
      * @param int $deliveryTag The message delivery tag of which to
      *                         acknowledge receipt.
      * @param int $flags The only valid flag that can be passed is
-     *                   AMQP_MULTIPLE.
+     *                   AckFlags::MULTIPLE.
      * @throws ConnectionException If the connection to the broker was lost.
      * @throws ChannelException If the channel is not open.
      */
@@ -113,16 +113,16 @@ class Queue
      *                                be made available to the first real callback
      *                                registered. That allows one to have a single
      *                                callback consuming from multiple queues.
-     * @param int $flags A bitmask of any of the flags: AMQP_AUTOACK,
-     *                   AMQP_JUST_CONSUME, AMQP_NB_CONSUME. Note: when
-     *                   AMQP_JUST_CONSUME flag used all other flags
-     *                   (except AMQP_NB_CONSUME) are ignored and
+     * @param int $flags A bitmask of any of the flags: ConsumeFlags::AUTOACK,
+     *                   ConsumeFlags::JUST_CONSUME, ConsumeFlags::NB_CONSUME. Note: when
+     *                   ConsumeFlags::JUST_CONSUME flag used all other flags
+     *                   (except ConsumeFlags::NB_CONSUME) are ignored and
      *                   $consumerTag parameter has no sense.
-     *                   AMQP_JUST_CONSUME flag prevent from sending
+     *                   ConsumeFlags::JUST_CONSUME flag prevent from sending
      *                   `basic.consume` request and just run $callback
      *                   if it provided. Calling method with empty $callback
-     *                   and AMQP_JUST_CONSUME makes no sense.
-     *                   AMQP_NB_CONSUME returns as soon as no further
+     *                   and ConsumeFlags::JUST_CONSUME makes no sense.
+     *                   ConsumeFlags::NB_CONSUME returns as soon as no further
      *                   message is available, instead of throwing on
      *                   read timeout. Non-blocking between messages only:
      *                   a message already being received is read to
@@ -135,7 +135,7 @@ class Queue
      * @throws ChannelException If the channel is not open.
      * @throws ConnectionException If the connection to the broker was lost.
      * @throws EnvelopeException When no queue found for envelope.
-     * @throws QueueException If timeout occurs (except with AMQP_NB_CONSUME)
+     * @throws QueueException If timeout occurs (except with ConsumeFlags::NB_CONSUME)
      *                        or queue is not exists.
      */
     public function consume(?callable $callback = null, ?int $flags = null, ?string $consumerTag = null): void
@@ -173,7 +173,7 @@ class Queue
      *
      * This includes its entire contents of unread or unacknowledged messages.
      *
-     * @param int $flags Optionally AMQP_IFUNUSED can be specified
+     * @param int $flags Optionally DeleteFlags::IFUNUSED can be specified
      *                   to indicate the queue should not be
      *                   deleted until no clients are connected to
      *                   it.
@@ -194,13 +194,13 @@ class Queue
      * present in the queue, this function will return NULL immediately. This
      * is a non blocking alternative to the Queue::consume() method.
      * Currently, the only supported flag for the flags parameter is
-     * AMQP_AUTOACK. If this flag is passed in, then the message returned will
+     * ConsumeFlags::AUTOACK. If this flag is passed in, then the message returned will
      * automatically be marked as acknowledged by the broker as soon as the
      * frames are sent to the client.
      *
      * @param int $flags A bitmask of supported flags for the
      *                   method call. Currently, the only the
-     *                   supported flag is AMQP_AUTOACK. If this
+     *                   supported flag is ConsumeFlags::AUTOACK. If this
      *                   value is not provided, it will use the
      *                   value of ini-setting amqp.auto_ack.
      *
@@ -237,7 +237,7 @@ class Queue
      * Mark the message identified by delivery_tag as explicitly not
      * acknowledged. This method can only be called on messages that have not
      * yet been acknowledged, meaning that messages retrieved with by
-     * Queue::consume() and Queue::get() and using the AMQP_AUTOACK
+     * Queue::consume() and Queue::get() and using the ConsumeFlags::AUTOACK
      * flag are not eligible. When called, the broker will immediately put the
      * message back onto the queue, instead of waiting until the connection is
      * closed. This method is only supported by the RabbitMQ broker. The
@@ -245,8 +245,8 @@ class Queue
      * undefined.
      *
      * @param int $deliveryTag Delivery tag of last message to reject.
-     * @param int $flags AMQP_REQUEUE to requeue the message(s),
-     *                   AMQP_MULTIPLE to nack all previous
+     * @param int $flags AckFlags::REQUEUE to requeue the message(s),
+     *                   AckFlags::MULTIPLE to nack all previous
      *                   unacked messages as well.
      * @throws ConnectionException If the connection to the broker was lost.
      * @throws ChannelException If the channel is not open.
@@ -261,11 +261,11 @@ class Queue
      * Mark the message identified by delivery_tag as explicitly not
      * acknowledged. This method can only be called on messages that have not
      * yet been acknowledged, meaning that messages retrieved with by
-     * Queue::consume() and Queue::get() and using the AMQP_AUTOACK
+     * Queue::consume() and Queue::get() and using the ConsumeFlags::AUTOACK
      * flag are not eligible.
      *
      * @param int $deliveryTag Delivery tag of the message to reject.
-     * @param int $flags AMQP_REQUEUE to requeue the message(s).
+     * @param int $flags AckFlags::REQUEUE to requeue the message(s).
      * @throws ConnectionException If the connection to the broker was lost.
      * @throws ChannelException If the channel is not open.
      */
@@ -365,8 +365,8 @@ class Queue
      * Set the flags on the queue.
      *
      * @param int|null $flags A bitmask of flags:
-     *                        AMQP_DURABLE, AMQP_PASSIVE,
-     *                        AMQP_EXCLUSIVE, AMQP_AUTODELETE.
+     *                        QueueFlags::DURABLE, QueueFlags::PASSIVE,
+     *                        QueueFlags::EXCLUSIVE, QueueFlags::AUTODELETE.
      */
     public function setFlags(?int $flags): void
     {
