@@ -56,6 +56,7 @@
 
 #ifdef PHP_WIN32
     #include "win32/unistd.h"
+    #include <winsock2.h>
 #else
     #include <unistd.h>
     #include <fcntl.h>
@@ -462,16 +463,28 @@ int php_amqp_set_resource_write_timeout(amqp_connection_resource *resource, doub
 
 bool php_amqp_connection_resource_peer_closed(amqp_connection_resource *resource)
 {
-#ifdef PHP_WIN32
-    return false;
-#else
     int fd = amqp_get_sockfd(resource->connection_state);
-    struct pollfd pfd;
-    int res;
 
     if (fd < 0) {
         return true;
     }
+
+#ifdef PHP_WIN32
+    WSAPOLLFD pfd;
+
+    pfd.fd = (SOCKET) fd;
+    pfd.events = POLLRDNORM;
+    pfd.revents = 0;
+
+    if (WSAPoll(&pfd, 1, 0) <= 0) {
+        return false;
+    }
+
+    /* WSAPoll reports the peer's graceful close as POLLHUP, even when unread frames are queued before it */
+    return (pfd.revents & (POLLHUP | POLLERR | POLLNVAL)) != 0;
+#else
+    struct pollfd pfd;
+    int res;
 
     pfd.fd = fd;
     pfd.events = POLLIN | POLLRDHUP;

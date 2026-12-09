@@ -5,6 +5,7 @@ AMQPExchange::publish() fails instead of losing the message when the broker clos
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable is not set";
 elseif (getenv("SKIP_SLOW_TESTS")) print "skip slow test and SKIP_SLOW_TESTS is set";
+elseif (!in_array(PHP_OS_FAMILY, ['Linux', 'Windows'], true)) print "skip peer close behind pending input is only detected on Linux and Windows";
 ?>
 --FILE--
 <?php
