@@ -12,7 +12,7 @@ concurrency:
 jobs:
   prep:
     name: Prepare
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     outputs:
       should_skip: ${{ steps.skip_check.outputs.should_skip }}
       matrix: ${{ steps.extension-matrix.outputs.matrix }}
@@ -113,7 +113,7 @@ jobs:
 
   release:
     name: Upload DLLs to release
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     needs: build
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
     permissions:
