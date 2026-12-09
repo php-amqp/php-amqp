@@ -26,6 +26,7 @@
 
 #include "php.h"
 #include "zend_exceptions.h"
+#include "zend_interfaces.h"
 #include "php_network.h"
 
 #ifdef PHP_WIN32
