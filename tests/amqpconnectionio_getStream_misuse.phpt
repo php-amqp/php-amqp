@@ -66,7 +66,7 @@ int(-1)
 Warning: stream_socket_shutdown(): This socket operation is not allowed on the AMQP connection stream in %s on line %d
 bool(false)
 
-Warning: proc_open(): Cannot represent a stream of type amqp_socket as a File Descriptor in %s on line %d
+Warning: proc_open(): %sannot represent a stream of type amqp_socket as a File Descriptor in %s on line %d
 bool(false)
 bool(true)
 bool(false)
