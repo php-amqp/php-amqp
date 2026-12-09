@@ -48,14 +48,14 @@ jobs:
     if: needs.prep.outputs.should_skip != 'true'
 
     steps:
-      # apt.llvm.org has no LLVM 20 for resolute, the noble packages work on it
+      # Use the runner's own release: packages built for another one can have unresolvable dependencies
       - name: Install clang-format
-        uses: myci-actions/add-deb-repo@43408b9f0225d1c64ba667d59e337c6140383bbe # 11
-        with:
-          repo: 'deb https://apt.llvm.org/noble/ llvm-toolchain-noble-23 main'
-          repo-name: llvm
-          keys-asc: https://apt.llvm.org/llvm-snapshot.gpg.key
-          install: clang-format-23
+        run: |
+          . /etc/os-release
+          curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key | sudo tee /etc/apt/trusted.gpg.d/llvm-snapshot.asc > /dev/null
+          echo "deb https://apt.llvm.org/$VERSION_CODENAME/ llvm-toolchain-$VERSION_CODENAME-23 main" | sudo tee /etc/apt/sources.list.d/llvm.list
+          sudo apt-get update -qq
+          sudo apt-get install -yqq clang-format-23
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
