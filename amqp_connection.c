@@ -30,7 +30,6 @@
 #include "php_ini.h"
 #include "zend_exceptions.h"
 #include "zend_interfaces.h"
-#include "php_network.h"
 
 #ifdef PHP_WIN32
     #if PHP_VERSION_ID >= 80000
@@ -60,6 +59,7 @@
 #include "amqp_channel.h"
 #include "amqp_connection_resource.h"
 #include "amqp_connection.h"
+#include "amqp_connection_internals.h"
 
 zend_class_entry *amqp_connection_class_entry;
 #define this_ce amqp_connection_class_entry
@@ -1803,68 +1803,17 @@ static PHP_METHOD(amqp_connection_class, setConnectionName)
 }
 /* }}} */
 
-/* Socket stream ops that leave the descriptor open on close, as librabbitmq owns it */
-static php_stream_ops php_amqp_socket_stream_ops;
-
-static int php_amqp_socket_stream_close(php_stream *stream, int close_handle)
+/* {{{ proto AMQPConnectionInternals amqp::expose() */
+static PHP_METHOD(amqp_connection_class, expose)
 {
-    pefree(stream->abstract, stream->is_persistent);
-    return 0;
-}
-
-/* {{{ proto resource|null amqp::getSocket() */
-static PHP_METHOD(amqp_connection_class, getSocket)
-{
-    amqp_connection_object *connection;
-    amqp_socket_t *socket;
-    php_stream *stream;
-
     PHP_AMQP_NOPARAMS()
 
-    connection = PHP_AMQP_GET_CONNECTION(getThis());
-
-    if (connection->connection_resource == NULL || !connection->connection_resource->is_connected) {
-        RETURN_NULL();
-    }
-
-    socket = amqp_get_socket(connection->connection_resource->connection_state);
-    if (socket == NULL || amqp_socket_get_sockfd(socket) < 0) {
-        RETURN_NULL();
-    }
-
-    stream = php_stream_sock_open_from_socket((php_socket_t) amqp_socket_get_sockfd(socket), NULL);
-    if (stream == NULL) {
-        RETURN_NULL();
-    }
-
-    /* php_stream_generic_socket_ops is not exported, so derive ours from the stream */
-    if (php_amqp_socket_stream_ops.close != php_amqp_socket_stream_close) {
-        php_amqp_socket_stream_ops = *stream->ops;
-        php_amqp_socket_stream_ops.close = php_amqp_socket_stream_close;
-        php_amqp_socket_stream_ops.label = "amqp_socket";
-    }
-    stream->ops = &php_amqp_socket_stream_ops;
-
-    php_stream_to_zval(stream, return_value);
-}
-/* }}} */
-
-/* {{{ proto bool amqp::isDataPending() */
-static PHP_METHOD(amqp_connection_class, isDataPending)
-{
-    amqp_connection_object *connection;
-
-    PHP_AMQP_NOPARAMS()
-
-    connection = PHP_AMQP_GET_CONNECTION(getThis());
-
-    if (connection->connection_resource == NULL || !connection->connection_resource->is_connected) {
-        RETURN_FALSE;
-    }
-
-    RETURN_BOOL(
-        amqp_frames_enqueued(connection->connection_resource->connection_state) ||
-        amqp_data_in_buffer(connection->connection_resource->connection_state)
+    object_init_ex(return_value, amqp_connection_internals_class_entry);
+    zend_update_property(
+        amqp_connection_internals_class_entry,
+        PHP_AMQP_COMPAT_OBJ_P(return_value),
+        ZEND_STRL("connection"),
+        getThis()
     );
 }
 /* }}} */
@@ -2063,10 +2012,13 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(
     ZEND_ARG_TYPE_INFO(0, connectionName, IS_STRING, 1)
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_connection_class_getSocket, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_connection_class_isDataPending, ZEND_SEND_BY_VAL, 0, _IS_BOOL, 0)
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(
+    arginfo_amqp_connection_class_expose,
+    ZEND_SEND_BY_VAL,
+    0,
+    AMQPConnectionInternals,
+    0
+)
 ZEND_END_ARG_INFO()
 
 zend_function_entry amqp_connection_class_functions[] = {
@@ -2136,8 +2088,7 @@ zend_function_entry amqp_connection_class_functions[] = {
     PHP_ME(amqp_connection_class, getConnectionName, 	arginfo_amqp_connection_class_getConnectionName,		ZEND_ACC_PUBLIC)
     PHP_ME(amqp_connection_class, setConnectionName, 	arginfo_amqp_connection_class_setConnectionName,		ZEND_ACC_PUBLIC)
 
-    PHP_ME(amqp_connection_class, getSocket, 	arginfo_amqp_connection_class_getSocket, 		ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_connection_class, isDataPending, 	arginfo_amqp_connection_class_isDataPending, 		ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_connection_class, expose, 	arginfo_amqp_connection_class_expose, 		ZEND_ACC_PUBLIC)
 
     {NULL, NULL, NULL}
 };

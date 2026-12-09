@@ -496,36 +496,11 @@ class AMQPConnection
     }
 
     /**
-     * Experimental: get the connection's underlying socket as a stream, for use with stream_select().
-     * Pass it to socket_import_stream() to use it with socket_select().
+     * Experimental: expose the connection's internals, e.g. to integrate with an event loop.
      *
-     * librabbitmq may already have read data that the socket no longer reports as readable. Check
-     * isDataPending() before selecting, and consume with AMQP_NB_CONSUME so a partially received frame
-     * does not block:
-     *
-     *     while (true) {
-     *         if (!$connection->isDataPending()) {
-     *             $read = [$connection->getSocket(), $otherStream];
-     *             stream_select($read, $write, $except, 5);
-     *         }
-     *         $queue->consume($callback, AMQP_JUST_CONSUME | AMQP_NB_CONSUME);
-     *     }
-     *
-     * Do not read from, write to or reconfigure the stream. Closing it does not close the connection.
-     * Heartbeats are only sent while calling into the connection, so keep the select timeout below half
-     * the heartbeat interval. Call this again after reconnecting.
-     *
-     * @return resource|null The socket stream, or null when not connected
+     * The returned object can break the connection when misused. See AMQPConnectionInternals.
      */
-    public function getSocket()
-    {
-    }
-
-    /**
-     * Experimental: whether librabbitmq has already read data that is not processed yet.
-     * When true, consume before waiting on the socket returned by getSocket().
-     */
-    public function isDataPending(): bool
+    public function expose(): AMQPConnectionInternals
     {
     }
 }

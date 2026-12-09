@@ -1,5 +1,5 @@
 --TEST--
-AMQPConnection::getSocket() returns a selectable stream
+AMQPConnectionInternals::getSocket() returns a selectable stream
 --SKIPIF--
 <?php
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
@@ -9,10 +9,11 @@ elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable
 <?php
 $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
-var_dump($cnn->getSocket());
+$internals = $cnn->expose();
+var_dump($internals->getSocket());
 
 $cnn->connect();
-$socket = $cnn->getSocket();
+$socket = $internals->getSocket();
 var_dump(get_resource_type($socket));
 var_dump(stream_get_meta_data($socket)['stream_type']);
 
@@ -47,7 +48,7 @@ $q->consume(function (AMQPEnvelope $envelope) {
 }, AMQP_JUST_CONSUME);
 
 $cnn->disconnect();
-var_dump($cnn->getSocket());
+var_dump($internals->getSocket());
 ?>
 ==DONE==
 --EXPECT--
