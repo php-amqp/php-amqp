@@ -8,14 +8,15 @@ elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable
 ?>
 --FILE--
 <?php
-function show(string $label, callable $fn, array $sameErrors = []): void
+function show(string $label, callable $fn, array $sameErrors = [], array $sameClasses = []): void
 {
     try {
         $fn();
         echo $label, ': no error', PHP_EOL;
     } catch (AMQPException $e) {
+        $class = in_array(get_class($e), $sameClasses, true) ? $sameClasses[0] : get_class($e);
         $message = in_array($e->getMessage(), $sameErrors, true) ? $sameErrors[0] : $e->getMessage();
-        echo $label, ': ', get_class($e), ': ', $message, PHP_EOL;
+        echo $label, ': ', $class, ': ', $message, PHP_EOL;
     }
 }
 
@@ -58,8 +59,15 @@ show('sendHeartbeat', fn () => $cnn->io()->sendHeartbeat(), $socketErrors);
 [$cnn, $q, $envelope] = prepare();
 show('publish', fn () => (new AMQPExchange($q->getChannel()))->publish('message', $q->getName()), $socketErrors);
 
+// If the broker's consume-ok is already buffered, basic.consume succeeds and reading the first delivery fails instead,
+// which throws AMQPConnectionException rather than AMQPQueueException
 [$cnn, $q, $envelope] = prepare(0);
-show('consume', fn () => $q->consume(fn () => false), $socketErrors);
+show(
+    'consume',
+    fn () => $q->consume(fn () => false),
+    $socketErrors,
+    [AMQPQueueException::class, AMQPConnectionException::class]
+);
 
 [$cnn, $q, $envelope] = prepare(0);
 show('waitForConfirm', fn () => $q->getChannel()->waitForConfirm(1), $socketErrors);
