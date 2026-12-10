@@ -17,6 +17,8 @@ function show(string $label, callable $fn, array $sameErrors = [], array $sameCl
         $fn();
         echo $label, ': no error', PHP_EOL;
     } catch (AMQPException $e) {
+        // 3.0 reports the namespaced names of the aliased classes
+        $sameClasses = array_map(static fn (string $c) => (new ReflectionClass($c))->getName(), $sameClasses);
         $class = in_array(get_class($e), $sameClasses, true) ? $sameClasses[0] : get_class($e);
         $message = in_array($e->getMessage(), $sameErrors, true) ? $sameErrors[0] : $e->getMessage();
         echo $label, ': ', $class, ': ', $message, PHP_EOL;
