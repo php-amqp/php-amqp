@@ -390,28 +390,18 @@ static PHP_METHOD(AMQPBasicProperties, getClusterId)
 }
 /* }}} */
 
-/* {{{ proto void AMQP\\BasicProperties::__unserialize(array data)
-Accepts data serialized by 2.x under the deprecated class name as well */
-static PHP_METHOD(AMQPBasicProperties, __unserialize)
+/* {{{ proto void AMQP\\BasicProperties::__wakeup()
+Moves properties of data serialized by 2.x under the deprecated class name into place. Native unserialization keeps
+the order of __wakeup() calls, references and the values of properties with hooks. */
+static PHP_METHOD(AMQPBasicProperties, __wakeup)
 {
-    HashTable *data;
+    PHP_AMQP_NOPARAMS()
 
-    if (zend_parse_parameters(ZEND_NUM_ARGS(), "h", &data) == FAILURE) {
-        RETURN_THROWS();
-    }
-
-    php_amqp_unserialize_properties(Z_OBJ_P(getThis()), data);
+    php_amqp_unserialize_legacy_properties(Z_OBJ_P(getThis()));
 }
 /* }}} */
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(
-    arginfo_amqp_basic_properties_class_unserialize,
-    ZEND_SEND_BY_VAL,
-    1,
-    IS_VOID,
-    0
-)
-    ZEND_ARG_TYPE_INFO(0, data, IS_ARRAY, 0)
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_basic_properties_class_wakeup, ZEND_SEND_BY_VAL, 0, IS_VOID, 0)
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_basic_properties_class__construct, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 0)
@@ -569,7 +559,7 @@ zend_function_entry amqp_basic_properties_class_functions[] = {
         PHP_ME(AMQPBasicProperties, getAppId, arginfo_amqp_basic_properties_class_getAppId, ZEND_ACC_PUBLIC)
         PHP_ME(AMQPBasicProperties, getClusterId, arginfo_amqp_basic_properties_class_getClusterId, ZEND_ACC_PUBLIC)
 
-        PHP_ME(AMQPBasicProperties, __unserialize, arginfo_amqp_basic_properties_class_unserialize, ZEND_ACC_PUBLIC)
+        PHP_ME(AMQPBasicProperties, __wakeup, arginfo_amqp_basic_properties_class_wakeup, ZEND_ACC_PUBLIC)
 
     {NULL, NULL, NULL}
 };
@@ -582,6 +572,9 @@ PHP_MINIT_FUNCTION(amqp_basic_properties)
 
     INIT_NS_CLASS_ENTRY(ce, "AMQP", "BasicProperties", amqp_basic_properties_class_functions);
     this_ce = zend_register_internal_class(&ce);
+    /* 2.x data mangles private properties with the deprecated class name, they are unserialized as dynamic properties
+     * first, see __wakeup() */
+    this_ce->ce_flags |= ZEND_ACC_ALLOW_DYNAMIC_PROPERTIES;
     php_amqp_register_deprecated_alias("AMQPBasicProperties", this_ce);
 
     PHP_AMQP_DECLARE_TYPED_PROPERTY(this_ce, "contentType", ZEND_ACC_PRIVATE, IS_STRING, 1);

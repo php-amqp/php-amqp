@@ -32,5 +32,9 @@ void php_amqp_register_deprecated_class(const char *name, zend_class_entry *repl
  * mangled with the deprecated alias of their declaring class */
 void php_amqp_unserialize_properties(zend_object *object, HashTable *data);
 
+/* Moves properties unserialized as dynamic properties because 2.x mangled them with the unnamespaced class name into
+ * their declared properties */
+void php_amqp_unserialize_legacy_properties(zend_object *object);
+
 PHP_MINIT_FUNCTION(amqp_deprecated_aliases);
 PHP_MSHUTDOWN_FUNCTION(amqp_deprecated_aliases);

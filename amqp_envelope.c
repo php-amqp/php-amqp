@@ -291,6 +291,8 @@ PHP_MINIT_FUNCTION(amqp_envelope)
 
     INIT_NS_CLASS_ENTRY(ce, "AMQP", "Envelope", amqp_envelope_class_functions);
     this_ce = zend_register_internal_class_ex(&ce, amqp_basic_properties_class_entry);
+    /* Like AMQP\\BasicProperties, for unserializing 2.x data */
+    this_ce->ce_flags |= ZEND_ACC_ALLOW_DYNAMIC_PROPERTIES;
     php_amqp_register_deprecated_alias("AMQPEnvelope", this_ce);
 
     PHP_AMQP_DECLARE_TYPED_PROPERTY_WITH_DEFAULT(this_ce, "body", ZEND_ACC_PRIVATE, IS_STRING, 0, ZVAL_EMPTY_STRING);

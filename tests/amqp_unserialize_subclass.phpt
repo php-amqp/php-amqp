@@ -6,6 +6,7 @@ if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 ?>
 --FILE--
 <?php
+#[AllowDynamicProperties]
 class Properties extends AMQP\BasicProperties
 {
     public array $shared = [];
@@ -37,6 +38,14 @@ try {
     echo $e->getMessage(), PHP_EOL;
 }
 
+// Dynamic properties keep their references too
+$dynamic = new Properties();
+$dynamic->first = 1;
+$dynamic->second = &$dynamic->first;
+$copy = unserialize(serialize($dynamic));
+$copy->first = 2;
+var_dump($copy->second);
+
 var_dump(unserialize(serialize(new AMQP\Timestamp(1700000000)))->getTimestamp());
 ?>
 --EXPECT--
@@ -51,4 +60,5 @@ array(1) {
   string(6) "shared"
 }
 Cannot assign string to reference held by property Properties::$typed of type int
+int(2)
 float(1700000000)

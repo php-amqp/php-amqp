@@ -5,6 +5,7 @@ namespace AMQP;
 /**
  * stub class representing AMQP\BasicProperties from pecl-amqp
  */
+#[\AllowDynamicProperties]
 class BasicProperties
 {
     private ?string $contentType = null;
@@ -180,9 +181,10 @@ class BasicProperties
     }
 
     /**
-     * Restores an unserialized object, also from data serialized by 2.x under the deprecated class name.
+     * Moves the properties of data serialized by 2.x under the deprecated class name into place. Subclasses overriding
+     * __wakeup() have to call parent::__wakeup() to unserialize such data.
      */
-    public function __unserialize(array $data): void
+    public function __wakeup(): void
     {
     }
 }

@@ -75,6 +75,12 @@ everywhere the constant did. Drop `->value` where a method accepts the enum.
 names, e.g. `get_class($e)` returns `AMQP\QueueException` instead of `AMQPQueueException`. Code comparing class name
 strings needs to be updated, `instanceof` checks do not.
 
+### Unserializing data written by 2.x
+
+Objects serialized by 2.x unserialize into the new classes with their values. A subclass of `AMQP\BasicProperties` or
+`AMQP\Envelope` overriding `__wakeup()` has to call `parent::__wakeup()`, which moves the properties of 2.x data into
+place. Both classes allow dynamic properties for that reason.
+
 ## New connection API
 
 `AMQPConnection` mixes configuration and the connection itself, and its setters only take effect when reconnecting.
