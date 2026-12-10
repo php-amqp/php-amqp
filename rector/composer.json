@@ -3,7 +3,7 @@
   "description": "Rector set migrating to the php-amqp 3.0 API",
   "license": "PHP-3.01",
   "require": {
-    "php": ">=8.2"
+    "php": ">=8.3"
   },
   "autoload-dev": {
     "classmap": [

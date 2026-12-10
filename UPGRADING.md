@@ -1,8 +1,8 @@
 # Changes in 3.0.0
 
-## PHP 8.2 or later is required
+## PHP 8.3 or later is required
 
-Support for PHP 7.4, 8.0 and 8.1 has been removed.
+Support for PHP 7.4, 8.0, 8.1 and 8.2 has been removed.
 
 ## Classes moved into the `AMQP` namespace
 

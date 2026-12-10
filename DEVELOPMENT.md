@@ -15,7 +15,7 @@ docker compose up
 For the impatient to not wait for all containers to finish building, only start a single container:
 
 ```commandline
-docker compose up debian-82
+docker compose up debian-83
 ```
 
 The command will start the development environment in the foreground. This is quite nice as it will conveniently surface
@@ -25,20 +25,19 @@ all the logs, especially the RabbitMQ logs.
 
 Various development containers are provided:
 
-- `debian-82`: PHP 8.2 on Debian 12 ("Bookworm") with debug build enabled
 - `debian-83`: PHP 8.3 on Debian 12 ("Bookworm") with debug build enabled
 - `debian-84`: PHP 8.4 on Debian 13 ("Trixie") with debug build enabled
 - `debian-85`: PHP 8.5 on Debian 13 ("Trixie") with debug build enabled
-- `ubuntu-82` to `ubuntu-85`: PHP 8.2 to 8.5 on Ubuntu 24 ("Noble")
-- `centos-82` to `centos-85`: PHP 8.2 to 8.5 on CentOS Stream 10
+- `ubuntu-83` to `ubuntu-85`: PHP 8.3 to 8.5 on Ubuntu 24 ("Noble")
+- `centos-83` to `centos-85`: PHP 8.3 to 8.5 on CentOS Stream 10
 
 To enter the container, run this command:
 
 ```
-docker compose exec debian-82 bash
+docker compose exec debian-83 bash
 ```
 
-You will automatically land in `/src/build/debian-82`, which is the container specific build dir. The whole source
+You will automatically land in `/src/build/debian-83`, which is the container specific build dir. The whole source
 tree is mounted to `/src`.
 
 ### Building the extension
