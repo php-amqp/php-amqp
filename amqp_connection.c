@@ -71,11 +71,15 @@ zend_object_handlers amqp_connection_object_handlers;
 #define PHP_AMQP_EXTRACT_CONNECTION_STR(name)                                                                          \
     zdata = NULL;                                                                                                      \
     if (ini_arr && (zdata = zend_hash_str_find(HASH_OF(ini_arr), ZEND_STRL(name))) != NULL) {                          \
-        SEPARATE_ZVAL(zdata);                                                                                          \
-        convert_to_string(zdata);                                                                                      \
+        ZVAL_DEREF(zdata);                                                                                             \
     }                                                                                                                  \
-    if (zdata && Z_STRLEN_P(zdata) > 0) {                                                                              \
-        zend_update_property_string(this_ce, Z_OBJ_P(getThis()), ZEND_STRL(name), Z_STRVAL_P(zdata));                  \
+    /* An explicitly passed value, even an empty one, overrides the INI default */                                     \
+    if (zdata && Z_TYPE_P(zdata) == IS_NULL) {                                                                         \
+        zend_update_property_null(this_ce, Z_OBJ_P(getThis()), ZEND_STRL(name));                                       \
+    } else if (zdata) {                                                                                                \
+        zend_string *str = zval_get_string(zdata);                                                                     \
+        zend_update_property_str(this_ce, Z_OBJ_P(getThis()), ZEND_STRL(name), str);                                   \
+        zend_string_release(str);                                                                                      \
     } else if (strlen(zend_ini_string_literal("amqp." name)) > 0) {                                                    \
         zend_update_property_string(                                                                                   \
             this_ce,                                                                                                   \

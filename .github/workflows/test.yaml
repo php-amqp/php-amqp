@@ -89,7 +89,7 @@ jobs:
           php-version: ${{ matrix.php-version }}
           extensions: json
           coverage: none
-          tools: composer:2.11.3
+          tools: composer:2.11.4
         env:
           debug: true
 

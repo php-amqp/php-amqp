@@ -1,0 +1,51 @@
+#!/usr/bin/env php
+<?php
+
+namespace AMQP;
+
+require_once __DIR__ . '/functions.php';
+
+$options = getopt('', ['title:'], $restIndex);
+$range = $_SERVER['argv'][$restIndex] ?? null;
+
+if ($range === null) {
+    printf(
+        "%1\$s [--title=<pull request title>] <revision range>\ne.g. %1\$s origin/latest..HEAD\n",
+        basename($_SERVER['argv'][0])
+    );
+    exit(1);
+}
+
+$subjects = [];
+$commits = getCommits($range);
+
+if (isset($options['title'])) {
+    // Squash merges take the pull request title as the commit subject, or the commit's own subject when there is only one
+    $subjects['Pull request title'] = $options['title'];
+    $commits = count($commits) === 1 ? $commits : [];
+}
+
+foreach ($commits as $commit) {
+    $subjects[sprintf('Commit %s', $commit['hash'])] = $commit['subject'];
+}
+
+$invalid = 0;
+foreach ($subjects as $source => $subject) {
+    if (parseConventionalCommit($subject) === null) {
+        printf("%s is not a conventional commit message: \"%s\"\n", $source, $subject);
+        $invalid++;
+    }
+}
+
+if ($invalid > 0) {
+    echo <<<EOT
+
+Use "<type>(<optional scope>): <description>", e.g. "fix(connection): release the socket on close".
+Types: build, chore, ci, docs, feat, fix, perf, refactor, revert, style, test. Mark breaking changes with "!" after the
+type or scope, or with a "BREAKING CHANGE:" line in the commit body. See https://www.conventionalcommits.org/
+
+EOT;
+    exit(1);
+}
+
+printf("%d message(s) follow the conventional commit format\n", count($subjects));

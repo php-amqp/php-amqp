@@ -103,11 +103,28 @@ reason `pamqp-stubs-validate` exists to validate that the two sources of informa
 pamqp-stubs-validate
 ```
 
+# Commit messages
+
+PHP AMQP uses [conventional commits](https://www.conventionalcommits.org/), because the changelog is generated from
+them. Write the subject as `<type>(<optional scope>): <description>`, for example
+`fix(connection): release the socket on close`. Valid types are `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`,
+`refactor`, `revert`, `style` and `test`. Mark a breaking change with `!` after the type or scope, or with a
+`BREAKING CHANGE:` line in the commit body.
+
+Pull requests are squash merged, so the pull request title becomes the commit subject on `latest`. For a single commit
+pull request, GitHub uses the commit subject instead. CI checks both. To check your commits locally, run:
+
+```commandline
+pamqp-commits-validate origin/latest..HEAD
+```
+
 # Release management
 
 Say we want to release "1.10.11" next. We first run `./infra/tools/pamqp-release-cut 1.10.11`. This will update the
-version numbers and pre-populate the changelog with the latest git commits between the previous version and now. It will
-prompt you to edit the changelog. Once the release is done it tells you what to do next.
+version numbers and pre-populate the changelog from the conventional commits between the previous version and now:
+features, bug fixes, performance improvements, reverts, documentation and breaking changes. Build, CI, test, refactoring
+and chore commits are left out. It will prompt you to edit the changelog, then writes it to both `CHANGELOG.md` and
+`package.xml`. Once the release is done it tells you what to do next.
 Pushing the tag triggers the Windows workflow, which builds the DLLs and uploads them to a draft GitHub release for the
-tag. Review and publish that release.
+tag, with the release's section of `CHANGELOG.md` as release notes. Review and publish that release.
 Run `./infra/tools/pamqp-release-finalize 1.10.12dev` to bring latest back into development mode afterward.

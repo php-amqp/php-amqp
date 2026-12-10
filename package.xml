@@ -22,8 +22,8 @@
         <email>pinepain@gmail.com</email>
         <active>yes</active>
     </developer>
-    <date>2026-01-02</date>
-    <time>12:21:10</time>
+    <date>2026-12-10</date>
+    <time>09:27:02</time>
     <version>
         <release>3.0.0dev</release>
         <api>3.0.0dev</api>
@@ -33,16 +33,17 @@
         <api>devel</api>
     </stability>
     <license uri="http://www.php.net/license">PHP License</license>
-    <notes><![CDATA[
+    <notes><![CDATA[ - Build(deps): update dependency composer to v2.11.4 (renovate[bot]) (https://github.com/php-amqp/php-amqp/issues/716)
 
 For a complete list of changes see:
-https://github.com/php-amqp/php-amqp/compare/v2.2.0...latest
+https://github.com/php-amqp/php-amqp/compare/v2.3.0...latest
 ]]></notes>
     <contents>
         <dir name="/">
             <file name="config.m4" role="src"/>
             <file name="config.w32" role="src"/>
             <file name="benchmark.php" role="doc"/>
+            <file name="CHANGELOG.md" role="doc"/>
             <file name="CREDITS" role="doc"/>
             <file name="LICENSE" role="doc"/>
             <file name="tests/_fake_broker.php.inc" role="test"/>
@@ -54,6 +55,8 @@ https://github.com/php-amqp/php-amqp/compare/v2.2.0...latest
             <file name="amqp_channel.h" role="src"/>
             <file name="amqp_connection.c" role="src"/>
             <file name="amqp_connection.h" role="src"/>
+            <file name="amqp_connection_io.c" role="src"/>
+            <file name="amqp_connection_io.h" role="src"/>
             <file name="amqp_connection_resource.c" role="src"/>
             <file name="amqp_connection_resource.h" role="src"/>
             <file name="amqp_decimal.c" role="src"/>
@@ -80,6 +83,8 @@ https://github.com/php-amqp/php-amqp/compare/v2.2.0...latest
             <file name="tests/004-queue-consume-nested.phpt" role="test"/>
             <file name="tests/004-queue-consume-orphaned.phpt" role="test"/>
             <file name="tests/amqp_headers_wire_types.phpt" role="test"/>
+            <file name="tests/amqp_serialization_error_aborts_request.phpt" role="test"/>
+            <file name="tests/amqp_set_argument_overwrite_and_copy_on_write.phpt" role="test"/>
             <file name="tests/amqp_version.phpt" role="test"/>
             <file name="tests/amqpbasicproperties.phpt" role="test"/>
             <file name="tests/amqpbasicproperties_nullability.phpt" role="test"/>
@@ -92,9 +97,13 @@ https://github.com/php-amqp/php-amqp/compare/v2.2.0...latest
             <file name="tests/amqpchannel_construct_ini_global_prefetch_size.phpt" role="test"/>
             <file name="tests/amqpchannel_construct_ini_prefetch_count.phpt" role="test"/>
             <file name="tests/amqpchannel_construct_ini_prefetch_size.phpt" role="test"/>
+            <file name="tests/amqpchannel_construct_twice.phpt" role="test"/>
             <file name="tests/amqpchannel_getChannelId.phpt" role="test"/>
             <file name="tests/amqpchannel_get_connection.phpt" role="test"/>
             <file name="tests/amqpchannel_multi_channel_connection.phpt" role="test"/>
+            <file name="tests/amqpchannel_prefetch_size_above_limit_64bit.phpt" role="test"/>
+            <file name="tests/amqpchannel_qos_out_of_range.phpt" role="test"/>
+            <file name="tests/amqpchannel_reuse_freed_slot.phpt" role="test"/>
             <file name="tests/amqpchannel_set_global_prefetch_count.phpt" role="test"/>
             <file name="tests/amqpchannel_set_global_prefetch_size.phpt" role="test"/>
             <file name="tests/amqpchannel_set_prefetch_and_global_prefetch_count.phpt" role="test"/>
@@ -104,11 +113,15 @@ https://github.com/php-amqp/php-amqp/compare/v2.2.0...latest
             <file name="tests/amqpchannel_slots_usage.phpt" role="test"/>
             <file name="tests/amqpchannel_validation.phpt" role="test"/>
             <file name="tests/amqpchannel_var_dump.phpt" role="test"/>
+            <file name="tests/amqpchannel_waitForConfirm_multiple_channels.phpt" role="test"/>
+            <file name="tests/amqpchannel_wait_callback_closes_channel.phpt" role="test"/>
             <file name="tests/amqpchannel_wait_fork_in_callback.phpt" role="test"/>
             <file name="tests/amqpchannel_wait_sibling_close.phpt" role="test"/>
+            <file name="tests/amqpconnection_cert_without_cacert.phpt" role="test"/>
             <file name="tests/amqpconnection_connect_login_failure.phpt" role="test"/>
             <file name="tests/amqpconnection_connection_getters.phpt" role="test"/>
             <file name="tests/amqpconnection_construct_basic.phpt" role="test"/>
+            <file name="tests/amqpconnection_construct_empty_tls_params.phpt" role="test"/>
             <file name="tests/amqpconnection_construct_ini_read_timeout.phpt" role="test"/>
             <file name="tests/amqpconnection_construct_ini_timeout.phpt" role="test"/>
             <file name="tests/amqpconnection_construct_ini_timeout_and_read_timeout.phpt" role="test"/>
@@ -122,6 +135,9 @@ https://github.com/php-amqp/php-amqp/compare/v2.2.0...latest
             <file name="tests/amqpconnection_construct_with_timeout_and_read_timeout.phpt" role="test"/>
             <file name="tests/amqpconnection_construct_with_verify_false.phpt" role="test"/>
             <file name="tests/amqpconnection_construct_with_write_timeout.phpt" role="test"/>
+            <file name="tests/amqpconnection_default_ca.phpt" role="test"/>
+            <file name="tests/amqpconnection_default_ca_ini.phpt" role="test"/>
+            <file name="tests/amqpconnection_default_ca_unsupported.phpt" role="test"/>
             <file name="tests/amqpconnection_fork_inherited.phpt" role="test"/>
             <file name="tests/amqpconnection_fork_persistent.phpt" role="test"/>
             <file name="tests/amqpconnection_fork_reconnect.phpt" role="test"/>
@@ -135,7 +151,9 @@ https://github.com/php-amqp/php-amqp/compare/v2.2.0...latest
             <file name="tests/amqpconnection_persistent_construct_basic.phpt" role="test"/>
             <file name="tests/amqpconnection_persistent_handles.phpt" role="test"/>
             <file name="tests/amqpconnection_persistent_in_use.phpt" role="test"/>
+            <file name="tests/amqpconnection_persistent_key_credentials_ambiguity.phpt" role="test"/>
             <file name="tests/amqpconnection_persistent_reusable.phpt" role="test"/>
+            <file name="tests/amqpconnection_serialize.phpt" role="test"/>
             <file name="tests/amqpconnection_setConnectionName.phpt" role="test"/>
             <file name="tests/amqpconnection_setHost.phpt" role="test"/>
             <file name="tests/amqpconnection_setLogin.phpt" role="test"/>
@@ -153,6 +171,7 @@ https://github.com/php-amqp/php-amqp/compare/v2.2.0...latest
             <file name="tests/amqpconnection_setRpcTimeout_string.phpt" role="test"/>
             <file name="tests/amqpconnection_setSaslMethod.phpt" role="test"/>
             <file name="tests/amqpconnection_setSaslMethod_invalid.phpt" role="test"/>
+            <file name="tests/amqpconnection_setSaslMethod_out_of_32bit_range.phpt" role="test"/>
             <file name="tests/amqpconnection_setTimeout_deprecated.phpt" role="test"/>
             <file name="tests/amqpconnection_setTimeout_float.phpt" role="test"/>
             <file name="tests/amqpconnection_setTimeout_int.phpt" role="test"/>
@@ -164,12 +183,21 @@ https://github.com/php-amqp/php-amqp/compare/v2.2.0...latest
             <file name="tests/amqpconnection_setWriteTimeout_out_of_range.phpt" role="test"/>
             <file name="tests/amqpconnection_setWriteTimeout_string.phpt" role="test"/>
             <file name="tests/amqpconnection_tls_basic.phpt" role="test"/>
+            <file name="tests/amqpconnection_tls_default_ca.phpt" role="test"/>
             <file name="tests/amqpconnection_tls_mtls.phpt" role="test"/>
             <file name="tests/amqpconnection_tls_sasl.phpt" role="test"/>
             <file name="tests/amqpconnection_toomanychannels.phpt" role="test"/>
             <file name="tests/amqpconnection_validation.phpt" role="test"/>
             <file name="tests/amqpconnection_var_dump.phpt" role="test"/>
+            <file name="tests/amqpconnectionio.phpt" role="test"/>
+            <file name="tests/amqpconnectionio_getStream.phpt" role="test"/>
+            <file name="tests/amqpconnectionio_getStream_curl.phpt" role="test"/>
+            <file name="tests/amqpconnectionio_getStream_misuse.phpt" role="test"/>
+            <file name="tests/amqpconnectionio_getStream_sockets.phpt" role="test"/>
+            <file name="tests/amqpconnectionio_hasBufferedInput.phpt" role="test"/>
+            <file name="tests/amqpconnectionio_sendHeartbeat.phpt" role="test"/>
             <file name="tests/amqpdecimal.phpt" role="test"/>
+            <file name="tests/amqpdecimal_significand_above_limit_64bit.phpt" role="test"/>
             <file name="tests/amqpenvelope_construct.phpt" role="test"/>
             <file name="tests/amqpenvelope_get_accessors.phpt" role="test"/>
             <file name="tests/amqpenvelope_var_dump.phpt" role="test"/>
@@ -192,11 +220,13 @@ https://github.com/php-amqp/php-amqp/compare/v2.2.0...latest
             <file name="tests/amqpexchange_get_connection.phpt" role="test"/>
             <file name="tests/amqpexchange_invalid_type.phpt" role="test"/>
             <file name="tests/amqpexchange_name.phpt" role="test"/>
+            <file name="tests/amqpexchange_publish_after_missed_heartbeats.phpt" role="test"/>
             <file name="tests/amqpexchange_publish_basic.phpt" role="test"/>
             <file name="tests/amqpexchange_publish_confirms.phpt" role="test"/>
             <file name="tests/amqpexchange_publish_confirms_consume.phpt" role="test"/>
             <file name="tests/amqpexchange_publish_conversion_exception.phpt" role="test"/>
             <file name="tests/amqpexchange_publish_empty_routing_key.phpt" role="test"/>
+            <file name="tests/amqpexchange_publish_headers_no_leak_on_closed_channel.phpt" role="test"/>
             <file name="tests/amqpexchange_publish_mandatory.phpt" role="test"/>
             <file name="tests/amqpexchange_publish_mandatory_consume.phpt" role="test"/>
             <file name="tests/amqpexchange_publish_mandatory_multiple_channels_pitfall.phpt" role="test"/>
@@ -228,14 +258,24 @@ https://github.com/php-amqp/php-amqp/compare/v2.2.0...latest
             <file name="tests/amqpqueue_bind_null_routing_key.phpt" role="test"/>
             <file name="tests/amqpqueue_cancel.phpt" role="test"/>
             <file name="tests/amqpqueue_construct_basic.phpt" role="test"/>
+            <file name="tests/amqpqueue_consume_after_cancel.phpt" role="test"/>
             <file name="tests/amqpqueue_consume_basic.phpt" role="test"/>
+            <file name="tests/amqpqueue_consume_callback_return_value_leak.phpt" role="test"/>
+            <file name="tests/amqpqueue_consume_close_channel_in_callback.phpt" role="test"/>
             <file name="tests/amqpqueue_consume_confirm_exception.phpt" role="test"/>
+            <file name="tests/amqpqueue_consume_delivery_on_unknown_channel.phpt" role="test"/>
             <file name="tests/amqpqueue_consume_fork_in_callback.phpt" role="test"/>
-            <file name="tests/amqpqueue_consume_multiple.phpt" role="test"/>
             <file name="tests/amqpqueue_consume_invalid_channel.phpt" role="test"/>
+            <file name="tests/amqpqueue_consume_multiple.phpt" role="test"/>
             <file name="tests/amqpqueue_consume_multiple_no_doubles.phpt" role="test"/>
+            <file name="tests/amqpqueue_consume_nonblock.phpt" role="test"/>
+            <file name="tests/amqpqueue_consume_nonblocking.phpt" role="test"/>
             <file name="tests/amqpqueue_consume_nonexistent.phpt" role="test"/>
             <file name="tests/amqpqueue_consume_null_consumer_key.phpt" role="test"/>
+            <file name="tests/amqpqueue_consume_orphaned_channel_message_leak.phpt" role="test"/>
+            <file name="tests/amqpqueue_consume_publish_confirms_multiple_channels.phpt" role="test"/>
+            <file name="tests/amqpqueue_consume_server_closes_channel.phpt" role="test"/>
+            <file name="tests/amqpqueue_consume_server_closes_connection.phpt" role="test"/>
             <file name="tests/amqpqueue_consume_timeout.phpt" role="test"/>
             <file name="tests/amqpqueue_declare_basic.phpt" role="test"/>
             <file name="tests/amqpqueue_declare_with_arguments.phpt" role="test"/>
@@ -245,6 +285,7 @@ https://github.com/php-amqp/php-amqp/compare/v2.2.0...latest
             <file name="tests/amqpqueue_get_basic.phpt" role="test"/>
             <file name="tests/amqpqueue_get_channel.phpt" role="test"/>
             <file name="tests/amqpqueue_get_connection.phpt" role="test"/>
+            <file name="tests/amqpqueue_get_connection_lost_while_reading_body.phpt" role="test"/>
             <file name="tests/amqpqueue_get_empty_body.phpt" role="test"/>
             <file name="tests/amqpqueue_get_headers.phpt" role="test"/>
             <file name="tests/amqpqueue_get_nonexistent.phpt" role="test"/>
@@ -262,6 +303,8 @@ https://github.com/php-amqp/php-amqp/compare/v2.2.0...latest
             <file name="tests/amqpqueue_unbind_basic_headers_arguments.phpt" role="test"/>
             <file name="tests/amqpqueue_var_dump.phpt" role="test"/>
             <file name="tests/amqptimestamp.phpt" role="test"/>
+            <file name="tests/amqptimestamp_max_and_nan.phpt" role="test"/>
+            <file name="tests/amqptype_integer_keyed_unsupported_value.phpt" role="test"/>
             <file name="tests/bug_17831.phpt" role="test"/>
             <file name="tests/bug_19707.phpt" role="test"/>
             <file name="tests/bug_19840.phpt" role="test"/>
@@ -290,6 +333,7 @@ https://github.com/php-amqp/php-amqp/compare/v2.2.0...latest
             <file name="stubs/AMQPChannelException.php" role="doc"/>
             <file name="stubs/AMQPConnection.php" role="doc"/>
             <file name="stubs/AMQPConnectionException.php" role="doc"/>
+            <file name="stubs/AMQPConnectionIO.php" role="doc"/>
             <file name="stubs/AMQPDecimal.php" role="doc"/>
             <file name="stubs/AMQPEnvelope.php" role="doc"/>
             <file name="stubs/AMQPEnvelopeException.php" role="doc"/>
@@ -319,6 +363,116 @@ https://github.com/php-amqp/php-amqp/compare/v2.2.0...latest
         <configureoption default="autodetect" name="with-librabbitmq-dir" prompt="Set the path to librabbitmq install prefix"/>
     </extsrcrelease>
     <changelog>
+        <release>
+            <date>2026-12-09</date>
+            <time>19:16:59</time>
+            <version>
+                <release>2.3.0</release>
+                <api>2.3.0</api>
+            </version>
+            <stability>
+                <release>stable</release>
+                <api>stable</api>
+            </stability>
+            <license uri="http://www.php.net/license">PHP License</license>
+            <notes><![CDATA[- Add AMQPConnection::io() for event loop integration (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/issues/605)
+ - Build publish headers table after the channel check (Ilia Alshanetsky <ilia@ilia.ws>) (https://github.com/php-amqp/php-amqp/issues/636)
+ - Build(deps): automerge non-major Renovate updates (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/issues/704)
+ - Build(deps): bump actions/checkout from 6.0.3 to 7.0.1 (dependabot[bot]) (https://github.com/php-amqp/php-amqp/issues/680)
+ - Build(deps): bump awalsh128/cache-apt-pkgs-action from 1.6.0 to 2.0.0 (dependabot[bot]) (https://github.com/php-amqp/php-amqp/issues/679)
+ - Build(deps): bump awalsh128/cache-apt-pkgs-action from 2.0.0 to 2.0.3 (dependabot[bot]) (https://github.com/php-amqp/php-amqp/issues/687)
+ - Build(deps): bump fkirc/skip-duplicate-actions from 5.3.1 to 5.3.2 (dependabot[bot]) (https://github.com/php-amqp/php-amqp/issues/683)
+ - Build(deps): bump fkirc/skip-duplicate-actions from 5.3.2 to 5.3.3 (dependabot[bot]) (https://github.com/php-amqp/php-amqp/issues/688)
+ - Build(deps): bump shivammathur/setup-php from 2.37.1 to 2.40.0 (dependabot[bot]) (https://github.com/php-amqp/php-amqp/issues/682)
+ - Build(deps): pin dependencies (renovate[bot]) (https://github.com/php-amqp/php-amqp/issues/705)
+ - Build(deps): stop Renovate reading docker-image:// references as credentials (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/issues/711)
+ - Build(deps): switch from Dependabot to Renovate (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/issues/690)
+ - Build(deps): update actions/checkout action to v6.1.0 (renovate[bot]) (https://github.com/php-amqp/php-amqp/issues/707)
+ - Build(deps): update actions/checkout action to v7 (renovate[bot]) (https://github.com/php-amqp/php-amqp/issues/708)
+ - Build(deps): update alpine docker tag to v3.25.0 (renovate[bot]) (https://github.com/php-amqp/php-amqp/issues/697)
+ - Build(deps): update awalsh128/cache-apt-pkgs-action action to v2.0.4 (renovate[bot]) (https://github.com/php-amqp/php-amqp/issues/692)
+ - Build(deps): update dependency clang-format to v23 (renovate[bot]) (https://github.com/php-amqp/php-amqp/issues/700)
+ - Build(deps): update dependency composer to v2.11.3 (renovate[bot]) (https://github.com/php-amqp/php-amqp/issues/693)
+ - Build(deps): update dependency librabbitmq to v0.18.1 (renovate[bot]) (https://github.com/php-amqp/php-amqp/issues/694)
+ - Build(deps): update dependency slevomat/coding-standard to v8.32.0 (renovate[bot]) (https://github.com/php-amqp/php-amqp/issues/698)
+ - Build(deps): update dependency ubuntu to v26 (renovate[bot]) (https://github.com/php-amqp/php-amqp/issues/710)
+ - Build(deps): update docker/dockerfile docker tag to v1.29.0 (renovate[bot]) (https://github.com/php-amqp/php-amqp/issues/699)
+ - Build(deps): update fkirc/skip-duplicate-actions action to v5.3.3 (renovate[bot]) (https://github.com/php-amqp/php-amqp/issues/706)
+ - Build(deps): update librabbitmq-master digest to 67154e5 (renovate[bot]) (https://github.com/php-amqp/php-amqp/issues/691)
+ - Build(deps): update php docker tag to v8.5.13 (renovate[bot]) (https://github.com/php-amqp/php-amqp/issues/695)
+ - Build(deps): update quay.io/centos/centos docker tag to v10 (renovate[bot]) (https://github.com/php-amqp/php-amqp/issues/701)
+ - Build(deps): update rabbitmq docker tag to v3.13.7 (renovate[bot]) (https://github.com/php-amqp/php-amqp/issues/696)
+ - Build(deps): update ubuntu docker tag to v26 (renovate[bot]) (https://github.com/php-amqp/php-amqp/issues/702)
+ - Build(deps-dev): bump phpstan/phpdoc-parser from 2.3.2 to 2.6.0 (dependabot[bot]) (https://github.com/php-amqp/php-amqp/issues/684)
+ - Build(deps-dev): bump phpstan/phpdoc-parser from 2.6.0 to 2.6.1 (dependabot[bot]) (https://github.com/php-amqp/php-amqp/issues/689)
+ - Build(deps-dev): bump slevomat/coding-standard from 8.29.0 to 8.32.0 (dependabot[bot]) (https://github.com/php-amqp/php-amqp/issues/685)
+ - Build(deps-dev): bump squizlabs/php_codesniffer from 4.0.1 to 4.0.4 (dependabot[bot]) (https://github.com/php-amqp/php-amqp/issues/644)
+ - Build(deps-dev): bump symplify/easy-coding-standard from 13.2.1 to 13.3.25 (dependabot[bot]) (https://github.com/php-amqp/php-amqp/issues/681)
+ - Build(docker): install the remi release matching the CentOS major (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/issues/709)
+ - Ci(windows): build and test Windows DLLs with GitHub Actions (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/issues/686)
+ - Ci: cancel superseded Test runs on the same branch (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/issues/645)
+ - Ci: fix PHP 8.6 and PHP 7.4 test failures (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/issues/667)
+ - Ci: install clang-format from the runner's own LLVM repository (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/issues/712)
+ - Ci: test against librabbitmq 0.16.0, 0.17.0 and 0.18.1 (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/issues/666)
+ - Feat(connection): support the default CA certificates for TLS (#602) (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/issues/670)
+ - Feat(exchange): treat various SSL and TCP errors as a more specific `AMQPConnectionException` instead of just `AMQPException` (Thomas Unterreitmeier <t.unterreitmeier@icloud.com>) (https://github.com/php-amqp/php-amqp/issues/571)
+ - Feat(queue): add AMQP_NB_CONSUME flag for non-blocking consume (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/issues/651)
+ - Include verify flag in persistent connection hash key (Ilia Alshanetsky <ilia@ilia.ws>) (https://github.com/php-amqp/php-amqp/issues/632)
+ - Make AMQPConnection and AMQPChannel not serializable (Nicolas Grekas <nicolas.grekas@gmail.com>) (https://github.com/php-amqp/php-amqp/issues/640)
+ - Populate clusterId on received messages (Ilia Alshanetsky <ilia@ilia.ws>) (https://github.com/php-amqp/php-amqp/issues/637)
+ - Re-check channel resource between consume iterations (Ilia Alshanetsky <ilia@ilia.ws>) (https://github.com/php-amqp/php-amqp/issues/634)
+ - Reject TLS client cert/key without a CA certificate (Ilia Alshanetsky <ilia@ilia.ws>) (https://github.com/php-amqp/php-amqp/issues/633)
+ - Test: check for amqp extension in SKIPIF of recently added tests (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/issues/646)
+ - Test: make nested consumer test independent of delivery order (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/issues/669)
+ - Update stub formatters (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/issues/608)
+ - Fix crash serializing integer-keyed arrays and guard against reentrancy (Ilia Alshanetsky <ilia@ilia.ws>) (https://github.com/php-amqp/php-amqp/issues/635)
+ - Fix(build): check explicit librabbitmq prefixes during cross-compilation (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/commit/2ae354a)
+ - Fix(channel): keep confirms read for other channels of the same connection (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/issues/713)
+ - Fix(channel): re-check channel between waitForConfirm/waitForBasicReturn iterations (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/issues/647)
+ - Fix(channel): release previous channel when AMQPChannel::__construct() is called again (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/issues/650)
+ - Fix(channel): revalidate channels after callbacks and preserve RPC results (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/commit/0da3b04)
+ - Fix(channel): route broker close frames to the originating channel (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/commit/84b4947)
+ - Fix(channel): stop constructing the channel when registering its slot fails (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/issues/665)
+ - Fix(channel): validate prefetch size and count in AMQPChannel::qos() (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/issues/661)
+ - Fix(codec): preserve AMQP field values and validate wire lengths (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/commit/c5356b0)
+ - Fix(connection): do not use or close connection inherited by forked child process (Dmitry Emelyanov <gilberg.vrn@gmail.com>) (https://github.com/php-amqp/php-amqp/issues/641)
+ - Fix(connection): find free channel slots below the used slots count (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/issues/653)
+ - Fix(connection): length-prefix strings in the persistent connection key (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/issues/658)
+ - Fix(connection): let empty constructor cacert/cert/key override INI defaults (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/issues/715)
+ - Fix(connection): parse setSaslMethod() argument into a zend_long (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/issues/649)
+ - Fix(connection): release persistent checkout handles and reset RPC timeouts (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/commit/6b7d73e)
+ - Fix(connection): validate TLS, SASL and timeout options (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/commit/f2ad239)
+ - Fix(exchange): fail publish when the broker already closed the connection (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/issues/714)
+ - Fix(properties): compare unsigned 64 bit header values against ZEND_LONG_MAX (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/issues/664)
+ - Fix(queue): avoid double free in AMQPQueue::get() when reading the body fails (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/issues/648)
+ - Fix(queue): bounds-check the delivery channel id in AMQPQueue::consume() (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/issues/652)
+ - Fix(queue): release the consume callback's return value (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/issues/659)
+ - Fix(queue): release the converted message on consume() error paths (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/issues/660)
+ - Fix(queue): report broker close reasons received while consuming (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/issues/656)
+ - Fix(queue): requeue deliveries buffered for a cancelled consumer instead of throwing (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/issues/671)
+ - Fix(queue): validate broker-supplied channel before indexing channel slots (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/issues/657)
+ - Fix(timestamp): reject NAN and serialize AMQPTimestamp::MAX portably (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/issues/662)
+ - Fix(transport): preserve SIGPIPE handling during publish and teardown (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/commit/c84ea39)
+ - Fix(type): keep the integer key buffer alive while it is used (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/issues/663)
+ - Fix: abort requests when serializing headers or arguments throws (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/issues/655)
+ - Fix: let setArgument() overwrite arguments and separate the arguments array (Lars Strojny <lars@strojny.net>) (https://github.com/php-amqp/php-amqp/issues/654)
+ - Fix: support PHP 8.6 (Renat Bilalov <renatbilalov@gmail.com>) (https://github.com/php-amqp/php-amqp/issues/643)
+ - Bump actions/checkout from 4.1.1 to 4.1.7 (dependabot[bot]) (https://github.com/php-amqp/php-amqp/issues/569)
+ - Bump actions/checkout from 6.0.1 to 6.0.2 (dependabot[bot]) (https://github.com/php-amqp/php-amqp/issues/613)
+ - Bump actions/checkout from 6.0.2 to 6.0.3 (dependabot[bot]) (https://github.com/php-amqp/php-amqp/issues/625)
+ - Bump dealerdirect/phpcodesniffer-composer-installer from 1.2.0 to 1.2.1 (dependabot[bot]) (https://github.com/php-amqp/php-amqp/issues/621)
+ - Bump phpstan/phpdoc-parser from 2.3.0 to 2.3.1 (dependabot[bot]) (https://github.com/php-amqp/php-amqp/issues/612)
+ - Bump phpstan/phpdoc-parser from 2.3.1 to 2.3.2 (dependabot[bot]) (https://github.com/php-amqp/php-amqp/issues/615)
+ - Bump shivammathur/setup-php from 2.36.0 to 2.37.1 in /.github/workflows (dependabot[bot]) (https://github.com/php-amqp/php-amqp/issues/624)
+ - Bump slevomat/coding-standard from 8.26.0 to 8.27.1 (dependabot[bot]) (https://github.com/php-amqp/php-amqp/issues/614)
+ - Bump slevomat/coding-standard from 8.27.1 to 8.28.0 (dependabot[bot]) (https://github.com/php-amqp/php-amqp/issues/616)
+ - Bump slevomat/coding-standard from 8.28.0 to 8.29.0 (dependabot[bot]) (https://github.com/php-amqp/php-amqp/issues/622)
+ - Bump symplify/easy-coding-standard from 13.0.0 to 13.0.4 (dependabot[bot]) (https://github.com/php-amqp/php-amqp/issues/611)
+ - Bump symplify/easy-coding-standard from 13.0.4 to 13.2.1 (dependabot[bot]) (https://github.com/php-amqp/php-amqp/issues/631)
+
+For a complete list of changes see:
+https://github.com/php-amqp/php-amqp/compare/v2.2.0...v2.3.0]]></notes>
+        </release>
         <release>
             <date>2026-01-02</date>
             <time>12:18:29</time>

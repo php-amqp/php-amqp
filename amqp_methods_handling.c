@@ -246,3 +246,148 @@ int php_amqp_call_callback_with_params(zval params, amqp_callback_bucket *cb)
 
     return stop || EG(exception) ? PHP_AMQP_RESOURCE_RESPONSE_BREAK : PHP_AMQP_RESOURCE_RESPONSE_OK;
 }
+
+static void php_amqp_enqueue_confirm(
+    amqp_channel_resource *channel_resource,
+    amqp_method_number_t id,
+    uint64_t delivery_tag,
+    amqp_boolean_t multiple,
+    amqp_boolean_t requeue
+)
+{
+    /* Compact the already replayed head before growing */
+    if (channel_resource->pending_confirms_head > 0) {
+        memmove(
+            channel_resource->pending_confirms,
+            channel_resource->pending_confirms + channel_resource->pending_confirms_head,
+            channel_resource->pending_confirms_count * sizeof(amqp_pending_confirm)
+        );
+        channel_resource->pending_confirms_head = 0;
+    }
+
+    if (channel_resource->pending_confirms_count == channel_resource->pending_confirms_size) {
+        channel_resource->pending_confirms_size =
+            channel_resource->pending_confirms_size ? channel_resource->pending_confirms_size * 2 : 16;
+        channel_resource->pending_confirms = safe_erealloc(
+            channel_resource->pending_confirms,
+            channel_resource->pending_confirms_size,
+            sizeof(amqp_pending_confirm),
+            0
+        );
+    }
+
+    amqp_pending_confirm *confirm = &channel_resource->pending_confirms[channel_resource->pending_confirms_count++];
+    confirm->id = id;
+    confirm->delivery_tag = delivery_tag;
+    confirm->multiple = multiple;
+    confirm->requeue = requeue;
+}
+
+void php_amqp_free_pending_confirms(amqp_channel_resource *channel_resource)
+{
+    if (channel_resource->pending_confirms) {
+        efree(channel_resource->pending_confirms);
+    }
+    channel_resource->pending_confirms = NULL;
+    channel_resource->pending_confirms_head = 0;
+    channel_resource->pending_confirms_count = 0;
+    channel_resource->pending_confirms_size = 0;
+}
+
+int php_amqp_handle_pending_confirms(char **message, amqp_channel_object *channel)
+{
+    amqp_channel_resource *channel_resource = channel->channel_resource;
+
+    while (channel_resource->pending_confirms_count > 0) {
+        amqp_pending_confirm confirm = channel_resource->pending_confirms[channel_resource->pending_confirms_head];
+        amqp_method_t method = {.id = confirm.id};
+        amqp_basic_ack_t ack;
+        amqp_basic_nack_t nack;
+        int status;
+
+        channel_resource->pending_confirms_head++;
+        channel_resource->pending_confirms_count--;
+        if (channel_resource->pending_confirms_count == 0) {
+            channel_resource->pending_confirms_head = 0;
+        }
+
+        if (AMQP_BASIC_ACK_METHOD == confirm.id) {
+            ack.delivery_tag = confirm.delivery_tag;
+            ack.multiple = confirm.multiple;
+            method.decoded = &ack;
+            status = php_amqp_handle_basic_ack(message, channel, &method);
+        } else {
+            nack.delivery_tag = confirm.delivery_tag;
+            nack.multiple = confirm.multiple;
+            nack.requeue = confirm.requeue;
+            method.decoded = &nack;
+            status = php_amqp_handle_basic_nack(message, channel, &method);
+        }
+
+        if (EG(exception)) {
+            return PHP_AMQP_RESOURCE_RESPONSE_BREAK;
+        }
+
+        /* The callback may have closed the channel */
+        if (PHP_AMQP_RESOURCE_RESPONSE_OK != status || !channel_resource->connection_resource) {
+            return status;
+        }
+    }
+
+    return PHP_AMQP_RESOURCE_RESPONSE_OK;
+}
+
+int php_amqp_handle_foreign_method(char **message, amqp_connection_resource *resource, amqp_frame_t *frame)
+{
+    amqp_channel_resource *owner = NULL;
+    int status;
+
+    if (frame->channel > 0 && frame->channel <= resource->max_slots) {
+        owner = resource->slots[frame->channel - 1];
+    }
+
+    if (AMQP_FRAME_METHOD != frame->frame_type || !owner || !owner->parent) {
+        if (*message != NULL) {
+            efree(*message);
+        }
+
+        spprintf(message, 0, "Channel mismatch");
+        return PHP_AMQP_RESOURCE_RESPONSE_ERROR;
+    }
+
+    switch (frame->payload.method.id) {
+        case AMQP_BASIC_ACK_METHOD: {
+            amqp_basic_ack_t *m = (amqp_basic_ack_t *) frame->payload.method.decoded;
+            php_amqp_enqueue_confirm(owner, AMQP_BASIC_ACK_METHOD, m->delivery_tag, m->multiple, 0);
+            status = PHP_AMQP_RESOURCE_RESPONSE_OK;
+            break;
+        }
+        case AMQP_BASIC_NACK_METHOD: {
+            amqp_basic_nack_t *m = (amqp_basic_nack_t *) frame->payload.method.decoded;
+            php_amqp_enqueue_confirm(owner, AMQP_BASIC_NACK_METHOD, m->delivery_tag, m->multiple, m->requeue);
+            status = PHP_AMQP_RESOURCE_RESPONSE_OK;
+            break;
+        }
+        case AMQP_BASIC_RETURN_METHOD:
+            status = php_amqp_handle_basic_return(message, owner->parent, &frame->payload.method);
+            /* A stop request is meant for a wait loop on the owning channel, which is not the one running */
+            if (PHP_AMQP_RESOURCE_RESPONSE_BREAK == status) {
+                status = PHP_AMQP_RESOURCE_RESPONSE_OK;
+            }
+            break;
+        default:
+            if (*message != NULL) {
+                efree(*message);
+            }
+
+            spprintf(message, 0, "An unexpected method was received 0x%08X\n", frame->payload.method.id);
+            return PHP_AMQP_RESOURCE_RESPONSE_ERROR;
+    }
+
+    /* The return callback may have closed the owning channel */
+    if (owner->connection_resource) {
+        php_amqp_maybe_release_buffers_on_channel(resource, owner);
+    }
+
+    return status;
+}

@@ -58,4 +58,9 @@ int php_amqp_handle_basic_ack(char **message, amqp_channel_object *channel, amqp
 int php_amqp_call_basic_nack_callback(amqp_basic_nack_t *m, amqp_callback_bucket *cb);
 int php_amqp_handle_basic_nack(char **message, amqp_channel_object *channel, amqp_method_t *method);
 
+/* Confirms read on behalf of another channel of the same connection are buffered there until it waits for them */
+int php_amqp_handle_foreign_method(char **message, amqp_connection_resource *resource, amqp_frame_t *frame);
+int php_amqp_handle_pending_confirms(char **message, amqp_channel_object *channel);
+void php_amqp_free_pending_confirms(amqp_channel_resource *channel_resource);
+
 #endif

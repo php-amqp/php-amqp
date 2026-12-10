@@ -1,5 +1,5 @@
 --TEST--
-AMQPExchange::publish() - publish unroutable mandatory on multiple channels pitfall
+AMQPExchange::publish() - publish unroutable mandatory on multiple channels
 --SKIPIF--
 <?php
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
@@ -64,14 +64,16 @@ $msg = $q->get();
 var_dump($msg);
 
 
+$ch2->setReturnCallback(function ($reply_code, $reply_text, $exchange, $routing_key, $properties, $body) use ($ch2) {
+    echo 'Returned on channel ', $ch2->getChannelId(), ': ', $body, PHP_EOL;
+});
+
+// Returns for channel 2 read while waiting on channel 1 are handed to channel 2
 try {
-    $ch1->waitForBasicReturn();
+    $ch1->waitForBasicReturn(1);
 } catch (Exception $e) {
     echo get_class($e), "({$e->getCode()}): ", $e->getMessage(), PHP_EOL;
 }
-
-// This error happens because on a channel 1 we are expecting only messages withing channel 1, but inside current
-// connection we already have pending message on channel 2
 
 echo 'Connection active: ', ($cnn->isConnected() ? 'yes' : 'no');
 
@@ -82,5 +84,7 @@ AMQP\QueueException(0): Wait timeout exceed
 NULL
 NULL
 NULL
-AMQP\Exception(0): unexpected method received
-Connection active: no
+Returned on channel 2: message 1-2
+Returned on channel 2: message 2-2
+AMQP\QueueException(0): Wait timeout exceed
+Connection active: yes

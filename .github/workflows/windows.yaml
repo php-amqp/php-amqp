@@ -125,3 +125,18 @@ jobs:
           release: ${{ github.ref }}
           token: ${{ secrets.GITHUB_TOKEN }}
           draft: 'true'
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Add changelog to release notes
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v heading="## $version " 'index($0, "## ") == 1 { found = index($0, heading) == 1; next } found' CHANGELOG.md > release-notes.md
+          if test ! -s release-notes.md; then
+            echo "::warning::CHANGELOG.md has no section for $version"
+            exit 0
+          fi
+          gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --notes-file release-notes.md
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
