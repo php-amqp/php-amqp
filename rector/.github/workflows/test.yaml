@@ -7,13 +7,18 @@ on:
 
 jobs:
   test:
-    name: Test php-${{ matrix.php-version }}
+    name: Test php-${{ matrix.php-version }} ${{ matrix.dependencies }} dependencies
     runs-on: ubuntu-26.04
 
     strategy:
       fail-fast: false
       matrix:
         php-version: ["8.3", "8.4", "8.5"]
+        dependencies: [locked]
+        include:
+          # The oldest Rector the package allows
+          - php-version: "8.3"
+            dependencies: lowest
 
     steps:
       - name: Checkout
@@ -28,6 +33,10 @@ jobs:
 
       - name: Install dependencies
         run: composer install --no-interaction --no-progress
+
+      - name: Downgrade to the lowest dependencies
+        if: matrix.dependencies == 'lowest'
+        run: composer update --no-interaction --no-progress --prefer-lowest
 
       - name: Run tests
         run: vendor/bin/phpunit

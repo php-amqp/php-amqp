@@ -11,15 +11,16 @@ use PhpParser\Node\Expr\BinaryOp\BitwiseOr;
 use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Name;
 use PhpParser\Node\Name\FullyQualified;
 use PhpParser\Node\Stmt\Const_;
 use PhpParser\Node\Stmt\Namespace_;
-use PhpParser\NodeFinder;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\ObjectType;
+use PHPStan\Type\TypeCombinator;
 use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\Rector\AbstractRector;
 use Symplify\RuleDocGenerator\ValueObject\CodeSample\CodeSample;
@@ -95,6 +96,13 @@ final class MigrateGlobalConstantsRector extends AbstractRector
         'AMQPExchange' => 'AMQP\\Exchange',
     ];
 
+    /**
+     * Constants declared with const in the namespace being traversed, lowercased
+     *
+     * @var list<string>
+     */
+    private array $namespaceConstants = [];
+
     public function __construct(
         private readonly ReflectionProvider $reflectionProvider
     ) {
@@ -124,14 +132,21 @@ CODE_SAMPLE
      */
     public function getNodeTypes(): array
     {
-        return [MethodCall::class, ConstFetch::class];
+        return [Namespace_::class, MethodCall::class, NullsafeMethodCall::class, ConstFetch::class];
     }
 
     /**
-     * @param MethodCall|ConstFetch $node
+     * @param Namespace_|MethodCall|NullsafeMethodCall|ConstFetch $node
      */
     public function refactor(Node $node): ?Node
     {
+        if ($node instanceof Namespace_) {
+            // Visited before the constants used in it
+            $this->namespaceConstants = $this->findNamespaceConstants($node);
+
+            return null;
+        }
+
         if ($node instanceof ConstFetch) {
             return $this->replaceEnumConstant($node);
         }
@@ -157,10 +172,12 @@ CODE_SAMPLE
         return $node;
     }
 
-    private function resolveFlagClass(MethodCall $methodCall): ?string
+    private function resolveFlagClass(MethodCall|NullsafeMethodCall $methodCall): ?string
     {
+        // $queue?->get() calls the method of ?AMQPQueue
+        $type = TypeCombinator::removeNull($this->getType($methodCall->var));
         foreach (self::FLAG_CLASSES as $class => $flagClass) {
-            if ($this->isObjectType($methodCall->var, new ObjectType($class))) {
+            if ((new ObjectType($class))->isSuperTypeOf($type)->yes()) {
                 return $flagClass;
             }
         }
@@ -168,7 +185,7 @@ CODE_SAMPLE
         return null;
     }
 
-    private function findFlagsArg(MethodCall $methodCall, int $position): ?Arg
+    private function findFlagsArg(MethodCall|NullsafeMethodCall $methodCall, int $position): ?Arg
     {
         foreach ($methodCall->args as $index => $arg) {
             if (!$arg instanceof Arg || $arg->unpack) {
@@ -224,7 +241,7 @@ CODE_SAMPLE
         if (is_string($namespaced) && $namespaced !== $name->toString()) {
             $scope = $constFetch->getAttribute(AttributeKey::SCOPE);
             if (
-                in_array(strtolower($namespaced), $this->findNamespaceConstants(), true)
+                in_array(strtolower($namespaced), $this->namespaceConstants, true)
                 || $this->reflectionProvider->hasConstant(
                     new FullyQualified($namespaced),
                     $scope instanceof Scope ? $scope : null
@@ -238,24 +255,20 @@ CODE_SAMPLE
     }
 
     /**
-     * Constants declared with const in a namespace of the current file, lowercased
-     *
      * @return list<string>
      */
-    private function findNamespaceConstants(): array
+    private function findNamespaceConstants(Namespace_ $namespace): array
     {
         $constants = [];
-        foreach ((new NodeFinder())->findInstanceOf($this->getFile()->getNewStmts(), Namespace_::class) as $namespace) {
-            foreach ($namespace->stmts as $stmt) {
-                if (!$stmt instanceof Const_) {
-                    continue;
-                }
+        foreach ($namespace->stmts as $stmt) {
+            if (!$stmt instanceof Const_) {
+                continue;
+            }
 
-                foreach ($stmt->consts as $const) {
-                    $constants[] = strtolower(
-                        ltrim(($namespace->name?->toString() ?? '') . '\\' . $const->name->toString(), '\\')
-                    );
-                }
+            foreach ($stmt->consts as $const) {
+                $constants[] = strtolower(
+                    ltrim(($namespace->name?->toString() ?? '') . '\\' . $const->name->toString(), '\\')
+                );
             }
         }
 
