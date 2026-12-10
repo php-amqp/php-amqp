@@ -4,7 +4,7 @@
  * Passing in this constant as a flag will forcefully disable all other flags.
  * Use this if you want to temporarily disable the amqp.auto_ack ini setting.
  *
- * @deprecated 3.0.0 use the NOPARAM constant of the matching flags class, e.g. AMQP\ConsumeFlags::NOPARAM
+ * @deprecated 3.0.0 use AMQP\Flags\None::Flag with AMQP\Queue or AMQP\Exchange
  */
 const AMQP_NOPARAM = 0;
 
@@ -13,28 +13,28 @@ const AMQP_NOPARAM = 0;
  * Do not send basic.consume request during AMQPQueue::consume(). Use this if you want to run callback on top of previously
  * declared consumers.
  *
- * @deprecated 3.0.0 use AMQP\ConsumeFlags::JUST_CONSUME
+ * @deprecated 3.0.0 use AMQP\Flags\JustConsume::Flag with AMQP\Queue or AMQP\Exchange
  */
 const AMQP_JUST_CONSUME = 1;
 
 /**
  * Durable exchanges and queues will survive a broker restart, complete with all of their data.
  *
- * @deprecated 3.0.0 use AMQP\QueueFlags::DURABLE or AMQP\ExchangeFlags::DURABLE
+ * @deprecated 3.0.0 use AMQP\Flags\Durable::Flag with AMQP\Queue or AMQP\Exchange
  */
 const AMQP_DURABLE = 2;
 
 /**
  * Passive exchanges and queues will not be redeclared, but the broker will throw an error if the exchange or queue does not exist.
  *
- * @deprecated 3.0.0 use AMQP\QueueFlags::PASSIVE or AMQP\ExchangeFlags::PASSIVE
+ * @deprecated 3.0.0 use AMQP\Flags\Passive::Flag with AMQP\Queue or AMQP\Exchange
  */
 const AMQP_PASSIVE = 4;
 
 /**
  * Valid for queues only, this flag indicates that only one client can be listening to and consuming from this queue.
  *
- * @deprecated 3.0.0 use AMQP\QueueFlags::EXCLUSIVE
+ * @deprecated 3.0.0 use AMQP\Flags\Exclusive::Flag with AMQP\Queue or AMQP\Exchange
  */
 const AMQP_EXCLUSIVE = 8;
 
@@ -45,21 +45,21 @@ const AMQP_EXCLUSIVE = 8;
  * subscription has ever been active, the queue will never be deleted. Note: Exclusive queues will always be
  * automatically deleted with the client disconnects.
  *
- * @deprecated 3.0.0 use AMQP\QueueFlags::AUTODELETE or AMQP\ExchangeFlags::AUTODELETE
+ * @deprecated 3.0.0 use AMQP\Flags\AutoDelete::Flag with AMQP\Queue or AMQP\Exchange
  */
 const AMQP_AUTODELETE = 16;
 
 /**
  * Clients are not allowed to make specific queue bindings to exchanges defined with this flag.
  *
- * @deprecated 3.0.0 use AMQP\ExchangeFlags::INTERNAL
+ * @deprecated 3.0.0 use AMQP\Flags\Internal::Flag with AMQP\Queue or AMQP\Exchange
  */
 const AMQP_INTERNAL = 32;
 
 /**
  * When passed to the consume method for a clustered environment, do not consume from the local node.
  *
- * @deprecated 3.0.0 use AMQP\ConsumeFlags::NOLOCAL
+ * @deprecated 3.0.0 use AMQP\Flags\NoLocal::Flag with AMQP\Queue or AMQP\Exchange
  */
 const AMQP_NOLOCAL = 64;
 
@@ -67,14 +67,14 @@ const AMQP_NOLOCAL = 64;
  * When passed to the {@link AMQPQueue::get()} and {@link AMQPQueue::consume()} methods as a flag,
  * the messages will be immediately marked as acknowledged by the server upon delivery.
  *
- * @deprecated 3.0.0 use AMQP\ConsumeFlags::AUTOACK
+ * @deprecated 3.0.0 use AMQP\Flags\AutoAck::Flag with AMQP\Queue or AMQP\Exchange
  */
 const AMQP_AUTOACK = 128;
 
 /**
  * Passed on queue creation, this flag indicates that the queue should be deleted if it becomes empty.
  *
- * @deprecated 3.0.0 use AMQP\DeleteFlags::IFEMPTY
+ * @deprecated 3.0.0 use AMQP\Flags\IfEmpty::Flag with AMQP\Queue or AMQP\Exchange
  */
 const AMQP_IFEMPTY = 256;
 
@@ -82,21 +82,21 @@ const AMQP_IFEMPTY = 256;
  * Passed on queue or exchange creation, this flag indicates that the queue or exchange should be
  * deleted when no clients are connected to the given queue or exchange.
  *
- * @deprecated 3.0.0 use AMQP\DeleteFlags::IFUNUSED
+ * @deprecated 3.0.0 use AMQP\Flags\IfUnused::Flag with AMQP\Queue or AMQP\Exchange
  */
 const AMQP_IFUNUSED = 512;
 
 /**
  * When publishing a message, the message must be routed to a valid queue. If it is not, an error will be returned.
  *
- * @deprecated 3.0.0 use AMQP\PublishFlags::MANDATORY
+ * @deprecated 3.0.0 use AMQP\Flags\Mandatory::Flag with AMQP\Queue or AMQP\Exchange
  */
 const AMQP_MANDATORY = 1024;
 
 /**
  * When publishing a message, mark this message for immediate processing by the broker. (High priority message.)
  *
- * @deprecated 3.0.0 use AMQP\PublishFlags::IMMEDIATE
+ * @deprecated 3.0.0 RabbitMQ rejects it, AMQP\Exchange::publish() does not offer it
  */
 const AMQP_IMMEDIATE = 2048;
 
@@ -106,7 +106,7 @@ const AMQP_IMMEDIATE = 2048;
  * If the AMQP_MULTIPLE flag is set, and the delivery tag is zero, this indicates acknowledgement of all outstanding
  * messages.
  *
- * @deprecated 3.0.0 use AMQP\AckFlags::MULTIPLE
+ * @deprecated 3.0.0 use AMQP\Flags\Multiple::Flag with AMQP\Queue or AMQP\Exchange
  */
 const AMQP_MULTIPLE = 4096;
 
@@ -121,7 +121,7 @@ const AMQP_NOWAIT = 8192;
 /**
  * If set during a call to {@link AMQPQueue::nack()}, the message will be placed back to the queue.
  *
- * @deprecated 3.0.0 use AMQP\AckFlags::REQUEUE
+ * @deprecated 3.0.0 use AMQP\Flags\Requeue::Flag with AMQP\Queue or AMQP\Exchange
  */
 const AMQP_REQUEUE = 16384;
 
@@ -132,7 +132,7 @@ const AMQP_REQUEUE = 16384;
  * Non-blocking between messages only: a message already being received is read to completion, headers and body awaited
  * without timeout. The loop also keeps consuming while messages keep arriving, so one call may deliver many.
  *
- * @deprecated 3.0.0 use AMQP\ConsumeFlags::NB_CONSUME
+ * @deprecated 3.0.0 use AMQP\Flags\NonBlocking::Flag with AMQP\Queue or AMQP\Exchange
  */
 const AMQP_NB_CONSUME = 32768;
 

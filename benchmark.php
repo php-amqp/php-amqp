@@ -30,12 +30,12 @@ $ch = new AMQP\Channel($conn);
 
 $exchange = new AMQP\Exchange($ch);
 $exchange->setType(AMQP\ExchangeType::Fanout);
-$exchange->setFlags(AMQP\ExchangeFlags::AUTODELETE);
+$exchange->setFlags(AMQP\Flags\AutoDelete::Flag);
 $exchange->setName('benchmark_exchange_' . bin2hex(random_bytes(32)));
 $exchange->declareExchange();
 
 $q = new AMQP\Queue($ch);
-$q->setFlags(AMQP\QueueFlags::AUTODELETE);
+$q->setFlags(AMQP\Flags\AutoDelete::Flag);
 $q->declareQueue();
 $q->bind($exchange->getName());
 
@@ -53,7 +53,7 @@ echo 'Publish: ', $iterations, ' iterations took ', $timer, 'sec', PHP_EOL;
 
 $timer = microtime(true);
 for ($i = 0; $i < $iterations; $i++) {
-    if (!$q->get(AMQP\ConsumeFlags::AUTOACK)) {
+    if (!$q->get(AMQP\Flags\AutoAck::Flag)) {
         echo 'GET failed', PHP_EOL;
     }
 }
@@ -70,12 +70,12 @@ echo PHP_EOL;
 
 $exchange = new AMQP\Exchange($ch);
 $exchange->setType(AMQP\ExchangeType::Fanout);
-$exchange->setFlags(AMQP\ExchangeFlags::AUTODELETE);
+$exchange->setFlags(AMQP\Flags\AutoDelete::Flag);
 $exchange->setName('benchmark_exchange_' . bin2hex(random_bytes(32)));
 $exchange->declareExchange();
 
 $q = new AMQP\Queue($ch);
-$q->setFlags(AMQP\QueueFlags::AUTODELETE);
+$q->setFlags(AMQP\Flags\AutoDelete::Flag);
 $q->declareQueue();
 $q->bind($exchange->getName());
 
@@ -94,7 +94,7 @@ $q->consume(
     function () use (&$consumer_iterations) {
         return (--$consumer_iterations > 0);
     },
-    AMQP\ConsumeFlags::AUTOACK);
+    AMQP\Flags\AutoAck::Flag);
 $timer = microtime(true) - $timer;
 
 echo 'Consume: ', $iterations, ' iterations took ', $timer, 'sec', PHP_EOL;
