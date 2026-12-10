@@ -14,8 +14,9 @@ on:
 permissions:
   contents: read
 
+# One group per ref: a pending run of a release tag must not be replaced by a later push to latest
 concurrency:
-  group: rector-split
+  group: rector-split-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
