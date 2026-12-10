@@ -1,0 +1,59 @@
+#!/usr/bin/env sh
+
+# Code coverage for the C sources, collected with lcov from a build configured with:
+#   CFLAGS="-g -O0 --coverage" LDFLAGS="--coverage" ./configure
+#   make EXTRA_LDFLAGS="-precious-files-regex gcno"
+# The libtool bundled before PHP 8.4 otherwise deletes .libs/amqp.gcno along with the old link outputs
+#
+#   pamqp-coverage capture <tracefile> [<test name>]   Capture the counters of the current build directory
+#   pamqp-coverage report <output dir> <tracefile>...  Merge tracefiles into one HTML report and print a summary
+
+set -o errexit
+set -o nounset
+
+# lcov 2 rejects gcc's data for lines with branches that never ran and for macros expanded on one line
+lcov_options="--branch-coverage --ignore-errors inconsistent,inconsistent,mismatch,unused"
+
+usage() {
+    sed -n 's/^#   \(pamqp-coverage \)/\1/p' "$0" >&2
+    exit 1
+}
+
+base_dir=`dirname $0`/../..
+real_base_dir=`realpath $base_dir`
+
+command="${1:-}"
+test $# -ge 2 || usage
+shift
+
+case "$command" in
+    capture)
+        tracefile="$1"
+        test_name="${2:-amqp}"
+        # Test names allow only word characters
+        test_name=`echo "$test_name" | tr -c '[:alnum:]_\n' '_'`
+        # Only the extension's own sources, wherever the checkout and its dependencies live
+        lcov $lcov_options --quiet --capture --directory . \
+            --include "$real_base_dir/*.c" --include "$real_base_dir/*.h" \
+            --test-name "$test_name" --output-file "$tracefile"
+        ;;
+    report)
+        output_dir="$1"
+        shift
+        test $# -ge 1 || usage
+        mkdir -p "$output_dir"
+        merged="$output_dir/coverage.info"
+        # Rebuild the arguments as "--add-tracefile <file>" pairs, so file names stay intact
+        count=$#
+        for tracefile in "$@"; do
+            set -- "$@" --add-tracefile "$tracefile"
+        done
+        shift $count
+        lcov $lcov_options --quiet "$@" --output-file "$merged"
+        genhtml $lcov_options --quiet --show-details --legend --title "php-amqp" --output-directory "$output_dir/html" "$merged"
+        lcov $lcov_options --list "$merged"
+        ;;
+    *)
+        usage
+        ;;
+esac
