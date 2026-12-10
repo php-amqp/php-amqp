@@ -554,7 +554,7 @@ PHP_MINIT_FUNCTION(amqp_connection_pool)
     INIT_NS_CLASS_ENTRY(ce, "AMQP", "ConnectionPool", amqp_connection_pool_class_functions);
     ce.create_object = amqp_connection_pool_ctor;
     amqp_connection_pool_class_entry = zend_register_internal_class(&ce);
-    amqp_connection_pool_class_entry->ce_flags |= ZEND_ACC_FINAL | ZEND_ACC_READONLY_CLASS | ZEND_ACC_NOT_SERIALIZABLE;
+    amqp_connection_pool_class_entry->ce_flags |= ZEND_ACC_FINAL | ZEND_ACC_NOT_SERIALIZABLE;
 
     memcpy(&amqp_connection_pool_object_handlers, zend_get_std_object_handlers(), sizeof(zend_object_handlers));
     amqp_connection_pool_object_handlers.offset = offsetof(amqp_connection_pool_object, zo);

@@ -14,7 +14,7 @@ use AMQP\Exceptions\ConnectionException;
  *     $connection = $pool->connect(ConnectionInfo::parse('amqp://guest:guest@localhost'));
  *     $channel = new Channel($connection);
  */
-final readonly class ConnectionPool
+final class ConnectionPool
 {
     public function __construct()
     {
