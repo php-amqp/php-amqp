@@ -9,29 +9,15 @@ declare(strict_types=1);
  */
 
 use PhpAmqp\Rector\MigrateGlobalConstantsRector;
+use PhpAmqp\Rector\RemoveDeprecatedClassImportsRector;
 use Rector\Config\RectorConfig;
 use Rector\Renaming\Rector\Name\RenameClassRector;
 
 require_once __DIR__ . '/MigrateGlobalConstantsRector.php';
+require_once __DIR__ . '/RemoveDeprecatedClassImportsRector.php';
 
 return static function (RectorConfig $rectorConfig): void {
-    $rectorConfig->ruleWithConfiguration(RenameClassRector::class, [
-        'AMQPBasicProperties' => 'AMQP\\BasicProperties',
-        'AMQPChannel' => 'AMQP\\Channel',
-        'AMQPChannelException' => 'AMQP\\ChannelException',
-        'AMQPConnectionException' => 'AMQP\\ConnectionException',
-        'AMQPConnectionIO' => 'AMQP\\ConnectionIO',
-        'AMQPDecimal' => 'AMQP\\Decimal',
-        'AMQPEnvelope' => 'AMQP\\Envelope',
-        'AMQPEnvelopeException' => 'AMQP\\EnvelopeException',
-        'AMQPException' => 'AMQP\\Exception',
-        'AMQPExchange' => 'AMQP\\Exchange',
-        'AMQPExchangeException' => 'AMQP\\ExchangeException',
-        'AMQPQueue' => 'AMQP\\Queue',
-        'AMQPQueueException' => 'AMQP\\QueueException',
-        'AMQPTimestamp' => 'AMQP\\Timestamp',
-        'AMQPValue' => 'AMQP\\Value',
-        'AMQPValueException' => 'AMQP\\ValueException',
-    ]);
+    $rectorConfig->ruleWithConfiguration(RenameClassRector::class, RemoveDeprecatedClassImportsRector::CLASS_RENAMES);
+    $rectorConfig->rule(RemoveDeprecatedClassImportsRector::class);
     $rectorConfig->rule(MigrateGlobalConstantsRector::class);
 };
