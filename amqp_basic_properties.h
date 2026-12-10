@@ -28,6 +28,6 @@ extern zend_class_entry *amqp_basic_properties_class_entry;
 
 void php_amqp_basic_properties_extract(amqp_basic_properties_t *props, zval *obj);
 void php_amqp_basic_properties_to_zval(amqp_basic_properties_t *props, zval *obj);
-void php_amqp_basic_properties_set_empty_headers(zval *obj);
+void php_amqp_basic_properties_set_defaults(zval *obj);
 
 PHP_MINIT_FUNCTION(amqp_basic_properties);

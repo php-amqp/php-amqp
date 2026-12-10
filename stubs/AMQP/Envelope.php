@@ -2,25 +2,22 @@
 
 namespace AMQP;
 
-use AllowDynamicProperties;
-
 /**
  * stub class representing AMQP\Envelope from pecl-amqp
  */
-#[AllowDynamicProperties]
-class Envelope extends BasicProperties
+readonly class Envelope extends BasicProperties
 {
-    private string $body = '';
+    private string $body;
 
-    private ?string $consumerTag = null;
+    private ?string $consumerTag;
 
-    private ?int $deliveryTag = null;
+    private ?int $deliveryTag;
 
-    private bool $isRedelivery = false;
+    private bool $isRedelivery;
 
-    private ?string $exchangeName = null;
+    private ?string $exchangeName;
 
-    private string $routingKey = '';
+    private string $routingKey;
 
     public function __construct()
     {

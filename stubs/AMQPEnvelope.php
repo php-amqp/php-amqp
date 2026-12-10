@@ -8,7 +8,7 @@ if (false) {
     /**
      * @deprecated 3.0.0 Use AMQP\Envelope instead, the alias will be removed in 4.0
      */
-    class AMQPEnvelope extends Envelope
+    readonly class AMQPEnvelope extends Envelope
     {
     }
 }

@@ -114,24 +114,6 @@ static PHP_METHOD(amqp_timestamp_class, toAmqpValue)
 /* }}} */
 
 
-/* {{{ proto void AMQP\\Values\\Timestamp::__unserialize(array data)
-Accepts data serialized by 2.x under the deprecated class name as well */
-static PHP_METHOD(amqp_timestamp_class, __unserialize)
-{
-    HashTable *data;
-
-    if (zend_parse_parameters(ZEND_NUM_ARGS(), "h", &data) == FAILURE) {
-        RETURN_THROWS();
-    }
-
-    php_amqp_unserialize_properties(Z_OBJ_P(getThis()), data);
-}
-/* }}} */
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_timestamp_class_unserialize, ZEND_SEND_BY_VAL, 1, IS_VOID, 0)
-    ZEND_ARG_TYPE_INFO(0, data, IS_ARRAY, 0)
-ZEND_END_ARG_INFO()
-
 ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_timestamp_class_construct, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 1)
     ZEND_ARG_TYPE_INFO(0, timestamp, IS_DOUBLE, 0)
 ZEND_END_ARG_INFO()
@@ -150,7 +132,6 @@ zend_function_entry amqp_timestamp_class_functions[] = {
 	PHP_ME(amqp_timestamp_class, getTimestamp, 	arginfo_amqp_timestamp_class_getTimestamp,	ZEND_ACC_PUBLIC)
 	PHP_ME(amqp_timestamp_class, __toString, 	arginfo_amqp_timestamp_class_toString,	ZEND_ACC_PUBLIC)
 	PHP_ME(amqp_timestamp_class, toAmqpValue, 	arginfo_amqp_timestamp_class_toAmqpValue,	ZEND_ACC_PUBLIC)
-	PHP_ME(amqp_timestamp_class, __unserialize, arginfo_amqp_timestamp_class_unserialize, ZEND_ACC_PUBLIC)
 
     {NULL, NULL, NULL}
 };
@@ -165,9 +146,9 @@ PHP_MINIT_FUNCTION(amqp_timestamp)
     php_amqp_register_deprecated_alias("AMQPTimestamp", this_ce);
     zend_class_implements(this_ce, 1, amqp_value_class_entry);
     this_ce->ce_flags |= ZEND_ACC_FINAL;
-    this_ce->ce_flags |= ZEND_ACC_READONLY_CLASS;
+    this_ce->ce_flags |= ZEND_ACC_READONLY_CLASS | ZEND_ACC_NO_DYNAMIC_PROPERTIES;
 
-    PHP_AMQP_DECLARE_TYPED_PROPERTY(this_ce, "timestamp", ZEND_ACC_PRIVATE, IS_DOUBLE, 0);
+    PHP_AMQP_DECLARE_READONLY_PROPERTY(this_ce, "timestamp", IS_DOUBLE, 0);
 
     zend_declare_class_constant_double(this_ce, ZEND_STRL("MAX"), AMQP_TIMESTAMP_MAX);
     zend_declare_class_constant_double(this_ce, ZEND_STRL("MIN"), AMQP_TIMESTAMP_MIN);

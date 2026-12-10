@@ -115,10 +115,23 @@ void convert_amqp_envelope_to_zval(amqp_envelope_t *amqp_envelope, zval *envelop
 /* {{{ proto AMQPEnvelope::__construct() */
 static PHP_METHOD(amqp_envelope_class, __construct)
 {
+    zend_object *object = Z_OBJ_P(getThis());
+
     PHP_AMQP_NOPARAMS()
 
-    /* BC */
-    php_amqp_basic_properties_set_empty_headers(getThis());
+    if (php_amqp_readonly_property_initialized(object, this_ce, ZEND_STRL("body"))) {
+        RETURN_THROWS();
+    }
+
+    /* The properties are readonly and have no defaults */
+    zend_update_property_string(this_ce, object, ZEND_STRL("body"), "");
+    zend_update_property_null(this_ce, object, ZEND_STRL("consumerTag"));
+    zend_update_property_null(this_ce, object, ZEND_STRL("deliveryTag"));
+    zend_update_property_bool(this_ce, object, ZEND_STRL("isRedelivery"), 0);
+    zend_update_property_null(this_ce, object, ZEND_STRL("exchangeName"));
+    zend_update_property_string(this_ce, object, ZEND_STRL("routingKey"), "");
+
+    php_amqp_basic_properties_set_defaults(getThis());
 }
 /* }}} */
 
@@ -290,24 +303,17 @@ PHP_MINIT_FUNCTION(amqp_envelope)
     zend_class_entry ce;
 
     INIT_NS_CLASS_ENTRY(ce, "AMQP", "Envelope", amqp_envelope_class_functions);
+    /* Set before registering: inheriting from the readonly AMQP\\BasicProperties requires a readonly class */
+    ce.ce_flags |= ZEND_ACC_READONLY_CLASS | ZEND_ACC_NO_DYNAMIC_PROPERTIES;
     this_ce = zend_register_internal_class_ex(&ce, amqp_basic_properties_class_entry);
-    /* Like AMQP\\BasicProperties, for unserializing 2.x data */
-    this_ce->ce_flags |= ZEND_ACC_ALLOW_DYNAMIC_PROPERTIES;
     php_amqp_register_deprecated_alias("AMQPEnvelope", this_ce);
 
-    PHP_AMQP_DECLARE_TYPED_PROPERTY_WITH_DEFAULT(this_ce, "body", ZEND_ACC_PRIVATE, IS_STRING, 0, ZVAL_EMPTY_STRING);
-    PHP_AMQP_DECLARE_TYPED_PROPERTY(this_ce, "consumerTag", ZEND_ACC_PRIVATE, IS_STRING, 1);
-    PHP_AMQP_DECLARE_TYPED_PROPERTY(this_ce, "deliveryTag", ZEND_ACC_PRIVATE, IS_LONG, 1);
-    PHP_AMQP_DECLARE_TYPED_PROPERTY_WITH_DEFAULT(this_ce, "isRedelivery", ZEND_ACC_PRIVATE, _IS_BOOL, 0, ZVAL_FALSE);
-    PHP_AMQP_DECLARE_TYPED_PROPERTY_WITH_DEFAULT(this_ce, "exchangeName", ZEND_ACC_PRIVATE, IS_STRING, 1, ZVAL_NULL);
-    PHP_AMQP_DECLARE_TYPED_PROPERTY_WITH_DEFAULT(
-        this_ce,
-        "routingKey",
-        ZEND_ACC_PRIVATE,
-        IS_STRING,
-        0,
-        ZVAL_EMPTY_STRING
-    );
+    PHP_AMQP_DECLARE_READONLY_PROPERTY(this_ce, "body", IS_STRING, 0);
+    PHP_AMQP_DECLARE_READONLY_PROPERTY(this_ce, "consumerTag", IS_STRING, 1);
+    PHP_AMQP_DECLARE_READONLY_PROPERTY(this_ce, "deliveryTag", IS_LONG, 1);
+    PHP_AMQP_DECLARE_READONLY_PROPERTY(this_ce, "isRedelivery", _IS_BOOL, 0);
+    PHP_AMQP_DECLARE_READONLY_PROPERTY(this_ce, "exchangeName", IS_STRING, 1);
+    PHP_AMQP_DECLARE_READONLY_PROPERTY(this_ce, "routingKey", IS_STRING, 0);
 
     return SUCCESS;
 }

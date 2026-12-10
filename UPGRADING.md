@@ -75,11 +75,21 @@ everywhere the constant did. Drop `->value` where a method accepts the enum.
 names, e.g. `get_class($e)` returns `AMQP\Exceptions\QueueException` instead of `AMQPQueueException`. Code comparing
 class name strings needs to be updated, `instanceof` checks do not.
 
-### Unserializing data written by 2.x
+### Breaking: data serialized by 2.x
 
-Objects serialized by 2.x unserialize into the new classes with their values. A subclass of `AMQP\BasicProperties` or
-`AMQP\Envelope` overriding `__wakeup()` has to call `parent::__wakeup()`, which moves the properties of 2.x data into
-place. Both classes allow dynamic properties for that reason.
+`AMQPBasicProperties`, `AMQPEnvelope`, `AMQPDecimal` and `AMQPTimestamp` objects serialized by 2.x cannot be
+unserialized by 3.0. 2.x stores their private properties under the old class names, and `unserialize()` throws an
+`Error` such as "Cannot create dynamic property AMQP\BasicProperties::$contentType". Unserialize such data with 2.x and
+store it in another format, or recreate the objects, before upgrading.
+
+### Breaking: readonly value classes
+
+`AMQP\BasicProperties`, `AMQP\Envelope`, `AMQP\Values\Decimal` and `AMQP\Values\Timestamp` are readonly classes:
+
+- A subclass, also of `AMQPBasicProperties` or `AMQPEnvelope`, has to be declared `readonly` itself, otherwise it fails
+  with a fatal error when the class is declared. Its properties are readonly as well.
+- Dynamic properties throw an `Error`.
+- Calling `__construct()` on an already constructed object throws an `Error`.
 
 ## New connection API
 

@@ -73,16 +73,54 @@ void php_amqp_basic_properties_to_zval(amqp_basic_properties_t *props, zval *obj
     php_amqp_basic_properties_extract(props, obj);
 }
 
-void php_amqp_basic_properties_set_empty_headers(zval *obj)
+static void php_amqp_basic_properties_set_string_or_null(
+    zend_object *obj,
+    const char *name,
+    size_t name_len,
+    const char *value,
+    size_t value_len
+)
 {
-    zval headers;
+    if (value) {
+        zend_update_property_stringl(this_ce, obj, name, name_len, value, value_len);
+    } else {
+        zend_update_property_null(this_ce, obj, name, name_len);
+    }
+}
 
-    ZVAL_UNDEF(&headers);
-    array_init(&headers);
+static void php_amqp_basic_properties_set_headers(zend_object *obj, zval *headers)
+{
+    zval empty;
 
-    zend_update_property(this_ce, Z_OBJ_P(obj), ZEND_STRL("headers"), &headers);
+    if (headers) {
+        zend_update_property(this_ce, obj, ZEND_STRL("headers"), headers);
+        return;
+    }
 
-    zval_ptr_dtor(&headers);
+    array_init(&empty);
+    zend_update_property(this_ce, obj, ZEND_STRL("headers"), &empty);
+    zval_ptr_dtor(&empty);
+}
+
+/* The properties are readonly, an AMQP\Envelope created with new initializes them to the constructor defaults */
+void php_amqp_basic_properties_set_defaults(zval *obj)
+{
+    zend_object *object = Z_OBJ_P(obj);
+
+    zend_update_property_null(this_ce, object, ZEND_STRL("contentType"));
+    zend_update_property_null(this_ce, object, ZEND_STRL("contentEncoding"));
+    php_amqp_basic_properties_set_headers(object, NULL);
+    zend_update_property_long(this_ce, object, ZEND_STRL("deliveryMode"), AMQP_DELIVERY_NONPERSISTENT);
+    zend_update_property_long(this_ce, object, ZEND_STRL("priority"), 0);
+    zend_update_property_null(this_ce, object, ZEND_STRL("correlationId"));
+    zend_update_property_null(this_ce, object, ZEND_STRL("replyTo"));
+    zend_update_property_null(this_ce, object, ZEND_STRL("expiration"));
+    zend_update_property_null(this_ce, object, ZEND_STRL("messageId"));
+    zend_update_property_null(this_ce, object, ZEND_STRL("timestamp"));
+    zend_update_property_null(this_ce, object, ZEND_STRL("type"));
+    zend_update_property_null(this_ce, object, ZEND_STRL("userId"));
+    zend_update_property_null(this_ce, object, ZEND_STRL("appId"));
+    zend_update_property_null(this_ce, object, ZEND_STRL("clusterId"));
 }
 
 
@@ -160,31 +198,21 @@ static PHP_METHOD(AMQPBasicProperties, __construct)
         RETURN_THROWS();
     }
 
-    if (content_type != NULL) {
-        zend_update_property_stringl(
-            this_ce,
-            Z_OBJ_P(getThis()),
-            ZEND_STRL("contentType"),
-            content_type,
-            content_type_len
-        );
+    zend_object *object = Z_OBJ_P(getThis());
+
+    if (php_amqp_readonly_property_initialized(object, this_ce, ZEND_STRL("contentType"))) {
+        RETURN_THROWS();
     }
 
-    if (content_encoding != NULL) {
-        zend_update_property_stringl(
-            this_ce,
-            Z_OBJ_P(getThis()),
-            ZEND_STRL("contentEncoding"),
-            content_encoding,
-            content_encoding_len
-        );
-    }
-
-    if (headers != NULL) {
-        zend_update_property(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("headers"), headers);
-    } else {
-        php_amqp_basic_properties_set_empty_headers(getThis());
-    }
+    /* Every property is readonly and written exactly once, absent values as null */
+    php_amqp_basic_properties_set_string_or_null(object, ZEND_STRL("contentType"), content_type, content_type_len);
+    php_amqp_basic_properties_set_string_or_null(
+        object,
+        ZEND_STRL("contentEncoding"),
+        content_encoding,
+        content_encoding_len
+    );
+    php_amqp_basic_properties_set_headers(object, headers);
 
     if (delivery_mode_zv) {
         zend_object *delivery_mode_case;
@@ -215,51 +243,29 @@ static PHP_METHOD(AMQPBasicProperties, __construct)
         }
     }
 
-    zend_update_property_long(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("deliveryMode"), delivery_mode);
-    zend_update_property_long(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("priority"), priority);
+    zend_update_property_long(this_ce, object, ZEND_STRL("deliveryMode"), delivery_mode);
+    zend_update_property_long(this_ce, object, ZEND_STRL("priority"), priority);
 
-    if (correlation_id != NULL) {
-        zend_update_property_stringl(
-            this_ce,
-            Z_OBJ_P(getThis()),
-            ZEND_STRL("correlationId"),
-            correlation_id,
-            correlation_id_len
-        );
+    php_amqp_basic_properties_set_string_or_null(
+        object,
+        ZEND_STRL("correlationId"),
+        correlation_id,
+        correlation_id_len
+    );
+    php_amqp_basic_properties_set_string_or_null(object, ZEND_STRL("replyTo"), reply_to, reply_to_len);
+    php_amqp_basic_properties_set_string_or_null(object, ZEND_STRL("expiration"), expiration, expiration_len);
+    php_amqp_basic_properties_set_string_or_null(object, ZEND_STRL("messageId"), message_id, message_id_len);
+
+    if (timestamp_is_null) {
+        zend_update_property_null(this_ce, object, ZEND_STRL("timestamp"));
+    } else {
+        zend_update_property_long(this_ce, object, ZEND_STRL("timestamp"), timestamp);
     }
 
-    if (reply_to != NULL) {
-        zend_update_property_stringl(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("replyTo"), reply_to, reply_to_len);
-    }
-
-    if (expiration != NULL) {
-        zend_update_property_stringl(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("expiration"), expiration, expiration_len);
-    }
-
-    if (message_id != NULL) {
-        zend_update_property_stringl(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("messageId"), message_id, message_id_len);
-    }
-
-    if (!timestamp_is_null) {
-        zend_update_property_long(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("timestamp"), timestamp);
-    }
-
-
-    if (type != NULL) {
-        zend_update_property_stringl(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("type"), type, type_len);
-    }
-
-    if (user_id != NULL) {
-        zend_update_property_stringl(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("userId"), user_id, user_id_len);
-    }
-
-    if (app_id != NULL) {
-        zend_update_property_stringl(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("appId"), app_id, app_id_len);
-    }
-
-    if (cluster_id != NULL) {
-        zend_update_property_stringl(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("clusterId"), cluster_id, cluster_id_len);
-    }
+    php_amqp_basic_properties_set_string_or_null(object, ZEND_STRL("type"), type, type_len);
+    php_amqp_basic_properties_set_string_or_null(object, ZEND_STRL("userId"), user_id, user_id_len);
+    php_amqp_basic_properties_set_string_or_null(object, ZEND_STRL("appId"), app_id, app_id_len);
+    php_amqp_basic_properties_set_string_or_null(object, ZEND_STRL("clusterId"), cluster_id, cluster_id_len);
 }
 /* }}} */
 
@@ -389,20 +395,6 @@ static PHP_METHOD(AMQPBasicProperties, getClusterId)
     PHP_AMQP_RETURN_THIS_PROP("clusterId");
 }
 /* }}} */
-
-/* {{{ proto void AMQP\\BasicProperties::__wakeup()
-Moves properties of data serialized by 2.x under the deprecated class name into place. Native unserialization keeps
-the order of __wakeup() calls, references and the values of properties with hooks. */
-static PHP_METHOD(AMQPBasicProperties, __wakeup)
-{
-    PHP_AMQP_NOPARAMS()
-
-    php_amqp_unserialize_legacy_properties(Z_OBJ_P(getThis()));
-}
-/* }}} */
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_basic_properties_class_wakeup, ZEND_SEND_BY_VAL, 0, IS_VOID, 0)
-ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_basic_properties_class__construct, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 0)
     ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, contentType, IS_STRING, 1, "null")
@@ -559,59 +551,32 @@ zend_function_entry amqp_basic_properties_class_functions[] = {
         PHP_ME(AMQPBasicProperties, getAppId, arginfo_amqp_basic_properties_class_getAppId, ZEND_ACC_PUBLIC)
         PHP_ME(AMQPBasicProperties, getClusterId, arginfo_amqp_basic_properties_class_getClusterId, ZEND_ACC_PUBLIC)
 
-        PHP_ME(AMQPBasicProperties, __wakeup, arginfo_amqp_basic_properties_class_wakeup, ZEND_ACC_PUBLIC)
-
     {NULL, NULL, NULL}
 };
-
-#define PHP_AMQP_ZVAL_AMQP_DELIVERY_NONPERSISTENT(v) ZVAL_LONG(v, AMQP_DELIVERY_NONPERSISTENT)
 
 PHP_MINIT_FUNCTION(amqp_basic_properties)
 {
     zend_class_entry ce;
 
     INIT_NS_CLASS_ENTRY(ce, "AMQP", "BasicProperties", amqp_basic_properties_class_functions);
+    ce.ce_flags |= ZEND_ACC_READONLY_CLASS | ZEND_ACC_NO_DYNAMIC_PROPERTIES;
     this_ce = zend_register_internal_class(&ce);
-    /* 2.x data mangles private properties with the deprecated class name, they are unserialized as dynamic properties
-     * first, see __wakeup() */
-    this_ce->ce_flags |= ZEND_ACC_ALLOW_DYNAMIC_PROPERTIES;
     php_amqp_register_deprecated_alias("AMQPBasicProperties", this_ce);
 
-    PHP_AMQP_DECLARE_TYPED_PROPERTY(this_ce, "contentType", ZEND_ACC_PRIVATE, IS_STRING, 1);
-    PHP_AMQP_DECLARE_TYPED_PROPERTY(this_ce, "contentEncoding", ZEND_ACC_PRIVATE, IS_STRING, 1);
-
-    PHP_AMQP_DECLARE_TYPED_PROPERTY_WITH_DEFAULT(this_ce, "headers", ZEND_ACC_PRIVATE, IS_ARRAY, 0, ZVAL_EMPTY_ARRAY);
-
-    PHP_AMQP_DECLARE_TYPED_PROPERTY_WITH_DEFAULT(
-        this_ce,
-        "deliveryMode",
-        ZEND_ACC_PRIVATE,
-        IS_LONG,
-        0,
-        PHP_AMQP_ZVAL_AMQP_DELIVERY_NONPERSISTENT
-    );
-    zval default_priority;
-    ZVAL_LONG(&default_priority, 0);
-    PHP_AMQP_DECLARE_TYPED_PROPERTY_ZVAL(
-        this_ce,
-        "priority",
-        ZEND_ACC_PRIVATE,
-        PHP_AMQP_DECLARE_PROPERTY_TYPE(IS_LONG, 0),
-        default_priority
-    );
-
-    PHP_AMQP_DECLARE_TYPED_PROPERTY(this_ce, "correlationId", ZEND_ACC_PRIVATE, IS_STRING, 1);
-    PHP_AMQP_DECLARE_TYPED_PROPERTY(this_ce, "replyTo", ZEND_ACC_PRIVATE, IS_STRING, 1);
-    PHP_AMQP_DECLARE_TYPED_PROPERTY(this_ce, "expiration", ZEND_ACC_PRIVATE, IS_STRING, 1);
-    PHP_AMQP_DECLARE_TYPED_PROPERTY(this_ce, "messageId", ZEND_ACC_PRIVATE, IS_STRING, 1);
-
-    PHP_AMQP_DECLARE_TYPED_PROPERTY(this_ce, "timestamp", ZEND_ACC_PRIVATE, IS_LONG, 1);
-
-    PHP_AMQP_DECLARE_TYPED_PROPERTY(this_ce, "type", ZEND_ACC_PRIVATE, IS_STRING, 1);
-    PHP_AMQP_DECLARE_TYPED_PROPERTY(this_ce, "userId", ZEND_ACC_PRIVATE, IS_STRING, 1);
-
-    PHP_AMQP_DECLARE_TYPED_PROPERTY(this_ce, "appId", ZEND_ACC_PRIVATE, IS_STRING, 1);
-    PHP_AMQP_DECLARE_TYPED_PROPERTY(this_ce, "clusterId", ZEND_ACC_PRIVATE, IS_STRING, 1);
+    PHP_AMQP_DECLARE_READONLY_PROPERTY(this_ce, "contentType", IS_STRING, 1);
+    PHP_AMQP_DECLARE_READONLY_PROPERTY(this_ce, "contentEncoding", IS_STRING, 1);
+    PHP_AMQP_DECLARE_READONLY_PROPERTY(this_ce, "headers", IS_ARRAY, 0);
+    PHP_AMQP_DECLARE_READONLY_PROPERTY(this_ce, "deliveryMode", IS_LONG, 0);
+    PHP_AMQP_DECLARE_READONLY_PROPERTY(this_ce, "priority", IS_LONG, 0);
+    PHP_AMQP_DECLARE_READONLY_PROPERTY(this_ce, "correlationId", IS_STRING, 1);
+    PHP_AMQP_DECLARE_READONLY_PROPERTY(this_ce, "replyTo", IS_STRING, 1);
+    PHP_AMQP_DECLARE_READONLY_PROPERTY(this_ce, "expiration", IS_STRING, 1);
+    PHP_AMQP_DECLARE_READONLY_PROPERTY(this_ce, "messageId", IS_STRING, 1);
+    PHP_AMQP_DECLARE_READONLY_PROPERTY(this_ce, "timestamp", IS_LONG, 1);
+    PHP_AMQP_DECLARE_READONLY_PROPERTY(this_ce, "type", IS_STRING, 1);
+    PHP_AMQP_DECLARE_READONLY_PROPERTY(this_ce, "userId", IS_STRING, 1);
+    PHP_AMQP_DECLARE_READONLY_PROPERTY(this_ce, "appId", IS_STRING, 1);
+    PHP_AMQP_DECLARE_READONLY_PROPERTY(this_ce, "clusterId", IS_STRING, 1);
 
     return SUCCESS;
 }

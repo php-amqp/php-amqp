@@ -95,6 +95,38 @@ extern zend_module_entry amqp_module_entry;
             __val                                                                                                      \
         )                                                                                                              \
     }
+/* Throws like PHP does when the readonly property is initialized already, e.g. when __construct() is called again.
+ * Checked before writing, a failed write of a temporary string would leak it */
+static zend_always_inline bool php_amqp_readonly_property_initialized(
+    zend_object *object,
+    zend_class_entry *scope,
+    const char *name,
+    size_t name_len
+)
+{
+    zend_property_info *info = zend_hash_str_find_ptr(&scope->properties_info, name, name_len);
+
+    if (info && !Z_ISUNDEF_P(OBJ_PROP(object, info->offset))) {
+        zend_readonly_property_modification_error(info);
+        return true;
+    }
+
+    return false;
+}
+
+/* Readonly properties have no default, every way of creating the object initializes them exactly once */
+#define PHP_AMQP_DECLARE_READONLY_PROPERTY(class_entry, name, type, nullable)                                          \
+    {                                                                                                                  \
+        zval __val;                                                                                                    \
+        ZVAL_UNDEF(&__val);                                                                                            \
+        PHP_AMQP_DECLARE_TYPED_PROPERTY_ZVAL(                                                                          \
+            class_entry,                                                                                               \
+            name,                                                                                                      \
+            ZEND_ACC_PRIVATE | ZEND_ACC_READONLY,                                                                      \
+            PHP_AMQP_DECLARE_PROPERTY_TYPE(type, nullable),                                                            \
+            __val                                                                                                      \
+        )                                                                                                              \
+    }
 #define PHP_AMQP_DECLARE_TYPED_PROPERTY_WITH_DEFAULT(class_entry, name, flags, type, nullable, init)                   \
     {                                                                                                                  \
         zval __val;                                                                                                    \

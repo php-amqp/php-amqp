@@ -2,41 +2,38 @@
 
 namespace AMQP;
 
-use AllowDynamicProperties;
-
 /**
  * stub class representing AMQP\BasicProperties from pecl-amqp
  */
-#[AllowDynamicProperties]
-class BasicProperties
+readonly class BasicProperties
 {
-    private ?string $contentType = null;
+    private ?string $contentType;
 
-    private ?string $contentEncoding = null;
+    private ?string $contentEncoding;
 
-    private array $headers = [];
+    private array $headers;
 
-    private int $deliveryMode = 1;
+    private int $deliveryMode;
 
-    private int $priority = 0;
+    private int $priority;
 
-    private ?string $correlationId = null;
+    private ?string $correlationId;
 
-    private ?string $replyTo = null;
+    private ?string $replyTo;
 
-    private ?string $expiration = null;
+    private ?string $expiration;
 
-    private ?string $messageId = null;
+    private ?string $messageId;
 
-    private ?int $timestamp = null;
+    private ?int $timestamp;
 
-    private ?string $type = null;
+    private ?string $type;
 
-    private ?string $userId = null;
+    private ?string $userId;
 
-    private ?string $appId = null;
+    private ?string $appId;
 
-    private ?string $clusterId = null;
+    private ?string $clusterId;
 
     public function __construct(
         ?string $contentType = null,
@@ -179,14 +176,6 @@ class BasicProperties
      * @return string|null The cluster id of the message.
      */
     public function getClusterId(): ?string
-    {
-    }
-
-    /**
-     * Moves the properties of data serialized by 2.x under the deprecated class name into place. Subclasses overriding
-     * __wakeup() have to call parent::__wakeup() to unserialize such data.
-     */
-    public function __wakeup(): void
     {
     }
 }
