@@ -35,7 +35,6 @@
 
 PHP_MINIT_FUNCTION(amqp_type);
 
-char *php_amqp_type_amqp_bytes_to_char(amqp_bytes_t bytes);
 amqp_bytes_t php_amqp_type_char_to_amqp_long(char const *cstr, size_t len);
 
 amqp_table_t *php_amqp_type_convert_zval_to_amqp_table(zval *php_array, zval *channel, uint64_t generation);
