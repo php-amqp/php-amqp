@@ -139,7 +139,7 @@ static zend_object_handlers php_amqp_flag_set_handlers;
 
 static inline php_amqp_flag_set_object *php_amqp_flag_set_object_fetch(zend_object *obj)
 {
-    return (php_amqp_flag_set_object *) ((char *) obj - XtOffsetOf(php_amqp_flag_set_object, std));
+    return (php_amqp_flag_set_object *) ((char *) obj - offsetof(php_amqp_flag_set_object, std));
 }
 
 static inline bool php_amqp_is_flag_set_object(zend_object *obj)
@@ -304,7 +304,13 @@ static zend_result php_amqp_flags_do_operation(uint8_t opcode, zval *result, zva
 
     if (opcode == ZEND_BW_NOT) {
         if (complement1) {
-            php_amqp_flags_from_long(&value, mask1);
+            /* ~(~Durable::Flag & ~AutoAck::Flag) has no common method, like Durable::Flag | AutoAck::Flag. Unlike for
+             * binary operators, the engine reports its own error on FAILURE of a unary one, so signal success with the
+             * exception pending. The result of ~ is never the operand. */
+            if (!php_amqp_flags_from_long(&value, mask1)) {
+                ZVAL_NULL(result);
+                return SUCCESS;
+            }
         } else {
             php_amqp_flag_set_get(&value, amqp_flags_complement_class_entry, mask1);
         }
@@ -345,12 +351,13 @@ static zend_result php_amqp_flags_do_operation(uint8_t opcode, zval *result, zva
             case ZEND_BW_AND:
                 if (complement1 && complement2) {
                     php_amqp_flag_set_get(&value, amqp_flags_complement_class_entry, mask1 | mask2);
-                } else if (complement1) {
-                    php_amqp_flags_from_long(&value, mask2 & ~mask1);
-                } else if (complement2) {
-                    php_amqp_flags_from_long(&value, mask1 & ~mask2);
-                } else {
-                    php_amqp_flags_from_long(&value, mask1 & mask2);
+                } else if (!php_amqp_flags_from_long(
+                               &value,
+                               complement1   ? mask2 & ~mask1
+                               : complement2 ? mask1 & ~mask2
+                                             : mask1 & mask2
+                           )) {
+                    return FAILURE;
                 }
                 break;
             default:
@@ -534,7 +541,7 @@ PHP_MINIT_FUNCTION(amqp_flags)
     php_amqp_flag_enum_handlers.cast_object = php_amqp_flags_cast_object;
 
     memcpy(&php_amqp_flag_set_handlers, zend_get_std_object_handlers(), sizeof(zend_object_handlers));
-    php_amqp_flag_set_handlers.offset = XtOffsetOf(php_amqp_flag_set_object, std);
+    php_amqp_flag_set_handlers.offset = offsetof(php_amqp_flag_set_object, std);
     php_amqp_flag_set_handlers.clone_obj = NULL;
     php_amqp_flag_set_handlers.compare = zend_objects_not_comparable;
     php_amqp_flag_set_handlers.do_operation = php_amqp_flags_do_operation;

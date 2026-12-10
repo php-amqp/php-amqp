@@ -43,6 +43,7 @@ $errors = [
     'int operand' => fn () => Durable::Flag | 4,
     'complement with |' => fn () => ~Durable::Flag | Exclusive::Flag,
     'complement with ^' => fn () => Exclusive::Flag ^ ~Durable::Flag,
+    'inverted complement without common method' => fn () => ~(~Durable::Flag & ~AutoAck::Flag),
     'arithmetic' => fn () => Durable::Flag + Exclusive::Flag,
     'shift' => fn () => Durable::Flag << 1,
     'has(complement)' => fn () => $flags->has(~Durable::Flag),
@@ -143,6 +144,7 @@ no common method ^: TypeError: Cannot combine AMQP\Flags\Durable | AMQP\Flags\Au
 int operand: TypeError: Unsupported operand types: AMQP\Flags\Durable | int
 complement with |: TypeError: AMQP\Flags\Complement can only be combined with &, e.g. $flags & ~AMQP\Flags\Durable
 complement with ^: TypeError: AMQP\Flags\Complement can only be combined with &, e.g. $flags & ~AMQP\Flags\Durable
+inverted complement without common method: TypeError: Cannot combine AMQP\Flags\Durable | AMQP\Flags\AutoAck, the flags are not accepted by a common method
 arithmetic: TypeError: Unsupported operand types: AMQP\Flags\Durable + AMQP\Flags\Exclusive
 shift: TypeError: Unsupported operand types: AMQP\Flags\Durable << int
 has(complement): TypeError: AMQP\Flags\QueueFlagSet::has(): Argument #1 ($flag) must be of type AMQP\Flags\Flag, AMQP\Flags\Complement given
