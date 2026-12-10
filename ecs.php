@@ -115,4 +115,4 @@ return ECSConfig::configure()
         SetList::CONTROL_STRUCTURES,
         SetList::PSR_12,
     ])
-    ->withPaths([...glob(__DIR__ . '/infra/tools/*'), __DIR__ . '/stubs', __DIR__ . '/infra']);
+    ->withPaths([...glob(__DIR__ . '/infra/tools/*'), __DIR__ . '/stubs', __DIR__ . '/infra', __DIR__ . '/rector']);

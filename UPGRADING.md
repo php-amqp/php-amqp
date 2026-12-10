@@ -29,7 +29,30 @@ deprecated and will be removed in 4.0.
 | `AMQPValue`               | `AMQP\Value`               |
 | `AMQPValueException`      | `AMQP\ValueException`      |
 
-PHP cannot warn about the use of a class alias, so the deprecation is only visible in the stubs.
+Code using an old name raises `E_DEPRECATED` when it is compiled, e.g. "Class AMQPQueue is deprecated, use AMQP\Queue
+instead". The check covers `new`, `catch`, `instanceof`, type declarations, `extends`/`implements`, `::class`, static
+access and `use` imports. Names built at runtime (`new $class`, `class_exists('AMQPQueue')`) are not detected.
+Set `amqp.deprecate_aliases=0` to silence the warnings while migrating.
+
+The warning is raised once per compilation. With opcache, cached files do not compile again, so the warning only shows
+on the first request after a cache reset unless `opcache.record_warnings=1` is set.
+
+## Automated migration with Rector
+
+[`rector/php-amqp-3.0.php`](rector/php-amqp-3.0.php) is a [Rector](https://getrector.com) set renaming the deprecated
+classes and replacing the deprecated global constants with the flag classes and enums. Copy the `rector` directory into
+your project and add the set to your `rector.php`:
+
+```php
+return RectorConfig::configure()
+    ->withPaths([__DIR__ . '/src'])
+    ->withSets([__DIR__ . '/rector/php-amqp-3.0.php']);
+```
+
+`AMQP_NOPARAM`, `AMQP_DURABLE`, `AMQP_PASSIVE` and `AMQP_AUTODELETE` exist in several flag classes. Rector picks the
+class from the method they are passed to and leaves them in place where it cannot tell, e.g. when assigned to a variable
+first. Enum constants become the backing value of the case (`AMQP\ExchangeType::Topic->value`), which works everywhere
+the constant did. Drop `->value` where a method accepts the enum.
 
 ### Breaking: class names in output
 
