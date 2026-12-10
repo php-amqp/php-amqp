@@ -2,10 +2,12 @@
 
 namespace AMQP;
 
+use AllowDynamicProperties;
+
 /**
  * stub class representing AMQP\BasicProperties from pecl-amqp
  */
-#[\AllowDynamicProperties]
+#[AllowDynamicProperties]
 class BasicProperties
 {
     private ?string $contentType = null;

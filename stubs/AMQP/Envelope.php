@@ -2,10 +2,12 @@
 
 namespace AMQP;
 
+use AllowDynamicProperties;
+
 /**
  * stub class representing AMQP\Envelope from pecl-amqp
  */
-#[\AllowDynamicProperties]
+#[AllowDynamicProperties]
 class Envelope extends BasicProperties
 {
     private string $body = '';
