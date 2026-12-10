@@ -178,4 +178,25 @@ readonly class BasicProperties
     public function getClusterId(): ?string
     {
     }
+
+    /**
+     * Writes the properties under their plain names. Properties added by subclasses are written as PHP writes them.
+     *
+     * @return array<string, mixed>
+     */
+    public function __serialize(): array
+    {
+    }
+
+    /**
+     * Restores the properties, also from data serialized by 2.x under the deprecated class name.
+     *
+     * Calls __wakeup() of a subclass afterwards, unless the subclass overrides __unserialize(). Unlike with __wakeup()
+     * on its own, objects of the extension containing this one, directly or through other objects, are not restored yet.
+     *
+     * @param array<string, mixed> $data
+     */
+    public function __unserialize(array $data): void
+    {
+    }
 }

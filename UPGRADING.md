@@ -75,12 +75,17 @@ everywhere the constant did. Drop `->value` where a method accepts the enum.
 names, e.g. `get_class($e)` returns `AMQP\Exceptions\QueueException` instead of `AMQPQueueException`. Code comparing
 class name strings needs to be updated, `instanceof` checks do not.
 
-### Breaking: data serialized by 2.x
+### Serialization
 
-`AMQPBasicProperties`, `AMQPEnvelope`, `AMQPDecimal` and `AMQPTimestamp` objects serialized by 2.x cannot be
-unserialized by 3.0. 2.x stores their private properties under the old class names, and `unserialize()` throws an
-`Error` such as "Cannot create dynamic property AMQP\BasicProperties::$contentType". Unserialize such data with 2.x and
-store it in another format, or recreate the objects, before upgrading.
+`AMQP\BasicProperties`, `AMQP\Envelope`, `AMQP\Values\Decimal` and `AMQP\Values\Timestamp` implement
+`__serialize()` and `__unserialize()`. Their properties are written under plain names such as `contentType`, so the
+format does not depend on class names. Objects serialized by 2.x unserialize into the new classes with their values.
+
+A subclass's own properties are serialized as PHP does. Its `__wakeup()` is still called after unserializing, unless it
+overrides `__unserialize()`. Since PHP calls `__unserialize()` one object at a time, `__wakeup()` sees the objects
+nested in its own, but not yet another `AMQP\BasicProperties` or `AMQP\Envelope` containing it, which is only
+possible through a mutable object in between. A public property of a subclass named like a property of these classes,
+e.g. `$body`, makes `serialize()` throw an `Error`.
 
 ### Breaking: readonly value classes
 

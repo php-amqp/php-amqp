@@ -28,6 +28,7 @@
 #include "zend_exceptions.h"
 #include "php_amqp.h"
 #include "amqp_deprecated_aliases.h"
+#include "amqp_serialization.h"
 #include "amqp_value.h"
 
 zend_class_entry *amqp_decimal_class_entry;
@@ -124,6 +125,37 @@ static PHP_METHOD(amqp_decimal_class, toAmqpValue)
 /* }}} */
 
 
+/* {{{ proto array AMQP\\Values\\Decimal::__serialize()
+Writes the properties under their plain names, see __unserialize() */
+static PHP_METHOD(amqp_decimal_class, __serialize)
+{
+    PHP_AMQP_NOPARAMS()
+
+    php_amqp_serialize_properties(Z_OBJ_P(getThis()), return_value);
+}
+/* }}} */
+
+/* {{{ proto void AMQP\\Values\\Decimal::__unserialize(array data)
+Also accepts data serialized by 2.x, which mangles the properties with the deprecated class name */
+static PHP_METHOD(amqp_decimal_class, __unserialize)
+{
+    HashTable *data;
+
+    if (zend_parse_parameters(ZEND_NUM_ARGS(), "h", &data) == FAILURE) {
+        RETURN_THROWS();
+    }
+
+    php_amqp_unserialize_properties(Z_OBJ_P(getThis()), data);
+}
+/* }}} */
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_decimal_class_serialize, ZEND_SEND_BY_VAL, 0, IS_ARRAY, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_decimal_class_unserialize, ZEND_SEND_BY_VAL, 1, IS_VOID, 0)
+    ZEND_ARG_TYPE_INFO(0, data, IS_ARRAY, 0)
+ZEND_END_ARG_INFO()
+
 ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_decimal_class_construct, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 2)
     ZEND_ARG_TYPE_INFO(0, exponent, IS_LONG, 0)
     ZEND_ARG_TYPE_INFO(0, significand, IS_LONG, 0)
@@ -143,6 +175,8 @@ zend_function_entry amqp_decimal_class_functions[] = {
 	PHP_ME(amqp_decimal_class, getExponent, 	arginfo_amqp_decimal_class_getExponent,	ZEND_ACC_PUBLIC)
 	PHP_ME(amqp_decimal_class, getSignificand, 	arginfo_amqp_decimal_class_getSignificand,	ZEND_ACC_PUBLIC)
 	PHP_ME(amqp_decimal_class, toAmqpValue, arginfo_amqp_decimal_class_toAmqpValue, ZEND_ACC_PUBLIC)
+	PHP_ME(amqp_decimal_class, __serialize, arginfo_amqp_decimal_class_serialize, ZEND_ACC_PUBLIC)
+	PHP_ME(amqp_decimal_class, __unserialize, arginfo_amqp_decimal_class_unserialize, ZEND_ACC_PUBLIC)
 
     {NULL, NULL, NULL}
 };

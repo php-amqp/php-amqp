@@ -1,5 +1,5 @@
 --TEST--
-BasicProperties, Envelope, Decimal and Timestamp are readonly and round-trip through serialize()
+BasicProperties, Envelope, Decimal and Timestamp are readonly
 --SKIPIF--
 <?php if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded"; ?>
 --FILE--
@@ -46,13 +46,6 @@ try {
     echo get_class($e), ': ', $e->getMessage(), PHP_EOL;
 }
 
-// Data serialized by 2.x mangles the private properties with the old class name
-$payload = 'O:19:"AMQPBasicProperties":1:{s:32:"' . "\0" . 'AMQPBasicProperties' . "\0" . 'contentType";s:10:"text/plain";}';
-try {
-    unserialize($payload);
-} catch (Error $e) {
-    echo get_class($e), ': ', $e->getMessage(), PHP_EOL;
-}
 ?>
 --EXPECT--
 AMQP\BasicProperties: readonly, 14/14 readonly properties
@@ -75,4 +68,3 @@ Error: Cannot modify readonly property AMQP\BasicProperties::$contentType
 Error: Cannot modify readonly property AMQP\Envelope::$body
 Error: Cannot modify readonly property AMQP\Values\Decimal::$exponent
 Error: Cannot create dynamic property AMQP\Envelope::$dynamic
-Error: Cannot create dynamic property AMQP\BasicProperties::$contentType
