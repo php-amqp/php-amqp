@@ -13,14 +13,14 @@ $io = $cnn->io();
 var_dump($io->hasBufferedInput());
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
-$q = new AMQPQueue($ch);
+$ch = new AMQP\Channel($cnn);
+$q = new AMQP\Queue($ch);
 $q->setFlags(AMQP\QueueFlags::EXCLUSIVE);
 $q->declareQueue();
 $q->consume(null, AMQP\ConsumeFlags::AUTOACK);
 var_dump($io->hasBufferedInput());
 
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->publish('one', $q->getName());
 $ex->publish('two', $q->getName());
 
@@ -30,7 +30,7 @@ $write = $except = null;
 stream_select($read, $write, $except, 5);
 usleep(100000);
 
-$q->consume(function (AMQPEnvelope $envelope) {
+$q->consume(function (AMQP\Envelope $envelope) {
     echo "received: ", $envelope->getBody(), "\n";
     return false;
 }, AMQP\ConsumeFlags::JUST_CONSUME);
@@ -40,7 +40,7 @@ $read = [$io->getStream()];
 var_dump(stream_select($read, $write, $except, 0));
 var_dump($io->hasBufferedInput());
 
-$q->consume(function (AMQPEnvelope $envelope) {
+$q->consume(function (AMQP\Envelope $envelope) {
     echo "received: ", $envelope->getBody(), "\n";
     return false;
 }, AMQP\ConsumeFlags::JUST_CONSUME | AMQP\ConsumeFlags::NB_CONSUME);

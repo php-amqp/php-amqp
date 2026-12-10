@@ -11,16 +11,16 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
 echo 'Channel id: ', $ch->getChannelId(), PHP_EOL;
 
-$ch = new AMQPChannel($cnn);
-$ex = new AMQPExchange($ch);
+$ch = new AMQP\Channel($cnn);
+$ex = new AMQP\Exchange($ch);
 
 try {
     $ex->delete();
-} catch (AMQPExchangeException $e) {
+} catch (AMQP\ExchangeException $e) {
     echo get_class($e), "({$e->getCode()}): ", $e->getMessage(), PHP_EOL;
 }
 

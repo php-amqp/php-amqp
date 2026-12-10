@@ -11,21 +11,21 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->setName('ex-' . bin2hex(random_bytes(32)));
 $ex->setType(AMQP\ExchangeType::Fanout);
 $ex->declare();
 
-class RecursiveValue implements AMQPValue {
+class RecursiveValue implements AMQP\Value {
     public function toAmqpValue()
     {
         return $this;
     }
 }
 
-class NestedValue implements AMQPValue {
+class NestedValue implements AMQP\Value {
     private $v;
 
     public function __construct($v)
@@ -41,7 +41,7 @@ class NestedValue implements AMQPValue {
 
 try {
     $ex->publish('msg', null, null, ['headers' => ['x-val' => new RecursiveValue()]]);
-} catch (AMQPException $e) {
+} catch (AMQP\Exception $e) {
     var_dump($e->getMessage());
 }
 $ex->publish('msg', null, null, ['headers' => ['x-val' => new NestedValue(new stdClass())]]);

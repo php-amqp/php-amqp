@@ -11,7 +11,7 @@ elseif (PHP_INT_SIZE < 8) print "skip 64-bit only, no 32-bit int exceeds the pre
 $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 $ch->qos(0, 10);
 
 foreach ([
@@ -23,7 +23,7 @@ foreach ([
 ] as $call) {
     try {
         $call();
-    } catch (AMQPException $e) {
+    } catch (AMQP\Exception $e) {
         echo get_class($e), ": ", $e->getMessage(), "\n";
     }
 }

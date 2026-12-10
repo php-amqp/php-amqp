@@ -11,9 +11,9 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setFlags(null);
 var_dump($q->getFlags())
 

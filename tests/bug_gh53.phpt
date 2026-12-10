@@ -11,7 +11,7 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$channel = new AMQPChannel($cnn);
+$channel = new AMQP\Channel($cnn);
 var_dump($channel->getPrefetchSize());
 var_dump($channel->getPrefetchCount());
 
@@ -23,7 +23,7 @@ var_dump($channel->getPrefetchCount());
 try {
     $channel->setPrefetchSize(1024);
 
-} catch (AMQPConnectionException $e) {
+} catch (AMQP\ConnectionException $e) {
     echo get_class($e), "({$e->getCode()}): ", $e->getMessage(), PHP_EOL;
 }
 var_dump($channel->isConnected());

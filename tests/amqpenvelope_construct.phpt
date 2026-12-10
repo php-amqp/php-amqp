@@ -6,7 +6,7 @@ if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 ?>
 --FILE--
 <?php
-var_dump(new AMQPEnvelope());
+var_dump(new AMQP\Envelope());
 ?>
 --EXPECT--
 object(AMQP\Envelope)#1 (20) {

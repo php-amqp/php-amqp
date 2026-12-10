@@ -16,26 +16,26 @@ function connect() {
 
 echo "waitForConfirm, channel closed in ack callback\n";
 $cnn = connect();
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 $ch->confirmSelect();
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ch->setConfirmCallback(function () use ($ch) { $ch->close(); });
 $ex->publish('message', 'routing.key');
 try {
     $ch->waitForConfirm(1);
-} catch (AMQPException $e) {
+} catch (AMQP\Exception $e) {
     echo get_class($e), ": ", $e->getMessage(), "\n";
 }
 
 echo "waitForBasicReturn, connection disconnected in return callback\n";
 $cnn = connect();
-$ch = new AMQPChannel($cnn);
-$ex = new AMQPExchange($ch);
+$ch = new AMQP\Channel($cnn);
+$ex = new AMQP\Exchange($ch);
 $ch->setReturnCallback(function () use ($cnn) { $cnn->disconnect(); });
 $ex->publish('message', 'unroutable.' . bin2hex(random_bytes(16)), AMQP\PublishFlags::MANDATORY);
 try {
     $ch->waitForBasicReturn(1);
-} catch (AMQPException $e) {
+} catch (AMQP\Exception $e) {
     echo get_class($e), ": ", $e->getMessage(), "\n";
 }
 

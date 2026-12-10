@@ -11,26 +11,26 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->setName('ex-' . bin2hex(random_bytes(32)));
 $ex->setType(AMQP\ExchangeType::Fanout);
 $ex->declare();
 
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setName('q-' . bin2hex(random_bytes(32)));
 $q->declare();
 $q->bind($ex->getName());
 
-class MyAmqpValue implements AMQPValue {
+class MyAmqpValue implements AMQP\Value {
     public function toAmqpValue()
     {
         return 'foo';
     }
 }
 
-class MyNestedAmqpValue implements AMQPValue {
+class MyNestedAmqpValue implements AMQP\Value {
     private $val;
     public function __construct($val) {
         $this->val = $val;
@@ -46,8 +46,8 @@ $ex->publish('msg', null, null, ['headers' => [
     'x-nested' => new MyNestedAmqpValue(new MyAmqpValue()),
     'x-array' => [new MyNestedAmqpValue(new MyAmqpValue())],
     'x-array-nested' => new MyNestedAmqpValue([new MyNestedAmqpValue(1), 2]),
-    'x-nested-decimal' => new MyNestedAmqpValue(new AMQPDecimal(1, 2345)),
-    'x-nested-timestamp' => new MyNestedAmqpValue(new AMQPTimestamp(987))
+    'x-nested-decimal' => new MyNestedAmqpValue(new AMQP\Decimal(1, 2345)),
+    'x-nested-timestamp' => new MyNestedAmqpValue(new AMQP\Timestamp(987))
 ]]);
 
 $msg = $q->get(AMQP\ConsumeFlags::AUTOACK);

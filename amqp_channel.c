@@ -52,6 +52,7 @@
 #endif
 
 #include "php_amqp.h"
+#include "amqp_deprecated_aliases.h"
 #include "amqp_connection.h"
 #include "amqp_methods_handling.h"
 #include "amqp_connection_resource.h"
@@ -1577,7 +1578,7 @@ PHP_MINIT_FUNCTION(amqp_channel)
     INIT_NS_CLASS_ENTRY(ce, "AMQP", "Channel", amqp_channel_class_functions);
     ce.create_object = amqp_channel_ctor;
     amqp_channel_class_entry = zend_register_internal_class(&ce);
-    zend_register_class_alias("AMQPChannel", amqp_channel_class_entry);
+    php_amqp_register_deprecated_alias("AMQPChannel", amqp_channel_class_entry);
     amqp_channel_class_entry->ce_flags |= ZEND_ACC_NOT_SERIALIZABLE;
 
     PHP_AMQP_DECLARE_TYPED_PROPERTY_CONNECTION(this_ce);

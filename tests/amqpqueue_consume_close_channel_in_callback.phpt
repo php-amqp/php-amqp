@@ -11,26 +11,26 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$channel = new AMQPChannel($cnn);
+$channel = new AMQP\Channel($cnn);
 
-$queue = new AMQPQueue($channel);
+$queue = new AMQP\Queue($channel);
 $queue->setName('consume-close-' . bin2hex(random_bytes(16)));
 $queue->setFlags(AMQP\QueueFlags::AUTODELETE);
 $queue->declareQueue();
 
-$exchange = new AMQPExchange($channel);
+$exchange = new AMQP\Exchange($channel);
 $exchange->setType(AMQP\ExchangeType::Direct);
 $exchange->setName('');
 $exchange->publish('payload', $queue->getName());
 
 try {
-    $queue->consume(function (AMQPEnvelope $envelope, AMQPQueue $q) use ($channel) {
+    $queue->consume(function (AMQP\Envelope $envelope, AMQP\Queue $q) use ($channel) {
         echo 'received: ', $envelope->getBody(), "\n";
         $channel->close();
         return true;
     });
     echo "consume returned\n";
-} catch (AMQPQueueException $e) {
+} catch (AMQP\QueueException $e) {
     echo get_class($e), ': ', $e->getMessage(), "\n";
 }
 ?>

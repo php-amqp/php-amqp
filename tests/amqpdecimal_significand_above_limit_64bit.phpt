@@ -7,11 +7,11 @@ elseif (PHP_INT_SIZE < 8) print "skip 64-bit only, no 32-bit int exceeds the sig
 ?>
 --FILE--
 <?php
-var_dump(AMQPDecimal::SIGNIFICAND_MAX);
+var_dump(AMQP\Decimal::SIGNIFICAND_MAX);
 
 try {
-    new AMQPDecimal(1, AMQPDecimal::SIGNIFICAND_MAX + 1);
-} catch (AMQPValueException $e) {
+    new AMQP\Decimal(1, AMQP\Decimal::SIGNIFICAND_MAX + 1);
+} catch (AMQP\ValueException $e) {
     echo $e->getMessage() . "\n";
 }
 ?>

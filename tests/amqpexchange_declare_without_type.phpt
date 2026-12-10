@@ -11,17 +11,17 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
 $exchangge_name = "exchange-" . bin2hex(random_bytes(32));
 
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->setName($exchangge_name);
 
 try {
     $ex->declareExchange();
     echo 'Exchange declared', PHP_EOL;
-} catch (AMQPException $e) {
+} catch (AMQP\Exception $e) {
     echo get_class($e), "({$e->getCode()}): ", $e->getMessage(), PHP_EOL;
 }
 ?>

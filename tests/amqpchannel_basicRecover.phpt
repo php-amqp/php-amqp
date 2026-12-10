@@ -14,16 +14,16 @@ $cnn_1 = new AMQPConnection();
 $cnn_1->setHost(getenv('PHP_AMQP_HOST'));
 $cnn_1->connect();
 
-$channel_1 = new AMQPChannel($cnn_1);
+$channel_1 = new AMQP\Channel($cnn_1);
 $channel_1->setPrefetchCount(5);
 
-$exchange_1 = new AMQPExchange($channel_1);
+$exchange_1 = new AMQP\Exchange($channel_1);
 $exchange_1->setType(AMQP\ExchangeType::Topic);
 $exchange_1->setName('test_' . $time);
 $exchange_1->setFlags(AMQP\ExchangeFlags::AUTODELETE);
 $exchange_1->declareExchange();
 
-$queue_1 = new AMQPQueue($channel_1);
+$queue_1 = new AMQP\Queue($channel_1);
 $queue_1->setName('test_' . $time);
 $queue_1->setFlags(AMQP\QueueFlags::DURABLE);
 $queue_1->declareQueue();
@@ -38,7 +38,7 @@ while ($messages_count++ < 10) {
 
 $consume = 2; // NOTE: by default prefetch-count=3, so in consumer below we will ignore prefetched messages 3-5,
               //       and they will not seen by other consumers until we redeliver it.
-$queue_1->consume(function(AMQPEnvelope $e, AMQPQueue $q) use (&$consume) {
+$queue_1->consume(function(AMQP\Envelope $e, AMQP\Queue $q) use (&$consume) {
     echo 'consumed ', $e->getBody(), ' ', ($e->isRedelivery() ? '(redelivered)' : '(original)'), PHP_EOL;
     $q->ack($e->getDeliveryTag());
 
@@ -50,24 +50,24 @@ $cnn_2 = new AMQPConnection();
 $cnn_2->setReadTimeout(1);
 $cnn_2->setHost(getenv('PHP_AMQP_HOST'));
 $cnn_2->connect();
-$channel_2 = new AMQPChannel($cnn_2);
+$channel_2 = new AMQP\Channel($cnn_2);
 $channel_2->setPrefetchCount(8);
 
 
-$queue_2 = new AMQPQueue($channel_2);
+$queue_2 = new AMQP\Queue($channel_2);
 $queue_2->setName('test_' . $time);
 
 $consume = 10;
 try {
 
-    $queue_2->consume(function (AMQPEnvelope $e, AMQPQueue $q) use (&$consume) {
+    $queue_2->consume(function (AMQP\Envelope $e, AMQP\Queue $q) use (&$consume) {
         echo 'consumed ' . $e->getBody(), ' ', ($e->isRedelivery() ? '(redelivered)' : '(original)'), PHP_EOL;
         $q->ack($e->getDeliveryTag());
 
         return (--$consume > 0);
     });
 
-} catch (AMQPException $e) {
+} catch (AMQP\Exception $e) {
     echo get_class($e), "({$e->getCode()}): ", $e->getMessage(), PHP_EOL;
 }
 $queue_2->cancel();
@@ -84,14 +84,14 @@ echo 'redelivered', PHP_EOL;
 $consume = 10;
 try {
 
-    $queue_2->consume(function (AMQPEnvelope $e, AMQPQueue $q) use (&$consume) {
+    $queue_2->consume(function (AMQP\Envelope $e, AMQP\Queue $q) use (&$consume) {
         echo 'consumed ' . $e->getBody(), ' ', ($e->isRedelivery() ? '(redelivered)' : '(original)'), PHP_EOL;
         $q->ack($e->getDeliveryTag());
 
         return (--$consume > 0);
     });
 
-} catch (AMQPException $e) {
+} catch (AMQP\Exception $e) {
     echo get_class($e), "({$e->getCode()}): ", $e->getMessage(), PHP_EOL;
 }
 

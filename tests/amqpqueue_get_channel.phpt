@@ -11,10 +11,10 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
-$ch2 = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
+$ch2 = new AMQP\Channel($cnn);
 
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 
 echo $ch === $q->getChannel() ? 'same' : 'not same', PHP_EOL;
 echo $ch2 === $q->getChannel() ? 'same' : 'not same', PHP_EOL;

@@ -38,7 +38,7 @@ foreach ($users as [$login, $password]) {
     try {
         $cnn->pconnect();
         echo "connected as ", $cnn->getLogin(), "\n";
-    } catch (AMQPConnectionException $e) {
+    } catch (AMQP\ConnectionException $e) {
         echo get_class($e), ": ", $e->getMessage(), "\n";
     }
     $connections[] = $cnn;

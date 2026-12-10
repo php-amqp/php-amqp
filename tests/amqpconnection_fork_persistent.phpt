@@ -12,14 +12,14 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->pconnect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setName('test_fork_' . microtime(true));
 $q->setFlags(AMQP\QueueFlags::EXCLUSIVE);
 $q->declareQueue();
 
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->publish('before fork', $q->getName());
 
 $pid = pcntl_fork();
@@ -27,7 +27,7 @@ $pid = pcntl_fork();
 if ($pid === 0) {
     try {
         $ex->publish('from child inherited channel', $q->getName());
-    } catch (AMQPException $e) {
+    } catch (AMQP\Exception $e) {
         echo 'child: inherited channel: ', get_class($e), PHP_EOL;
     }
 
@@ -37,7 +37,7 @@ if ($pid === 0) {
     $own->pconnect();
     echo 'child: own connected: ', var_export($own->isConnected(), true), PHP_EOL;
     echo 'child: inherited connected: ', var_export($cnn->isConnected(), true), PHP_EOL;
-    (new AMQPExchange(new AMQPChannel($own)))->publish('from child', $q->getName());
+    (new AMQP\Exchange(new AMQP\Channel($own)))->publish('from child', $q->getName());
     $own->pdisconnect();
 
     exit(0);

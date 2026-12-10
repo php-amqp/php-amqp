@@ -12,12 +12,12 @@ $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 $io = $cnn->io();
 
-$ch = new AMQPChannel($cnn);
-$q = new AMQPQueue($ch);
+$ch = new AMQP\Channel($cnn);
+$q = new AMQP\Queue($ch);
 $q->setFlags(AMQP\QueueFlags::EXCLUSIVE);
 $q->declareQueue();
 $q->consume(null, AMQP\ConsumeFlags::AUTOACK);
-(new AMQPExchange($ch))->publish('intact', $q->getName());
+(new AMQP\Exchange($ch))->publish('intact', $q->getName());
 
 // Make sure the delivery is waiting on the socket
 $stream = $io->getStream();
@@ -38,7 +38,7 @@ var_dump(stream_socket_get_name($stream, true) !== false);
 var_dump(stream_isatty($stream));
 
 // Nothing was consumed from or injected into the connection
-$q->consume(function (AMQPEnvelope $envelope) {
+$q->consume(function (AMQP\Envelope $envelope) {
     echo "received: ", $envelope->getBody(), "\n";
     return false;
 }, AMQP\ConsumeFlags::JUST_CONSUME);

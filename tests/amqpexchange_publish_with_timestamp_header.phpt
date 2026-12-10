@@ -11,19 +11,19 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->setName("exchange-" . bin2hex(random_bytes(32)));
 $ex->setType(AMQP\ExchangeType::Fanout);
 $ex->declareExchange();
 
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setName('queue-' . bin2hex(random_bytes(32)));
 $q->declareQueue();
 $q->bind($ex->getName());
 
-$headers = ['headerName' => new AMQPTimestamp(1488578462)];
+$headers = ['headerName' => new AMQP\Timestamp(1488578462)];
 
 $ex->publish('message', 'routing.key', AMQP\PublishFlags::NOPARAM, array('headers' => $headers));
 

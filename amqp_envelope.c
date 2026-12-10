@@ -52,6 +52,7 @@
 #include "amqp_envelope.h"
 #include "amqp_basic_properties.h"
 #include "php_amqp.h"
+#include "amqp_deprecated_aliases.h"
 
 zend_class_entry *amqp_envelope_class_entry;
 #define this_ce amqp_envelope_class_entry
@@ -290,7 +291,7 @@ PHP_MINIT_FUNCTION(amqp_envelope)
 
     INIT_NS_CLASS_ENTRY(ce, "AMQP", "Envelope", amqp_envelope_class_functions);
     this_ce = zend_register_internal_class_ex(&ce, amqp_basic_properties_class_entry);
-    zend_register_class_alias("AMQPEnvelope", this_ce);
+    php_amqp_register_deprecated_alias("AMQPEnvelope", this_ce);
 
     PHP_AMQP_DECLARE_TYPED_PROPERTY_WITH_DEFAULT(this_ce, "body", ZEND_ACC_PRIVATE, IS_STRING, 0, ZVAL_EMPTY_STRING);
     PHP_AMQP_DECLARE_TYPED_PROPERTY(this_ce, "consumerTag", ZEND_ACC_PRIVATE, IS_STRING, 1);

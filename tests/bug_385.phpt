@@ -11,10 +11,10 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$channel  = new AMQPChannel($cnn);
-$exchange = new AMQPExchange($channel);
+$channel  = new AMQP\Channel($cnn);
+$exchange = new AMQP\Exchange($channel);
 
-$queue = new AMQPQueue($channel);
+$queue = new AMQP\Queue($channel);
 $queue->declareQueue();
 
 // Asynchronously consuming

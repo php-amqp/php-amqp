@@ -15,7 +15,7 @@ $cnn = new AMQPConnection(['port' => 5671, 'host' => getenv('PHP_AMQP_SSL_HOST')
 try {
     $cnn->connect();
     echo "connected", PHP_EOL;
-} catch (AMQPConnectionException $e) {
+} catch (AMQP\ConnectionException $e) {
     echo get_class($e), ': ', $e->getMessage(), PHP_EOL;
 }
 

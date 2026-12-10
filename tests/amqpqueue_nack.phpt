@@ -12,17 +12,17 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
 // Declare a new exchange
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->setName('testnack' . bin2hex(random_bytes(32)));
 $ex->setType(AMQP\ExchangeType::Fanout);
 $ex->declareExchange();
 $exchangeName = $ex->getName();
 
 // Create a new queue
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setName('testnack' . bin2hex(random_bytes(32)));
 $q->declareQueue();
 $q->bind($exchangeName, '#');

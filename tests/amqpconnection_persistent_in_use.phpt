@@ -22,7 +22,7 @@ echo get_class($cnn), PHP_EOL;
 try {
     $cnn2->pconnect();
     echo 'reused', PHP_EOL;
-} catch (AMQPException $e) {
+} catch (AMQP\Exception $e) {
     echo get_class($e), "({$e->getCode()}): ", $e->getMessage(), PHP_EOL;
 }
 echo $cnn->isConnected() ? 'true' : 'false', PHP_EOL;

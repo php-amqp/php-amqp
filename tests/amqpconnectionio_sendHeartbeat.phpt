@@ -13,12 +13,12 @@ $io = $cnn->io();
 
 try {
     $io->sendHeartbeat();
-} catch (AMQPConnectionException $e) {
+} catch (AMQP\ConnectionException $e) {
     echo get_class($e), ": ", $e->getMessage(), "\n";
 }
 
 $cnn->connect();
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
 // Stay out of librabbitmq for well past the broker's heartbeat timeout
 $until = microtime(true) + 4;
@@ -27,7 +27,7 @@ while (microtime(true) < $until) {
     usleep(250000);
 }
 
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setFlags(AMQP\QueueFlags::EXCLUSIVE);
 $q->declareQueue();
 var_dump($cnn->isConnected());

@@ -27,6 +27,7 @@
 #include "php.h"
 #include "zend_exceptions.h"
 #include "php_amqp.h"
+#include "amqp_deprecated_aliases.h"
 
 zend_class_entry *amqp_envelope_exception_class_entry;
 #define this_ce amqp_envelope_exception_class_entry
@@ -65,7 +66,7 @@ PHP_MINIT_FUNCTION(amqp_envelope_exception)
 
     INIT_NS_CLASS_ENTRY(ce, "AMQP", "EnvelopeException", amqp_envelope_exception_class_functions);
     amqp_envelope_exception_class_entry = zend_register_internal_class_ex(&ce, amqp_exception_class_entry);
-    zend_register_class_alias("AMQPEnvelopeException", amqp_envelope_exception_class_entry);
+    php_amqp_register_deprecated_alias("AMQPEnvelopeException", amqp_envelope_exception_class_entry);
 
     PHP_AMQP_DECLARE_TYPED_PROPERTY_OBJ(
         amqp_envelope_exception_class_entry,

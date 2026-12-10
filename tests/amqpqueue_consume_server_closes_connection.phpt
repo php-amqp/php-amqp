@@ -13,13 +13,13 @@ $connectionName = 'test.connection.' . bin2hex(random_bytes(16));
 $cnn = new AMQPConnection(['connection_name' => $connectionName]);
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setName('test.queue.' . bin2hex(random_bytes(32)));
 $q->setFlags(AMQP\QueueFlags::AUTODELETE);
 $q->declareQueue();
-(new AMQPExchange($ch))->publish('message', $q->getName());
+(new AMQP\Exchange($ch))->publish('message', $q->getName());
 
 function closeConnectionViaManagementApi(string $connectionName): void
 {
@@ -45,7 +45,7 @@ try {
         }
         closeConnectionViaManagementApi($connectionName);
     });
-} catch (AMQPException $e) {
+} catch (AMQP\Exception $e) {
     echo get_class($e), ": ", $e->getMessage(), "\n";
 }
 var_dump($cnn->isConnected());

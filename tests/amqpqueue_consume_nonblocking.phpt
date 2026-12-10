@@ -7,10 +7,10 @@ elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable
 ?>
 --FILE--
 <?php
-function drain(AMQPQueue $queue, int $flags, bool $stopAfterFirst = false): array {
+function drain(AMQP\Queue $queue, int $flags, bool $stopAfterFirst = false): array {
     $bodies = [];
     $queue->consume(
-        function (AMQPEnvelope $envelope) use (&$bodies, $stopAfterFirst) {
+        function (AMQP\Envelope $envelope) use (&$bodies, $stopAfterFirst) {
             $bodies[] = $envelope->getBody();
             return !$stopAfterFirst;
         },
@@ -19,7 +19,7 @@ function drain(AMQPQueue $queue, int $flags, bool $stopAfterFirst = false): arra
     return $bodies;
 }
 
-function drainUntil(AMQPQueue $queue, int $flags, int $count): array {
+function drainUntil(AMQP\Queue $queue, int $flags, int $count): array {
     $bodies = [];
     $deadline = microtime(true) + 5;
     while (count($bodies) < $count && microtime(true) < $deadline) {
@@ -33,10 +33,10 @@ function drainUntil(AMQPQueue $queue, int $flags, int $count): array {
 $cnn = new AMQPConnection(['read_timeout' => 5]);
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
-$ch = new AMQPChannel($cnn);
-$ex = new AMQPExchange($ch);
+$ch = new AMQP\Channel($cnn);
+$ex = new AMQP\Exchange($ch);
 
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setName('queue-' . bin2hex(random_bytes(32)));
 $q->setFlags(AMQP\QueueFlags::AUTODELETE);
 $q->declareQueue();
@@ -70,7 +70,7 @@ var_dump(drainUntil($q, AMQP\ConsumeFlags::JUST_CONSUME | AMQP\ConsumeFlags::NB_
 $cnn->setReadTimeout(.1);
 try {
     drain($q, AMQP\ConsumeFlags::JUST_CONSUME);
-} catch (AMQPQueueException $e) {
+} catch (AMQP\QueueException $e) {
     echo get_class($e), ': ', $e->getMessage(), PHP_EOL;
 }
 

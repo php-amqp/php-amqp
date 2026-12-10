@@ -11,8 +11,8 @@ elseif (!extension_loaded("curl")) print "skip curl extension is not loaded";
 $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
-$ch = new AMQPChannel($cnn);
-$q = new AMQPQueue($ch);
+$ch = new AMQP\Channel($cnn);
+$q = new AMQP\Queue($ch);
 $q->setFlags(AMQP\QueueFlags::EXCLUSIVE);
 $q->declareQueue();
 
@@ -23,8 +23,8 @@ curl_exec($curl);
 unset($curl);
 
 // Nothing was injected into the connection
-(new AMQPExchange($ch))->publish('intact', $q->getName());
-$q->consume(function (AMQPEnvelope $envelope) {
+(new AMQP\Exchange($ch))->publish('intact', $q->getName());
+$q->consume(function (AMQP\Envelope $envelope) {
     echo "received: ", $envelope->getBody(), "\n";
     return false;
 });

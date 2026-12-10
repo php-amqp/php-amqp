@@ -11,29 +11,29 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
 $suffix = sha1(microtime(true));
 
-$dlx = new AMQPExchange($ch);
+$dlx = new AMQP\Exchange($ch);
 $dlx->setName('dlx-' . $suffix);
 $dlx->setType(AMQP\ExchangeType::Topic);
 $dlx->setFlags(AMQP\ExchangeFlags::DURABLE);
 $dlx->declareExchange();
 
-$dq = new AMQPQueue($ch);
+$dq = new AMQP\Queue($ch);
 $dq->setName('dlx-' . $suffix);
 $dq->declareQueue();
 $dq->setFlags(AMQP\QueueFlags::DURABLE);
 $dq->bind($dlx->getName(), '#');
 
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->setName("exchange-" . $suffix);
 $ex->setType(AMQP\ExchangeType::Fanout);
 $ex->setFlags(AMQP\ExchangeFlags::DURABLE);
 $ex->declareExchange();
 
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setName('dlx-test-queue-' . $suffix);
 $q->setFlags(AMQP\QueueFlags::DURABLE);
 $q->setArgument('x-dead-letter-exchange', $dlx->getName());
@@ -42,7 +42,7 @@ $q->bind($ex->getName());
 
 $ex->publish('message');
 
-function assert_xdeath(AMQPEnvelope $envelope, $exchangeName, $queueName) {
+function assert_xdeath(AMQP\Envelope $envelope, $exchangeName, $queueName) {
     if (!$envelope->hasHeader('x-death')) {
         return 'header-missing';
     }
@@ -78,7 +78,7 @@ function assert_xdeath(AMQPEnvelope $envelope, $exchangeName, $queueName) {
         return 'unexpected-reason: ' . json_encode($header);
     }
 
-    if (!isset($header[0]['time']) || !$header[0]['time'] instanceof AMQPTimestamp || $header[0]['time']->getTimestamp() < 1690465578) {
+    if (!isset($header[0]['time']) || !$header[0]['time'] instanceof AMQP\Timestamp || $header[0]['time']->getTimestamp() < 1690465578) {
         return 'unexpected-time: ' . json_encode($header);
     }
 

@@ -23,8 +23,8 @@ var_dump(socket_select($read, $write, $except, 0));
 // Destroying the imported socket must not close the connection socket
 unset($socket);
 gc_collect_cycles();
-$ch = new AMQPChannel($cnn);
-$q = new AMQPQueue($ch);
+$ch = new AMQP\Channel($cnn);
+$q = new AMQP\Queue($ch);
 $q->setFlags(AMQP\QueueFlags::EXCLUSIVE);
 $q->declareQueue();
 var_dump($cnn->isConnected());

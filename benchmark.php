@@ -26,15 +26,15 @@ $conn = new AMQPConnection();
 $conn->setHost(getenv('PHP_AMQP_HOST'));
 $conn->connect();
 
-$ch = new AMQPChannel($conn);
+$ch = new AMQP\Channel($conn);
 
-$exchange = new AMQPExchange($ch);
+$exchange = new AMQP\Exchange($ch);
 $exchange->setType(AMQP\ExchangeType::Fanout);
 $exchange->setFlags(AMQP\ExchangeFlags::AUTODELETE);
 $exchange->setName('benchmark_exchange_' . bin2hex(random_bytes(32)));
 $exchange->declareExchange();
 
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setFlags(AMQP\QueueFlags::AUTODELETE);
 $q->declareQueue();
 $q->bind($exchange->getName());
@@ -68,13 +68,13 @@ echo PHP_EOL;
 // ==================================
 
 
-$exchange = new AMQPExchange($ch);
+$exchange = new AMQP\Exchange($ch);
 $exchange->setType(AMQP\ExchangeType::Fanout);
 $exchange->setFlags(AMQP\ExchangeFlags::AUTODELETE);
 $exchange->setName('benchmark_exchange_' . bin2hex(random_bytes(32)));
 $exchange->declareExchange();
 
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setFlags(AMQP\QueueFlags::AUTODELETE);
 $q->declareQueue();
 $q->bind($exchange->getName());

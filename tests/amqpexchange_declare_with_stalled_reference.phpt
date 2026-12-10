@@ -12,15 +12,15 @@ class ConnectionMock extends  AMQPConnection {
     }
 }
 
-class ChannelMock extends AMQPChannel {
+class ChannelMock extends AMQP\Channel {
     public function __construct(AMQPConnection $amqp_connection)
     {
     }
 }
 
-class ExchangeMock extends \AMQPExchange
+class ExchangeMock extends \AMQP\Exchange
 {
-    public function __construct(AMQPChannel $amqp_channel)
+    public function __construct(AMQP\Channel $amqp_channel)
     {
     }
 }

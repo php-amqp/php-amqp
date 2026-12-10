@@ -11,21 +11,21 @@ $cnn = new AMQPConnection(['read_timeout' => 5]);
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 $ch->qos(0, 10);
 
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setName('queue-' . bin2hex(random_bytes(32)));
 $q->setFlags(AMQP\QueueFlags::NOPARAM);
 $q->declareQueue();
 
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->publish('one', $q->getName());
 $ex->publish('two', $q->getName());
 $ex->publish('three', $q->getName());
 
 // Takes "one", while "two" and "three" are prefetched into the local buffer
-$q->consume(function (AMQPEnvelope $envelope) {
+$q->consume(function (AMQP\Envelope $envelope) {
     echo 'first consumer: ', $envelope->getBody(), PHP_EOL;
     return false;
 });
@@ -35,7 +35,7 @@ $q->cancel();
 $q->purge();
 
 $bodies = [];
-$q->consume(function (AMQPEnvelope $envelope, AMQPQueue $queue) use (&$bodies, $firstTag) {
+$q->consume(function (AMQP\Envelope $envelope, AMQP\Queue $queue) use (&$bodies, $firstTag) {
     $bodies[] = $envelope->getBody();
     echo 'second consumer: ', $envelope->getBody(),
         ', redelivered: ', $envelope->isRedelivery() ? 'yes' : 'no',

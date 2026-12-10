@@ -16,13 +16,13 @@ function create_connection() {
 }
 
 function create_channel($cnn) {
-	$channel = new AMQPChannel($cnn);
+	$channel = new AMQP\Channel($cnn);
 	$channel->setPrefetchCount(1);
 	return $channel;
 }
 
 function create_exchange($channel) {
-	$exchange = new AMQPExchange($channel);
+	$exchange = new AMQP\Exchange($channel);
 	$exchange->setName('test_cancel_exchange');
 	$exchange->setType(AMQP\ExchangeType::Direct);
 	$exchange->declareExchange();
@@ -30,7 +30,7 @@ function create_exchange($channel) {
 }
 
 function create_queue($channel) {
-	$queue = new AMQPQueue($channel);
+	$queue = new AMQP\Queue($channel);
 	$queue->setName('test_cancel_queue');
 	$queue->setFlags(AMQP\QueueFlags::NOPARAM);
 	$queue->declareQueue();

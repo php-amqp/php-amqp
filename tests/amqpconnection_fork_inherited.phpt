@@ -12,14 +12,14 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setName('test_fork_' . microtime(true));
 $q->setFlags(AMQP\QueueFlags::EXCLUSIVE);
 $q->declareQueue();
 
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->publish('before fork', $q->getName());
 
 $pid = pcntl_fork();
@@ -32,7 +32,7 @@ if ($pid === 0) {
         'publish' => function () use ($ex, $q) { $ex->publish('from child', $q->getName()); },
         'get' => function () use ($q) { $q->get(); },
         'declare' => function () use ($q) { $q->declareQueue(); },
-        'channel' => function () use ($cnn) { new AMQPChannel($cnn); },
+        'channel' => function () use ($cnn) { new AMQP\Channel($cnn); },
         'qos' => function () use ($ch) { $ch->setPrefetchCount(10); },
     ];
 
@@ -40,7 +40,7 @@ if ($pid === 0) {
         try {
             $call();
             echo "child: {$name}: no exception", PHP_EOL;
-        } catch (AMQPException $e) {
+        } catch (AMQP\Exception $e) {
             echo "child: {$name}: ", get_class($e), ': ', $e->getMessage(), PHP_EOL;
         }
     }

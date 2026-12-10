@@ -14,14 +14,14 @@ $timeout = .68;
 $cnn = new AMQPConnection(array('read_timeout' => $timeout));
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
-$chan = new AMQPChannel($cnn);
-$queue = new AMQPQueue($chan);
+$chan = new AMQP\Channel($cnn);
+$queue = new AMQP\Queue($chan);
 $queue->setFlags(AMQP\QueueFlags::EXCLUSIVE);
 $queue->declareQueue();
 $start = microtime(true);
 try {
 	$queue->consume('nop');
-} catch (AMQPException $e) {
+} catch (AMQP\Exception $e) {
 	echo get_class($e), "({$e->getCode()}): ", $e->getMessage();
 	echo PHP_EOL;
 }

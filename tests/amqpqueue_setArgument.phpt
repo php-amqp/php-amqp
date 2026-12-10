@@ -13,24 +13,24 @@ $cnn = new AMQPConnection($credentials);
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
 $heartbeat   = 10;
 $q_dead_name = 'test.queue.dead.' . bin2hex(random_bytes(32));
 $q_name      = 'test.queue.' . bin2hex(random_bytes(32));
 
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setName($q_name);
 $q->setFlags(AMQP\QueueFlags::AUTODELETE);
 $q->declareQueue();
 
 var_dump($q);
 
-class MyValue implements AMQPValue {
+class MyValue implements AMQP\Value {
     public function toAmqpValue() { return "foo"; }
 }
 
-$q_dead = new AMQPQueue($ch);
+$q_dead = new AMQP\Queue($ch);
 $q_dead->setName($q_dead_name);
 $q_dead->setArgument('x-dead-letter-exchange', '');
 $q_dead->setArgument('x-dead-letter-routing-key', $q_name);
@@ -38,8 +38,8 @@ $q_dead->setArgument('x-message-ttl', $heartbeat * 10 * 1000);
 $q_dead->setArgument('x-null', null);
 $q_dead->setArgument('x-array', [0, 3]);
 $q_dead->setArgument('x-hash', ['foo' => 'bar']);
-$q_dead->setArgument('x-timestamp', new AMQPTimestamp(404));
-$q_dead->setArgument('x-decimal', new AMQPDecimal(1, 2));
+$q_dead->setArgument('x-timestamp', new AMQP\Timestamp(404));
+$q_dead->setArgument('x-decimal', new AMQP\Decimal(1, 2));
 $q_dead->setArgument('x-custom-value', new MyValue());
 $q_dead->setFlags(AMQP\QueueFlags::AUTODELETE);
 $q_dead->declareQueue();

@@ -59,20 +59,20 @@ $queueName = 'test.queue.' . bin2hex(random_bytes(32));
 $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
-$ch = new AMQPChannel($cnn);
-$q = new AMQPQueue($ch);
+$ch = new AMQP\Channel($cnn);
+$q = new AMQP\Queue($ch);
 $q->setName($queueName);
 $q->declareQueue();
-(new AMQPExchange($ch))->publish(str_repeat('x', 1024), $queueName);
+(new AMQP\Exchange($ch))->publish(str_repeat('x', 1024), $queueName);
 
 $proxiedCnn = new AMQPConnection(['host' => $proxyHost, 'port' => (int) $proxyPort]);
 $proxiedCnn->connect();
-$proxiedQ = new AMQPQueue(new AMQPChannel($proxiedCnn));
+$proxiedQ = new AMQP\Queue(new AMQP\Channel($proxiedCnn));
 $proxiedQ->setName($queueName);
 
 try {
     $proxiedQ->get();
-} catch (AMQPException $e) {
+} catch (AMQP\Exception $e) {
     echo get_class($e), "\n";
 }
 var_dump($proxiedCnn->isConnected());

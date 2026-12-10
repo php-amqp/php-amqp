@@ -13,14 +13,14 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->setName('exchange-nb-' . $id);
 $ex->setType(AMQP\ExchangeType::Direct);
 $ex->declareExchange();
 
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setName('queue-nb-' . $id);
 $q->declareQueue();
 $q->bind($ex->getName(), 'k');
@@ -30,7 +30,7 @@ $q->consume(null);
 
 // 1) Empty queue: must return immediately without throwing, callback must not fire.
 $got = 'sentinel';
-$q->consume(function (AMQPEnvelope $envelope) use (&$got) {
+$q->consume(function (AMQP\Envelope $envelope) use (&$got) {
     $got = $envelope->getBody();
     return false;
 }, AMQP\ConsumeFlags::JUST_CONSUME | AMQP\ConsumeFlags::NB_CONSUME);
@@ -43,7 +43,7 @@ $ex->publish('hello', 'k');
 $deadline = microtime(true) + 2.0;
 do {
     $got = 'sentinel';
-    $q->consume(function (AMQPEnvelope $envelope) use (&$got) {
+    $q->consume(function (AMQP\Envelope $envelope) use (&$got) {
         $got = $envelope->getBody();
         return false;
     }, AMQP\ConsumeFlags::JUST_CONSUME | AMQP\ConsumeFlags::NB_CONSUME | AMQP\ConsumeFlags::AUTOACK);
@@ -58,14 +58,14 @@ echo "drained: ", $got, PHP_EOL;
 $cnn2 = new AMQPConnection(['read_timeout' => 0.5]);
 $cnn2->setHost(getenv('PHP_AMQP_HOST'));
 $cnn2->connect();
-$ch2 = new AMQPChannel($cnn2);
-$q2 = new AMQPQueue($ch2);
+$ch2 = new AMQP\Channel($cnn2);
+$q2 = new AMQP\Queue($ch2);
 $q2->setFlags(AMQP\QueueFlags::EXCLUSIVE);
 $q2->declareQueue();
 try {
     $q2->consume(function () { return false; });
     echo "no-exception", PHP_EOL;
-} catch (AMQPQueueException $e) {
+} catch (AMQP\QueueException $e) {
     echo "blocking-throws: ", $e->getMessage(), PHP_EOL;
 }
 

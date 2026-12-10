@@ -9,11 +9,11 @@ elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable
 <?php
 $cnn = new AMQPConnection(['host' => getenv('PHP_AMQP_HOST')]);
 $cnn->connect();
-$ch = new AMQPChannel($cnn);
-$q = new AMQPQueue($ch);
+$ch = new AMQP\Channel($cnn);
+$q = new AMQP\Queue($ch);
 $q->setFlags(AMQP\QueueFlags::EXCLUSIVE | AMQP\QueueFlags::AUTODELETE);
 $q->declareQueue();
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->publish('one', $q->getName());
 $ex->publish('two', $q->getName());
 var_dump($q->purge(), $q->purge());

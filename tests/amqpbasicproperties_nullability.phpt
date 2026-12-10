@@ -8,7 +8,7 @@ if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 <?php
 require '_test_helpers.php.inc';
 
-$props = new AMQPBasicProperties(
+$props = new AMQP\BasicProperties(
     null,
     null,
     array('test' => 'headers'),

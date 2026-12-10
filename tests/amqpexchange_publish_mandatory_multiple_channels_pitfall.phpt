@@ -22,7 +22,7 @@ $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
 
-$ch1 = new AMQPChannel($cnn);
+$ch1 = new AMQP\Channel($cnn);
 
 try {
     $ch1->waitForBasicReturn(1);
@@ -30,7 +30,7 @@ try {
     echo get_class($e), "({$e->getCode()}): ", $e->getMessage() . PHP_EOL;
 }
 
-$ch2 = new AMQPChannel($cnn);
+$ch2 = new AMQP\Channel($cnn);
 
 try {
     $ch2->waitForBasicReturn(1);
@@ -41,21 +41,21 @@ try {
 
 $exchange_name = "exchange-" . bin2hex(random_bytes(32));
 
-$ex1 = new AMQPExchange($ch1);
+$ex1 = new AMQP\Exchange($ch1);
 $ex1->setName($exchange_name);
 $ex1->setType(AMQP\ExchangeType::Fanout);
 $ex1->setFlags(AMQP\ExchangeFlags::AUTODELETE);
 $ex1->declareExchange();
 
 
-$ex2 = new AMQPExchange($ch2);
+$ex2 = new AMQP\Exchange($ch2);
 $ex2->setName($exchange_name);
 
 var_dump($ex2->publish('message 1-2', 'routing.key', AMQP\PublishFlags::MANDATORY));
 var_dump($ex2->publish('message 2-2', 'routing.key', AMQP\PublishFlags::MANDATORY));
 
 // Create a new queue
-$q = new AMQPQueue($ch1);
+$q = new AMQP\Queue($ch1);
 $q->setName('queue-' . bin2hex(random_bytes(32)));
 $q->setFlags(AMQP\QueueFlags::AUTODELETE);
 $q->declareQueue();

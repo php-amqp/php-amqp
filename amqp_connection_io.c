@@ -45,6 +45,7 @@
 #endif
 
 #include "php_amqp.h"
+#include "amqp_deprecated_aliases.h"
 #include "amqp_connection.h"
 #include "amqp_connection_io.h"
 
@@ -256,7 +257,7 @@ PHP_MINIT_FUNCTION(amqp_connection_io)
 
     INIT_NS_CLASS_ENTRY(ce, "AMQP", "ConnectionIO", amqp_connection_io_class_functions);
     this_ce = zend_register_internal_class(&ce);
-    zend_register_class_alias("AMQPConnectionIO", this_ce);
+    php_amqp_register_deprecated_alias("AMQPConnectionIO", this_ce);
     this_ce->ce_flags |= ZEND_ACC_FINAL;
     this_ce->ce_flags |= ZEND_ACC_NOT_SERIALIZABLE;
 

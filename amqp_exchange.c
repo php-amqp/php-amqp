@@ -51,6 +51,7 @@
 #endif
 
 #include "php_amqp.h"
+#include "amqp_deprecated_aliases.h"
 #include "amqp_enums.h"
 #include "amqp_connection.h"
 #include "amqp_channel.h"
@@ -1022,7 +1023,7 @@ PHP_MINIT_FUNCTION(amqp_exchange)
 
     INIT_NS_CLASS_ENTRY(ce, "AMQP", "Exchange", amqp_exchange_class_functions);
     this_ce = zend_register_internal_class(&ce);
-    zend_register_class_alias("AMQPExchange", this_ce);
+    php_amqp_register_deprecated_alias("AMQPExchange", this_ce);
 
     PHP_AMQP_DECLARE_TYPED_PROPERTY_CONNECTION(this_ce);
     PHP_AMQP_DECLARE_TYPED_PROPERTY_OBJ(this_ce, "channel", ZEND_ACC_PRIVATE, "AMQP\\Channel", 0);

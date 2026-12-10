@@ -25,7 +25,7 @@ $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
 
 try {
@@ -35,7 +35,7 @@ try {
 }
 
 
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->setName("exchange-" . bin2hex(random_bytes(32)));
 $ex->setType(AMQP\ExchangeType::Fanout);
 $ex->setFlags(AMQP\ExchangeFlags::AUTODELETE);
@@ -45,7 +45,7 @@ var_dump($ex->publish('message 1', 'routing.key', AMQP\PublishFlags::MANDATORY))
 var_dump($ex->publish('message 2', 'routing.key', AMQP\PublishFlags::MANDATORY));
 
 // Create a new queue
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setName('queue-' . bin2hex(random_bytes(32)));
 $q->setFlags(AMQP\QueueFlags::AUTODELETE);
 $q->declareQueue();
@@ -60,7 +60,7 @@ try {
 }
 
 /* callback(int $reply_code, string $reply_text, string $exchange, string $routing_key, AMQPBasicProperties $properties, string $body); */
-$ch->setReturnCallback(function ($reply_code, $reply_text, $exchange, $routing_key, AMQPBasicProperties $properties, $body) {
+$ch->setReturnCallback(function ($reply_code, $reply_text, $exchange, $routing_key, AMQP\BasicProperties $properties, $body) {
     echo 'Message returned', PHP_EOL;
     var_dump(func_get_args());
     return false;

@@ -24,7 +24,7 @@ $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 $ch->confirmSelect();
 
 try {
@@ -34,7 +34,7 @@ try {
 }
 
 
-$ex1 = new AMQPExchange($ch);
+$ex1 = new AMQP\Exchange($ch);
 $ex1->setName("exchange-" . bin2hex(random_bytes(32)));
 $ex1->setType(AMQP\ExchangeType::Fanout);
 $ex1->setFlags(AMQP\ExchangeFlags::AUTODELETE);
@@ -70,7 +70,7 @@ var_dump($ex1->publish('message 1', 'routing.key', AMQP\PublishFlags::MANDATORY)
 // nack_callback(int $delivery_tag, bool $multiple, bool $requeue) : bool;
 // return_callback(int $reply_code, string $reply_text, string $exchange, string $routing_key, AMQPBasicProperties $properties, string $body);
 
-$ch->setReturnCallback(function ($reply_code, $reply_text, $exchange, $routing_key, AMQPBasicProperties $properties, $body) {
+$ch->setReturnCallback(function ($reply_code, $reply_text, $exchange, $routing_key, AMQP\BasicProperties $properties, $body) {
     echo 'Message returned: ', $reply_text, ', message body:', $body, PHP_EOL;
 });
 
@@ -93,7 +93,7 @@ try {
 
 $ex1->delete();
 
-$ex2 = new AMQPExchange($ch);
+$ex2 = new AMQP\Exchange($ch);
 $ex2->setName("exchange-nonexistent-" . bin2hex(random_bytes(32)));
 var_dump($ex2->publish('message 2', 'routing.key'));
 

@@ -13,7 +13,7 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$chan = new AMQPChannel($cnn);
+$chan = new AMQP\Channel($cnn);
 try {
     $chan->setPrefetchSize(-1);
 } catch (\Throwable $t) {

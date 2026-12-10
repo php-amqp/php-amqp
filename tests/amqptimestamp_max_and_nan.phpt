@@ -8,24 +8,24 @@ elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable
 --FILE--
 <?php
 try {
-    new AMQPTimestamp(NAN);
-} catch (AMQPValueException $e) {
+    new AMQP\Timestamp(NAN);
+} catch (AMQP\ValueException $e) {
     echo get_class($e), ": ", $e->getMessage(), "\n";
 }
 
 $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setName('test.queue.' . bin2hex(random_bytes(32)));
 $q->setFlags(AMQP\QueueFlags::AUTODELETE);
 $q->declareQueue();
 
-(new AMQPExchange($ch))->publish('message', $q->getName(), null, ['headers' => ['max' => new AMQPTimestamp(AMQPTimestamp::MAX)]]);
+(new AMQP\Exchange($ch))->publish('message', $q->getName(), null, ['headers' => ['max' => new AMQP\Timestamp(AMQP\Timestamp::MAX)]]);
 usleep(100000);
-var_dump($q->get(AMQP\ConsumeFlags::AUTOACK)->getHeader('max')->getTimestamp() === (float) AMQPTimestamp::MAX);
+var_dump($q->get(AMQP\ConsumeFlags::AUTOACK)->getHeader('max')->getTimestamp() === (float) AMQP\Timestamp::MAX);
 ?>
 ==DONE==
 --EXPECT--

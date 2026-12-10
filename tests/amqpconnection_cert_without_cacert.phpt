@@ -15,7 +15,7 @@ $cnn->setKey('/nonexistent/client.key');
 try {
     $cnn->connect();
     echo "no exception\n";
-} catch (AMQPConnectionException $e) {
+} catch (AMQP\ConnectionException $e) {
     echo get_class($e), ': ', $e->getMessage(), "\n";
 }
 ?>

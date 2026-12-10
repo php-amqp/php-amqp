@@ -21,9 +21,9 @@ echo 'persistent: ', var_export($cnn->isPersistent(), true), PHP_EOL;
 sleep($heartbeat*5);
 
 try {
-    $ch = new AMQPChannel($cnn);
+    $ch = new AMQP\Channel($cnn);
     echo 'channel created', PHP_EOL;
-} catch (AMQPException $e) {
+} catch (AMQP\Exception $e) {
   echo get_class($e), "({$e->getCode()}): ", $e->getMessage(), PHP_EOL;
 }
 

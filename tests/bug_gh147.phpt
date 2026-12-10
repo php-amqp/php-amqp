@@ -23,16 +23,16 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$channel = new AMQPChannel($cnn);
+$channel = new AMQP\Channel($cnn);
 $channel->setPrefetchCount(2);
 
-$exchange = new AMQPExchange($channel);
+$exchange = new AMQP\Exchange($channel);
 $exchange->setType(AMQP\ExchangeType::Topic);
 $exchange->setName('test_' . $time);
 $exchange->setFlags(AMQP\ExchangeFlags::AUTODELETE);
 $exchange->declareExchange();
 
-$queue = new AMQPQueue($channel);
+$queue = new AMQP\Queue($channel);
 $queue->setName('test_' . $time);
 $queue->declareQueue();
 
@@ -42,7 +42,7 @@ $exchange->publish('test message', 'test');
 
 echo 'start'.PHP_EOL;
 try {
-    $queue->consume(function(AMQPEnvelope $e) use (&$consume) {
+    $queue->consume(function(AMQP\Envelope $e) use (&$consume) {
         echo 'consuming'.PHP_EOL;
         $e . 'should fail';
 

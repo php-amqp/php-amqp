@@ -13,13 +13,13 @@ $cnn = new AMQPConnection($credentials);
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
 $heartbeat   = 10;
 $e_name_ae   = 'test.exchange.ae.' . bin2hex(random_bytes(32));
 $e_name = 'test.exchange.' . bin2hex(random_bytes(32));
 
-$ex_ae = new AMQPExchange($ch);
+$ex_ae = new AMQP\Exchange($ch);
 $ex_ae->setName($e_name_ae);
 $ex_ae->setFlags(AMQP\ExchangeFlags::AUTODELETE);
 $ex_ae->setType(AMQP\ExchangeType::Fanout);
@@ -28,7 +28,7 @@ $ex_ae->declareExchange();
 var_dump($ex_ae);
 
 
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->setName($e_name);
 $ex->setFlags(AMQP\ExchangeFlags::AUTODELETE);
 $ex->setType(AMQP\ExchangeType::Fanout);

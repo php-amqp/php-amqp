@@ -53,6 +53,7 @@
 
 #include "amqp_basic_properties.h"
 #include "php_amqp.h"
+#include "amqp_deprecated_aliases.h"
 #include "amqp_enums.h"
 #include "amqp_timestamp.h"
 #include "amqp_decimal.h"
@@ -534,7 +535,7 @@ PHP_MINIT_FUNCTION(amqp_basic_properties)
 
     INIT_NS_CLASS_ENTRY(ce, "AMQP", "BasicProperties", amqp_basic_properties_class_functions);
     this_ce = zend_register_internal_class(&ce);
-    zend_register_class_alias("AMQPBasicProperties", this_ce);
+    php_amqp_register_deprecated_alias("AMQPBasicProperties", this_ce);
 
     PHP_AMQP_DECLARE_TYPED_PROPERTY(this_ce, "contentType", ZEND_ACC_PRIVATE, IS_STRING, 1);
     PHP_AMQP_DECLARE_TYPED_PROPERTY(this_ce, "contentEncoding", ZEND_ACC_PRIVATE, IS_STRING, 1);

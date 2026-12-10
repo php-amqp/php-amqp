@@ -10,21 +10,21 @@ elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable
 $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
-$sibling = new AMQPChannel($cnn);
-$q = new AMQPQueue($ch);
+$sibling = new AMQP\Channel($cnn);
+$q = new AMQP\Queue($ch);
 $q->setName('test.queue.' . bin2hex(random_bytes(32)));
 $q->setFlags(AMQP\QueueFlags::AUTODELETE);
 $q->declareQueue();
-(new AMQPExchange($ch))->publish('message', $q->getName());
+(new AMQP\Exchange($ch))->publish('message', $q->getName());
 
 try {
-    $q->consume(function (AMQPEnvelope $env, AMQPQueue $q) {
+    $q->consume(function (AMQP\Envelope $env, AMQP\Queue $q) {
         // Acknowledging an unknown delivery tag makes the broker close the channel
         $q->ack($env->getDeliveryTag() + 1000);
     });
-} catch (AMQPException $e) {
+} catch (AMQP\Exception $e) {
     echo get_class($e), ": ", $e->getMessage(), "\n";
 }
 var_dump($ch->isConnected(), $cnn->isConnected(), $sibling->isConnected());

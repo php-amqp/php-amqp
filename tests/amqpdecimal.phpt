@@ -7,42 +7,42 @@ if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 --FILE--
 <?php
 
-$decimal = new AMQPDecimal(1, 2);
+$decimal = new AMQP\Decimal(1, 2);
 var_dump($decimal->getExponent(), $decimal->getSignificand());
 var_dump($decimal === $decimal->toAmqpValue());
-var_dump($decimal instanceof AMQPValue);
+var_dump($decimal instanceof AMQP\Value);
 
 try {
-    new AMQPDecimal(-1, 1);
-} catch (AMQPValueException $e) {
+    new AMQP\Decimal(-1, 1);
+} catch (AMQP\ValueException $e) {
     echo $e->getMessage() . "\n";
 }
 
 try {
-    new AMQPDecimal(1, -1);
-} catch (AMQPValueException $e) {
+    new AMQP\Decimal(1, -1);
+} catch (AMQP\ValueException $e) {
     echo $e->getMessage() . "\n";
 }
 
 
 try {
-    new AMQPDecimal(AMQPDecimal::EXPONENT_MAX+1, 1);
-} catch (AMQPValueException $e) {
+    new AMQP\Decimal(AMQP\Decimal::EXPONENT_MAX+1, 1);
+} catch (AMQP\ValueException $e) {
     echo $e->getMessage() . "\n";
 }
 
 // On 32-bit PHP, SIGNIFICAND_MAX is PHP_INT_MAX as 4294967295 is not an int there
-$decimal = new AMQPDecimal(AMQPDecimal::EXPONENT_MAX, AMQPDecimal::SIGNIFICAND_MAX);
-var_dump($decimal->getExponent(), $decimal->getSignificand() === AMQPDecimal::SIGNIFICAND_MAX);
+$decimal = new AMQP\Decimal(AMQP\Decimal::EXPONENT_MAX, AMQP\Decimal::SIGNIFICAND_MAX);
+var_dump($decimal->getExponent(), $decimal->getSignificand() === AMQP\Decimal::SIGNIFICAND_MAX);
 
 
 var_dump((new ReflectionClass("AMQPDecimal"))->isFinal());
 
-var_dump(AMQPDecimal::EXPONENT_MIN);
-var_dump(AMQPDecimal::EXPONENT_MAX);
-var_dump(AMQPDecimal::SIGNIFICAND_MIN);
-var_dump(AMQPDecimal::SIGNIFICAND_MAX === min(PHP_INT_MAX, 4294967295));
-var_dump((new AMQPDecimal(0, AMQPDecimal::SIGNIFICAND_MAX))->getSignificand() === AMQPDecimal::SIGNIFICAND_MAX);
+var_dump(AMQP\Decimal::EXPONENT_MIN);
+var_dump(AMQP\Decimal::EXPONENT_MAX);
+var_dump(AMQP\Decimal::SIGNIFICAND_MIN);
+var_dump(AMQP\Decimal::SIGNIFICAND_MAX === min(PHP_INT_MAX, 4294967295));
+var_dump((new AMQP\Decimal(0, AMQP\Decimal::SIGNIFICAND_MAX))->getSignificand() === AMQP\Decimal::SIGNIFICAND_MAX);
 ?>
 
 ==END==

@@ -25,6 +25,7 @@
 #endif
 
 #include "php.h"
+#include "amqp_deprecated_aliases.h"
 
 zend_class_entry *amqp_value_class_entry;
 #define this_ce amqp_value_class_entry
@@ -44,7 +45,7 @@ PHP_MINIT_FUNCTION(amqp_value)
 
     INIT_NS_CLASS_ENTRY(ce, "AMQP", "Value", amqp_value_class_functions);
     amqp_value_class_entry = zend_register_internal_interface(&ce);
-    zend_register_class_alias("AMQPValue", amqp_value_class_entry);
+    php_amqp_register_deprecated_alias("AMQPValue", amqp_value_class_entry);
 
     return SUCCESS;
 }

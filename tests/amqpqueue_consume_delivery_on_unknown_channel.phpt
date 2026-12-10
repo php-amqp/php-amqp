@@ -62,13 +62,13 @@ $proxy = proc_open([PHP_BINARY, '-n', $proxyFile, getenv('PHP_AMQP_HOST'), 5], [
 
 $cnn = new AMQPConnection(['host' => $proxyHost, 'port' => (int) $proxyPort, 'channel_max' => 1]);
 $cnn->connect();
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setName('test.queue.' . bin2hex(random_bytes(32)));
 $q->setFlags(AMQP\QueueFlags::AUTODELETE);
 $q->declareQueue();
-(new AMQPExchange($ch))->publish('message', $q->getName());
+(new AMQP\Exchange($ch))->publish('message', $q->getName());
 
 // librabbitmq >= 0.18 already rejects deliveries on channel ids above channel-max itself
 try {
@@ -76,7 +76,7 @@ try {
         echo "callback must not be called\n";
         return false;
     });
-} catch (AMQPException $e) {
+} catch (AMQP\Exception $e) {
     echo get_class($e), ": ", $e->getMessage(), "\n";
 }
 

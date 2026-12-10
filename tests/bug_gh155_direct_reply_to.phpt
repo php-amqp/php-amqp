@@ -11,17 +11,17 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$channel  = new AMQPChannel($cnn);
-$exchange = new AMQPExchange($channel);
+$channel  = new AMQP\Channel($cnn);
+$exchange = new AMQP\Exchange($channel);
 
 
-$q_reply_to = new AMQPQueue($channel);
+$q_reply_to = new AMQP\Queue($channel);
 $q_reply_to->setName('amq.rabbitmq.reply-to');
 $q_reply_to->consume(null, AMQP\ConsumeFlags::AUTOACK);
 
 
 // this will be kind out long-living queue to
-$q_request = new AMQPQueue($channel);
+$q_request = new AMQP\Queue($channel);
 $q_request->setName('reply-to-requests');
 $q_request->setFlags(AMQP\QueueFlags::DURABLE);
 $q_request->declareQueue();
@@ -41,9 +41,9 @@ echo 'Reply-to queue: ', $reply_to, PHP_EOL;
 
 echo 'Prepare response queue...' . PHP_EOL;
 
-$channel_2 = new AMQPChannel($cnn);
+$channel_2 = new AMQP\Channel($cnn);
 
-$q_reply = new AMQPQueue($channel_2);
+$q_reply = new AMQP\Queue($channel_2);
 $q_reply->setName($reply_to);
 $q_reply->setFlags(AMQP\QueueFlags::PASSIVE);
 $q_reply->declareQueue();
@@ -54,7 +54,7 @@ $exchange->publish('response', $reply_to);
 
 
 echo 'Waiting for reply...' . PHP_EOL;
-$q_reply_to->consume(function (AMQPEnvelope $message, AMQPQueue $queue) {
+$q_reply_to->consume(function (AMQP\Envelope $message, AMQP\Queue $queue) {
     echo $message->getBody() . ': ' . $message->getRoutingKey() . PHP_EOL;
 
     echo 'Received on ', $queue->getName(), ' queue', PHP_EOL;

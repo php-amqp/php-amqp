@@ -11,7 +11,7 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
 $ch->confirmSelect();
 echo 'confirm.select: OK', PHP_EOL;
@@ -22,7 +22,7 @@ try {
     echo get_class($e), "({$e->getCode()}): " . $e->getMessage(), PHP_EOL;
 }
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 $ch->startTransaction();
 echo 'transaction.start: OK', PHP_EOL;
 

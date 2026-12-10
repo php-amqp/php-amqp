@@ -11,9 +11,9 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$channel = new AMQPChannel($cnn);
+$channel = new AMQP\Channel($cnn);
 
-$exchange = new AMQPExchange($channel);
+$exchange = new AMQP\Exchange($channel);
 $exchange->setType(AMQP\ExchangeType::Direct);
 $exchange->setName('');
 
@@ -22,7 +22,7 @@ $cnn->disconnect();
 try {
     $exchange->publish('body', 'rk', AMQP\PublishFlags::NOPARAM, ['headers' => ['x-foo' => str_repeat('A', 4096)]]);
     echo "no exception\n";
-} catch (AMQPChannelException $e) {
+} catch (AMQP\ChannelException $e) {
     echo get_class($e), ': ', $e->getMessage(), "\n";
 }
 ?>

@@ -8,7 +8,7 @@ elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable
 --FILE--
 <?php
 
-function describe(AMQPEnvelope $message, AMQPQueue $queue)
+function describe(AMQP\Envelope $message, AMQP\Queue $queue)
 {
     return sprintf(
         "%s [%s] %s: %s queue",
@@ -20,18 +20,18 @@ function describe(AMQPEnvelope $message, AMQPQueue $queue)
 }
 
 // The broker interleaves deliveries of both channels freely, so collect them and print them in a stable order
-function test(AMQPChannel $channel1)
+function test(AMQP\Channel $channel1)
 {
     $deliveries = [];
     $outer = 0;
     $nested = 0;
 
-    $ex1 = new AMQPExchange($channel1);
+    $ex1 = new AMQP\Exchange($channel1);
     $ex1->setName('ex1-' . bin2hex(random_bytes(32)));
     $ex1->setType(AMQP\ExchangeType::Fanout);
     $ex1->declareExchange();
 
-    $q1 = new AMQPQueue($channel1);
+    $q1 = new AMQP\Queue($channel1);
     $q1->setName('q1-' . bin2hex(random_bytes(32)));
     $q1->declareQueue();
     $q1->bind($ex1->getName());
@@ -44,21 +44,21 @@ function test(AMQPChannel $channel1)
         $ex1->publish("message 1 - {$i}");
     }
 
-    $q1->consume(function (\AMQPEnvelope $message, \AMQPQueue $queue)  use (&$cnt1, &$cnt2, &$nested_publish, &$deliveries, &$outer, &$nested) {
+    $q1->consume(function (\AMQP\Envelope $message, \AMQP\Queue $queue)  use (&$cnt1, &$cnt2, &$nested_publish, &$deliveries, &$outer, &$nested) {
 
         $queue->ack($message->getDeliveryTag());
 
         $deliveries[] = describe($message, $queue);
         $outer++;
 
-        $channel2 = new \AMQPChannel($queue->getConnection());
+        $channel2 = new \AMQP\Channel($queue->getConnection());
 
-        $ex2 = new AMQPExchange($channel2);
+        $ex2 = new AMQP\Exchange($channel2);
         $ex2->setName('ex2-' . bin2hex(random_bytes(32)));
         $ex2->setType(AMQP\ExchangeType::Fanout);
         $ex2->declareExchange();
 
-        $q2 = new AMQPQueue($channel2);
+        $q2 = new AMQP\Queue($channel2);
         $q2->setName('q2-' . bin2hex(random_bytes(32)));
         $q2->declareQueue();
         $q2->bind($ex2->getName());
@@ -70,7 +70,7 @@ function test(AMQPChannel $channel1)
             $nested_publish = false;
         }
 
-        $q2->consume(function (AMQPEnvelope $message, AMQPQueue $queue) use (&$cnt2, &$deliveries, &$nested) {
+        $q2->consume(function (AMQP\Envelope $message, AMQP\Queue $queue) use (&$cnt2, &$deliveries, &$nested) {
             $deliveries[] = describe($message, $queue);
             $nested++;
             $queue->ack($message->getDeliveryTag());
@@ -89,7 +89,7 @@ function test(AMQPChannel $channel1)
 $cnn1 = new AMQPConnection();
 $cnn1->setHost(getenv('PHP_AMQP_HOST'));
 $cnn1->connect();
-$channel1 = new AMQPChannel($cnn1);
+$channel1 = new AMQP\Channel($cnn1);
 echo 'With default prefetch = 3', PHP_EOL;
 test($channel1);
 
@@ -103,7 +103,7 @@ $cnn2 = new AMQPConnection();
 $cnn2->setHost(getenv('PHP_AMQP_HOST'));
 $cnn2->connect();
 
-$channel2 = new AMQPChannel($cnn2);
+$channel2 = new AMQP\Channel($cnn2);
 $channel2->setPrefetchCount(1);
 echo 'With prefetch = 1', PHP_EOL;
 test($channel2);

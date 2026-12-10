@@ -11,26 +11,26 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
 // create an error exchange and bind a queue to it:
-$errorXchange = new AMQPExchange($ch);
+$errorXchange = new AMQP\Exchange($ch);
 $errorXchange->setName('errorXchange' . bin2hex(random_bytes(32)));
 $errorXchange->setType(AMQP\ExchangeType::Topic);
 $errorXchange->declareExchange();
 
-$errorQ = new AMQPQueue($ch);
+$errorQ = new AMQP\Queue($ch);
 $errorQ->setName('errorQueue' . bin2hex(random_bytes(32)));
 $errorQ->declareQueue();
 $errorQ->bind($errorXchange->getName(), '#');
 
 
 // Declare a new exchange and queue using this dead-letter-exchange:
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->setName('exchange-' . bin2hex(random_bytes(32)));
 $ex->setType(AMQP\ExchangeType::Topic);
 $ex->declareExchange();
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setName('queue-' . bin2hex(random_bytes(32)));
 $q->setArgument('x-dead-letter-exchange', $errorXchange->getName());
 $q->declareQueue();

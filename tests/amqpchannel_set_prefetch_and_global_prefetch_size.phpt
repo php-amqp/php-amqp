@@ -11,10 +11,10 @@ if (!extension_loaded("amqp")) {
         $cnn = new AMQPConnection();
         $cnn->setHost(getenv('PHP_AMQP_HOST'));
         $cnn->connect();
-        $ch = new AMQPChannel($cnn);
+        $ch = new AMQP\Channel($cnn);
         $ch->setPrefetchSize(123);
         $ch->setGlobalPrefetchSize(123);
-    } catch (AMQPConnectionException $e) {
+    } catch (AMQP\ConnectionException $e) {
         if ($e->getCode() === 540 && strpos($e->getMessage(), "NOT_IMPLEMENTED") !== false) {
             print "skip prefetch size is not supported by the AMQP server";
         }
@@ -26,7 +26,7 @@ if (!extension_loaded("amqp")) {
 $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
 var_dump($ch->getGlobalPrefetchCount());
 var_dump($ch->getGlobalPrefetchSize());

@@ -50,6 +50,7 @@
 #endif
 
 #include "php_amqp.h"
+#include "amqp_deprecated_aliases.h"
 #include "amqp_envelope.h"
 #include "amqp_envelope_exception.h"
 #include "amqp_connection.h"
@@ -1594,7 +1595,7 @@ PHP_MINIT_FUNCTION(amqp_queue)
 
     INIT_NS_CLASS_ENTRY(ce, "AMQP", "Queue", amqp_queue_class_functions);
     this_ce = zend_register_internal_class(&ce);
-    zend_register_class_alias("AMQPQueue", this_ce);
+    php_amqp_register_deprecated_alias("AMQPQueue", this_ce);
 
     PHP_AMQP_DECLARE_TYPED_PROPERTY_CONNECTION(this_ce);
     PHP_AMQP_DECLARE_TYPED_PROPERTY_OBJ(this_ce, "channel", ZEND_ACC_PRIVATE, "AMQP\\Channel", 0);

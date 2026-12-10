@@ -11,11 +11,11 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 echo get_class($ch) . "\n";
 echo $ch->isConnected() ? 'true' : 'false';
 echo "\n";
-$ch2 = new AMQPChannel($cnn);
+$ch2 = new AMQP\Channel($cnn);
 echo get_class($ch) . "\n";
 echo $ch->isConnected() ? 'true' : 'false';
 

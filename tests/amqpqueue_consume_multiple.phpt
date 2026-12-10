@@ -13,28 +13,28 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
-$ch2 = new AMQPChannel($cnn);
-$ch3 = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
+$ch2 = new AMQP\Channel($cnn);
+$ch3 = new AMQP\Channel($cnn);
 
 // Declare a new exchange
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->setName('exchange-' . $id);
 $ex->setType(AMQP\ExchangeType::Topic);
 $ex->declareExchange();
 
 // Create and bind queues
-$q1 = new AMQPQueue($ch);
+$q1 = new AMQP\Queue($ch);
 $q1->setName('queue-one-' . $id);
 $q1->declareQueue();
 $q1->bind($ex->getName(), 'routing.one');
 
-$q2 = new AMQPQueue($ch2);
+$q2 = new AMQP\Queue($ch2);
 $q2->setName('queue-two-' . $id);
 $q2->declareQueue();
 $q2->bind($ex->getName(), 'routing.two');
 
-$q3 = new AMQPQueue($ch3);
+$q3 = new AMQP\Queue($ch3);
 $q3->setName('queue-three-' . $id);
 $q3->declareQueue();
 $q3->bind($ex->getName(), 'routing.three');
@@ -47,7 +47,7 @@ $ex->publish('message3', 'routing.three');
 
 $count = 0;
 
-function consumeThings(AMQPEnvelope $message, AMQPQueue $queue)
+function consumeThings(AMQP\Envelope $message, AMQP\Queue $queue)
 {
     global $count;
 

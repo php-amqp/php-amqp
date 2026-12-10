@@ -11,20 +11,20 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$channel1 = new AMQPChannel($cnn);
+$channel1 = new AMQP\Channel($cnn);
 
-$q1 = new AMQPQueue($channel1);
+$q1 = new AMQP\Queue($channel1);
 $q1->setName('q1-' . bin2hex(random_bytes(32)));
 $q1->declareQueue();
 
 
-$channel2 = new AMQPChannel($cnn);
+$channel2 = new AMQP\Channel($cnn);
 
-$q2_0 = new AMQPQueue($channel2);
+$q2_0 = new AMQP\Queue($channel2);
 $q2_0->setName('q2.0-' . bin2hex(random_bytes(32)));
 $q2_0->declareQueue();
 
-$q2_1 = new AMQPQueue($channel2);
+$q2_1 = new AMQP\Queue($channel2);
 $q2_1->setName('q2.1-' . bin2hex(random_bytes(32)));
 $q2_1->declareQueue();
 
