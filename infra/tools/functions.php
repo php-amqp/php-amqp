@@ -40,7 +40,23 @@ EOS;
 const PACKAGE_XML = BASE_DIR . '/package.xml';
 const ISSUE_URL_TEMPLATE = 'https://github.com/php-amqp/php-amqp/issues/%d';
 const COMMIT_URL_TEMPLATE = 'https://github.com/php-amqp/php-amqp/commit/%s';
+const CHANGELOG_MD = BASE_DIR . '/CHANGELOG.md';
+const COMPARE_URL_TEMPLATE = 'https://github.com/php-amqp/php-amqp/compare/%s...%s';
+// Release commits from before the switch to conventional commits
 const COMMIT_MESSAGE_CHANGELOG_IGNORED = ['[RM]', 'Back to dev'];
+const CONVENTIONAL_COMMIT_REGEX = '(?P<type>build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)'
+    . '(?:\\((?P<scope>[\\w.\\/-]+)\\))?(?P<breaking>!)?: (?P<description>\\S.*)';
+// Commit types missing here (build, chore, ci, refactor, style, test) do not affect users and are left out
+const CHANGELOG_SECTIONS = [
+    'breaking' => 'Breaking changes',
+    'feat' => 'Features',
+    'fix' => 'Bug fixes',
+    'perf' => 'Performance',
+    'revert' => 'Reverts',
+    'docs' => 'Documentation',
+    // Commits from before the switch to conventional commits
+    'other' => 'Other changes',
+];
 const SOURCE_VERSION_REGEX = '(#define\s+PHP_AMQP_VERSION\s+)"(?P<version>' . VERSION_REGEX . ')"';
 
 function re(string ...$regex): string
@@ -240,27 +256,57 @@ function versionToTag(string $version): string
 function isIgnoredMessage(string $message): bool
 {
     foreach (COMMIT_MESSAGE_CHANGELOG_IGNORED as $pattern) {
-        return strpos($message, $pattern) !== false;
+        if (strpos($message, $pattern) !== false) {
+            return true;
+        }
     }
 
     return false;
 }
 
-function buildChangelog(string $nextTag, string $previousTag): string
+/**
+ * @return array{type: string, scope: ?string, breaking: bool, description: string}|null
+ */
+function parseConventionalCommit(string $subject, string $body = ''): ?array
 {
-    $commits = array_filter(
-        explode(
-            "\n",
-            trim(executeCommand(sprintf('git log --oneline %s..origin/latest --pretty=%%h --no-merges', $previousTag)))
-        )
-    );
+    if (!preg_match(re(CONVENTIONAL_COMMIT_REGEX), $subject, $matches)) {
+        return null;
+    }
 
-    $changeLines = [];
+    return [
+        'type' => $matches['type'],
+        'scope' => $matches['scope'] !== '' ? $matches['scope'] : null,
+        'breaking' => $matches['breaking'] === '!' || preg_match('/^BREAKING[ -]CHANGE: /m', $body) === 1,
+        'description' => $matches['description'],
+    ];
+}
 
-    foreach ($commits as $commit) {
-        $committerName = trim(executeCommand(sprintf('git log %1$s^..%1$s --pretty=%%an', $commit)));
-        $committerEmail = trim(executeCommand(sprintf('git log %1$s^..%1$s --pretty=%%ae', $commit)));
-        $message = trim(executeCommand(sprintf('git log %1$s^..%1$s --pretty=%%s', $commit)));
+/**
+ * @return list<array{hash: string, subject: string, body: string}>
+ */
+function getCommits(string $range): array
+{
+    $log = executeCommand(sprintf('git log --no-merges --format=%%h%%x1f%%s%%x1f%%b%%x1e %s', escapeshellarg($range)));
+
+    $commits = [];
+    foreach (array_filter(array_map('trim', explode("\x1e", $log))) as $record) {
+        [$hash, $subject, $body] = explode("\x1f", $record);
+        $commits[] = [
+            'hash' => $hash,
+            'subject' => trim($subject),
+            'body' => trim($body),
+        ];
+    }
+
+    return $commits;
+}
+
+function buildChangelog(string $nextTag, string $previousTag, string $until = 'origin/latest'): string
+{
+    $sections = array_fill_keys(array_keys(CHANGELOG_SECTIONS), []);
+
+    foreach (getCommits(sprintf('%s..%s', $previousTag, $until)) as $commit) {
+        $message = $commit['subject'];
 
         if (isIgnoredMessage($message)) {
             continue;
@@ -272,61 +318,54 @@ function buildChangelog(string $nextTag, string $previousTag): string
             $issueId = $matches['issueId'];
         }
 
-        $url = $issueId ? sprintf(ISSUE_URL_TEMPLATE, $issueId) : sprintf(COMMIT_URL_TEMPLATE, $commit);
-        $committer = strpos($committerEmail, '@users.noreply.github.com') !== false
-            ? $committerName
-            : sprintf('%s <%s>', $committerName, $committerEmail);
-        $changeLines[] = sprintf(' - %s (%s) (%s)', ucfirst($message), $committer, $url);
+        $conventional = parseConventionalCommit($message, $commit['body']);
+        if ($conventional === null) {
+            $section = 'other';
+        } elseif ($conventional['breaking']) {
+            $section = 'breaking';
+        } else {
+            $section = $conventional['type'];
+        }
+
+        if (!isset($sections[$section])) {
+            continue;
+        }
+
+        $link = $issueId
+            ? sprintf('[#%d](%s)', $issueId, sprintf(ISSUE_URL_TEMPLATE, $issueId))
+            : sprintf('[%s](%s)', $commit['hash'], sprintf(COMMIT_URL_TEMPLATE, $commit['hash']));
+        $scope = $conventional['scope'] ?? null;
+        $description = ucfirst($conventional['description'] ?? $message);
+        $sections[$section][] = $scope !== null
+            ? sprintf('- **%s:** %s (%s)', $scope, $description, $link)
+            : sprintf('- %s (%s)', $description, $link);
     }
 
-    usort($changeLines, 'AMQP\\compareChangelogLines');
+    $changelog = '';
+    foreach (array_filter($sections) as $section => $lines) {
+        sort($lines);
+        $changelog .= sprintf("### %s\n\n%s\n\n", CHANGELOG_SECTIONS[$section], implode("\n", $lines));
+    }
 
-    $changes = implode(PHP_EOL, $changeLines);
-    $changelog = <<<EOT
-{$changes}
+    if ($changelog === '') {
+        $changelog = "No user-facing changes.\n\n";
+    }
 
-For a complete list of changes see:
-https://github.com/php-amqp/php-amqp/compare/{$previousTag}...{$nextTag}
-
-EOT;
-
-    return $changelog;
+    return $changelog . sprintf("Full list of changes: %s\n", sprintf(COMPARE_URL_TEMPLATE, $previousTag, $nextTag));
 }
 
-function compareChangelogLines(string $left, string $right): int
+function addReleaseToChangelogFile(string $version, DateTimeImmutable $date, string $changelog): void
 {
-    $leftPriority = getChangelogPriority($left);
-    $rightPriority = getChangelogPriority($right);
+    $content = file_get_contents(CHANGELOG_MD);
+    $release = sprintf("## %s (%s)\n\n%s\n\n", $version, $date->format('Y-m-d'), trim($changelog));
 
-    if ($leftPriority !== $rightPriority) {
-        return $leftPriority <=> $rightPriority;
-    }
+    // Newest release first, right below the introduction
+    $position = strpos($content, "\n## ");
+    $content = $position === false
+        ? rtrim($content) . "\n\n" . $release
+        : substr($content, 0, $position + 1) . $release . substr($content, $position + 1);
 
-    return $left <=> $right;
-}
-
-function getChangelogPriority(string $line): int
-{
-    $lineWithoutDash = substr($line, 3);
-
-    if (strStartsWithCaseInsensitive($lineWithoutDash, 'bump')) {
-        return 100;
-    }
-
-    if (strStartsWithCaseInsensitive($lineWithoutDash, 'refactor')) {
-        return 50;
-    }
-
-    if (strStartsWithCaseInsensitive($lineWithoutDash, 'fix')) {
-        return 30;
-    }
-
-    return 0;
-}
-
-function strStartsWithCaseInsensitive(string $haystack, string $needle): bool
-{
-    return strnatcasecmp(substr($haystack, 0, strlen($needle)), $needle) === 0;
+    file_put_contents(CHANGELOG_MD, rtrim($content) . "\n");
 }
 
 function archiveRelease(): void
@@ -402,7 +441,14 @@ function peclPackage(int $step, string $nextVersion): void
 function gitCommit(int $step, string $nextVersion, string $message): void
 {
     executeCommand(
-        sprintf('git commit -m "[RM] %s %s" %s %s', $message, $nextVersion, HEADER_VERSION_FILE, PACKAGE_XML)
+        sprintf(
+            'git commit -m "chore(release): %s %s" %s %s %s',
+            $message,
+            $nextVersion,
+            HEADER_VERSION_FILE,
+            PACKAGE_XML,
+            CHANGELOG_MD
+        )
     );
 
     printf("%d) Run \"git push origin latest\"\n", $step);
