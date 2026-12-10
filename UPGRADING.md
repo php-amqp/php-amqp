@@ -144,6 +144,31 @@ The global constants replaced by enums and flag classes keep their values but ar
 `E_DEPRECATED` ("Constant AMQP_DURABLE is deprecated"). `AMQP_EXTENSION_VERSION*`, `AMQP_OS_SOCKET_TIMEOUT_ERRNO` and
 `PHP_AMQP_MAX_CHANNELS` are not deprecated.
 
+### Breaking: subclasses overriding `setType()`
+
+`AMQP\Exchange::setType()` (and `AMQPExchange::setType()`, the same method) widened its parameter type to accept
+the enum:
+
+```diff
+- public function setType(?string $exchangeType): void
++ public function setType(\AMQP\ExchangeType|string|null $exchangeType): void
+```
+
+A subclass overriding `setType()` with the 2.x signature fails with a fatal error when the class is declared, since a
+parameter type cannot be narrower than the parent's. Update the override before deploying 3.0:
+
+```php
+class MyExchange extends \AMQP\Exchange
+{
+    public function setType(\AMQP\ExchangeType|string|null $exchangeType): void
+    {
+        parent::setType($exchangeType);
+    }
+}
+```
+
+No other method signature changed in a way that breaks subclasses; constructors are exempt from signature checks.
+
 # Breaking changes in 2.0.0
 
 ## `AMQPBasicProperties` breaking changes
