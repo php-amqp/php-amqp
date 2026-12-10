@@ -9,13 +9,15 @@
     'docker:pinDigests',
     'helpers:pinGitHubActionDigestsToSemver',
   ],
+  // The default branch develop-3.x and the maintained 2.x branch
+  baseBranchPatterns: ['$default', 'develop-2.x'],
   labels: ['dependencies'],
   prConcurrentLimit: 30,
   prHourlyLimit: 0,
   lockFileMaintenance: {
     enabled: true,
   },
-  // No status checks are required on latest, so GitHub's auto-merge would merge before CI finishes.
+  // No status checks are required on the develop branches, so GitHub's auto-merge would merge before CI finishes.
   // Renovate's own automerge waits for every check to pass. Squash keeps history linear.
   platformAutomerge: false,
   automergeStrategy: 'squash',

@@ -110,6 +110,14 @@ reason `pamqp-stubs-validate` exists to validate that the two sources of informa
 pamqp-stubs-validate
 ```
 
+# Branches
+
+- `develop-3.x`, the default branch, is where 3.x is developed. Pull requests target it unless they fix a 2.x release.
+- `develop-2.x` receives bug fixes for 2.x. Fixes that apply to both are merged into `develop-2.x` and then into
+  `develop-3.x`.
+
+Releases are cut from the branch of their major version and tagged there.
+
 # Commit messages
 
 PHP AMQP uses [conventional commits](https://www.conventionalcommits.org/), because the changelog is generated from
@@ -118,20 +126,22 @@ them. Write the subject as `<type>(<optional scope>): <description>`, for exampl
 `refactor`, `revert`, `style` and `test`. Mark a breaking change with `!` after the type or scope, or with a
 `BREAKING CHANGE:` line in the commit body.
 
-Pull requests are squash merged, so the pull request title becomes the commit subject on `latest`. For a single commit
-pull request, GitHub uses the commit subject instead. CI checks both. To check your commits locally, run:
+Pull requests are squash merged, so the pull request title becomes the commit subject on the target branch. For a single
+commit pull request, GitHub uses the commit subject instead. CI checks both. To check your commits locally, run:
 
 ```commandline
-pamqp-commits-validate origin/latest..HEAD
+pamqp-commits-validate origin/develop-3.x..HEAD
 ```
 
 # Release management
 
-Say we want to release "1.10.11" next. We first run `./infra/tools/pamqp-release-cut 1.10.11`. This will update the
-version numbers and pre-populate the changelog from the conventional commits between the previous version and now:
-features, bug fixes, performance improvements, reverts, documentation and breaking changes. Build, CI, test, refactoring
-and chore commits are left out. It will prompt you to edit the changelog, then writes it to both `CHANGELOG.md` and
-`package.xml`. Once the release is done it tells you what to do next.
-Pushing the tag triggers the Windows workflow, which builds the DLLs and uploads them to a draft GitHub release for the
-tag, with the release's section of `CHANGELOG.md` as release notes. Review and publish that release.
-Run `./infra/tools/pamqp-release-finalize 1.10.12dev` to bring latest back into development mode afterward.
+Say we want to release "2.3.1" next. We check out `develop-2.x`, pull it and run
+`./infra/tools/pamqp-release-cut 2.3.1`. Both release commands require a clean checkout at the tip of the matching
+remote branch. The cut updates the version numbers and pre-populates the changelog from the conventional commits between
+the previous version on that branch and now: features, bug fixes, performance improvements, reverts, documentation and
+breaking changes. Build, CI, test, refactoring and chore commits are left out. It will prompt you to edit the changelog,
+then writes it to both `CHANGELOG.md` and `package.xml`. Run the printed `git push --atomic` command to publish the
+branch and tag together. After it succeeds, upload the archive to PECL. Pushing the tag triggers the Windows workflow,
+which builds the DLLs and uploads them to a draft GitHub release with the release's section of `CHANGELOG.md` as
+release notes. Review and publish that release.
+Run `./infra/tools/pamqp-release-finalize 2.3.2dev` to bring the branch back into development mode afterward.

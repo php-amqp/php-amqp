@@ -11,12 +11,15 @@ $nextVersion = $_SERVER['argv'][1];
 
 assert(preg_match(re(VERSION_REGEX_DEV), $nextVersion), 'Must be version ending with dev');
 
+gitFetch();
+assertReleaseBranch($nextVersion);
 archiveRelease();
 setPackageVersion($nextVersion);
 setSourceVersion($nextVersion);
 setStability($nextVersion);
 setDate(new DateTimeImmutable('NOW'));
-setChangelog(buildChangelog('latest', versionToTag(getPreviousVersion())));
+setChangelog(buildChangelog(getCurrentBranch(), versionToTag(getPreviousVersion())));
 savePackageXml();
 validatePackage();
-gitCommit(1, $nextVersion, 'back to dev');
+gitCommit($nextVersion, 'back to dev');
+printf("1) Run \"git push origin %s\"\n", getCurrentBranch());

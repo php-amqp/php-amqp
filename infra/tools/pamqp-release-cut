@@ -17,6 +17,7 @@ if ($nextVersion === null) {
 assert(preg_match(re(VERSION_REGEX), $nextVersion));
 
 gitFetch();
+assertReleaseBranch($nextVersion);
 setPackageVersion($nextVersion);
 setSourceVersion($nextVersion);
 $now = new DateTimeImmutable('NOW');
@@ -28,7 +29,9 @@ setStability($nextVersion);
 updateFiles();
 savePackageXml();
 validatePackage();
-printf("1) Check changelog in CHANGELOG.md and package.xml, edit and 'git commit --amend' as needed\n");
-peclPackage(2, $nextVersion);
-gitCommit(3, $nextVersion, 'releasing version');
-gitTag(4, $nextVersion);
+$archive = peclPackage($nextVersion);
+gitCommit($nextVersion, 'releasing version');
+$tag = gitTag($nextVersion);
+
+printf("1) Run \"git push --atomic origin %s %s\"\n", getCurrentBranch(), $tag);
+printf("2) After the push succeeds, upload %s to PECL\n", $archive);
