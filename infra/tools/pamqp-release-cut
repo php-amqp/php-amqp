@@ -17,6 +17,7 @@ if ($nextVersion === null) {
 assert(preg_match(re(VERSION_REGEX), $nextVersion));
 
 gitFetch();
+assertReleaseBranch($nextVersion);
 setPackageVersion($nextVersion);
 setSourceVersion($nextVersion);
 $now = new DateTimeImmutable('NOW');

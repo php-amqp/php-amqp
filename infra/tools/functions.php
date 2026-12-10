@@ -246,6 +246,29 @@ function getCurrentBranch(): string
     return executeCommand('git symbolic-ref --short HEAD');
 }
 
+// Releases are cut from the develop branch of their major version, from a checkout identical to the fetched branch so
+// the changelog describes the packaged code
+function assertReleaseBranch(string $version): void
+{
+    $branch = getCurrentBranch();
+
+    if (!preg_match('/^develop-(?P<major>\d+)\.x$/', $branch, $matches)) {
+        printf("Releases are cut from a develop-<major>.x branch, not from %s\n", $branch);
+        exit(1);
+    }
+
+    if ((int) explode('.', $version)[0] !== (int) $matches['major']) {
+        printf("Version %s does not belong on %s, check out develop-%d.x\n", $version, $branch, (int) $version);
+        exit(1);
+    }
+
+    $remote = 'origin/' . $branch;
+    if (executeCommand('git rev-parse HEAD') !== executeCommand(sprintf('git rev-parse %s', escapeshellarg($remote)))) {
+        printf("%s is not at %s, pull or push before releasing\n", $branch, $remote);
+        exit(1);
+    }
+}
+
 // Only tags of the current branch: 2.x releases must not follow on from a 3.x tag
 function getPreviousVersion(): string
 {
@@ -311,10 +334,8 @@ function getCommits(string $range): array
     return $commits;
 }
 
-function buildChangelog(string $nextTag, string $previousTag, ?string $until = null): string
+function buildChangelog(string $nextTag, string $previousTag, string $until = 'HEAD'): string
 {
-    $until ??= 'origin/' . getCurrentBranch();
-
     $sections = array_fill_keys(array_keys(CHANGELOG_SECTIONS), []);
 
     foreach (getCommits(sprintf('%s..%s', $previousTag, $until)) as $commit) {

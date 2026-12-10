@@ -135,11 +135,12 @@ pamqp-commits-validate origin/develop-3.x..HEAD
 
 # Release management
 
-Say we want to release "1.10.11" next. We check out the develop branch of that major version and run
-`./infra/tools/pamqp-release-cut 1.10.11`. This will update the version numbers and pre-populate the changelog from the
-conventional commits between the previous version on that branch and now: features, bug fixes, performance improvements,
-reverts, documentation and breaking changes. Build, CI, test, refactoring and chore commits are left out. It will prompt you to edit the changelog, then writes it to both `CHANGELOG.md` and
-`package.xml`. Once the release is done it tells you what to do next.
+Say we want to release "2.3.1" next. We check out `develop-2.x`, pull it and run `./infra/tools/pamqp-release-cut 2.3.1`.
+It refuses a version of another major version and a checkout that differs from the pushed branch. It updates the version
+numbers and pre-populates the changelog from the conventional commits between the previous version on that branch and
+now: features, bug fixes, performance improvements, reverts, documentation and breaking changes. Build, CI, test,
+refactoring and chore commits are left out. It will prompt you to edit the changelog, then writes it to both
+`CHANGELOG.md` and `package.xml`. Once the release is done it tells you what to do next.
 Pushing the tag triggers the Windows workflow, which builds the DLLs and uploads them to a draft GitHub release for the
 tag, with the release's section of `CHANGELOG.md` as release notes. Review and publish that release.
-Run `./infra/tools/pamqp-release-finalize 1.10.12dev` to bring the branch back into development mode afterward.
+Run `./infra/tools/pamqp-release-finalize 2.3.2dev` to bring the branch back into development mode afterward.
