@@ -34,6 +34,10 @@ tests/*
 !tests/*.phpt
 !tests/_test_helpers.php.inc
 !tests/_fake_broker.php.inc
+!tests/legacy/
+tests/legacy/*
+!tests/legacy/*.phpt
+!tests/legacy/_*.php.inc
 php_test_results_*
 tmp-php.ini
 *.tgz
