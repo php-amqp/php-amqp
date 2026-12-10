@@ -15,7 +15,6 @@ use function file_get_contents;
 use function file_put_contents;
 use function ini_set;
 use function preg_match;
-use function realpath;
 use function simplexml_import_dom;
 use function strpos;
 use function sys_get_temp_dir;
@@ -155,10 +154,9 @@ function setDate(DateTimeImmutable $now): void
 
 function addFilesToPackageXml(SimpleXMLElement $dir, string $expression, string $role): void
 {
-    foreach (glob(BASE_DIR . $expression) as $file) {
-        $file = str_replace(realpath(BASE_DIR) . '/', '', realpath($file));
-
-        if ($file === 'config.h') {
+    $files = executeCommand('git ls-files -z -- ' . escapeshellarg(':(top,glob)' . $expression));
+    foreach (explode("\0", $files) as $file) {
+        if ($file === '' || $file === 'config.h') {
             continue;
         }
 
@@ -265,6 +263,12 @@ function assertReleaseBranch(string $version): void
     $remote = 'origin/' . $branch;
     if (executeCommand('git rev-parse HEAD') !== executeCommand(sprintf('git rev-parse %s', escapeshellarg($remote)))) {
         printf("%s is not at %s, pull or push before releasing\n", $branch, $remote);
+        exit(1);
+    }
+
+    $changes = executeCommand('git status --porcelain --untracked-files=all');
+    if ($changes !== '') {
+        printf("Release requires a clean working tree. Commit or stash these changes first:\n%s\n", $changes);
         exit(1);
     }
 }
@@ -458,20 +462,20 @@ function validatePackage(): void
     executeCommand('pecl package-validate');
 }
 
-function peclPackage(int $step, string $nextVersion): void
+function peclPackage(string $nextVersion): string
 {
     executeCommand('pecl package');
 
     $archive = 'amqp-' . $nextVersion . '.tgz';
     if (!file_exists(BASE_DIR . $archive)) {
-        echo "Could find {$archive}\n";
+        echo "Could not find {$archive}\n";
         exit(1);
     }
 
-    printf("%d) Upload %s to PECL\n", $step, $archive);
+    return $archive;
 }
 
-function gitCommit(int $step, string $nextVersion, string $message): void
+function gitCommit(string $nextVersion, string $message): void
 {
     executeCommand(
         sprintf(
@@ -483,15 +487,13 @@ function gitCommit(int $step, string $nextVersion, string $message): void
             CHANGELOG_MD
         )
     );
-
-    printf("%d) Run \"git push origin %s\"\n", $step, getCurrentBranch());
 }
 
-function gitTag(int $step, string $nextVersion): void
+function gitTag(string $nextVersion): string
 {
     $nextTag = versionToTag($nextVersion);
 
     executeCommand(sprintf("git tag %s -m '[RM] release %s'", $nextTag, $nextVersion));
 
-    printf("%d) Run \"git push origin %s %s\"\n", $step, getCurrentBranch(), $nextTag);
+    return $nextTag;
 }

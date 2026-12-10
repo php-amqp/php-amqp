@@ -136,12 +136,12 @@ pamqp-commits-validate origin/develop-3.x..HEAD
 # Release management
 
 Say we want to release "2.3.1" next. We check out `develop-2.x`, pull it and run
-`./infra/tools/pamqp-release-cut 2.3.1`. It refuses a version of another major version and a checkout that differs from
-the pushed branch. It updates the version numbers and pre-populates the changelog from the conventional commits between
+`./infra/tools/pamqp-release-cut 2.3.1`. Both release commands require a clean checkout at the tip of the matching
+remote branch. The cut updates the version numbers and pre-populates the changelog from the conventional commits between
 the previous version on that branch and now: features, bug fixes, performance improvements, reverts, documentation and
 breaking changes. Build, CI, test, refactoring and chore commits are left out. It will prompt you to edit the changelog,
-then writes it to both `CHANGELOG.md` and `package.xml`. Once the release is done it tells you what to do next,
-including pushing both the branch and the tag. Pushing the tag triggers the Windows workflow, which builds the DLLs and
-uploads them to a draft GitHub release for the tag, with the release's section of `CHANGELOG.md` as release notes.
-Review and publish that release.
+then writes it to both `CHANGELOG.md` and `package.xml`. Run the printed `git push --atomic` command to publish the
+branch and tag together. After it succeeds, upload the archive to PECL. Pushing the tag triggers the Windows workflow,
+which builds the DLLs and uploads them to a draft GitHub release with the release's section of `CHANGELOG.md` as
+release notes. Review and publish that release.
 Run `./infra/tools/pamqp-release-finalize 2.3.2dev` to bring the branch back into development mode afterward.
