@@ -93,11 +93,11 @@ $cnn->disconnect();
 ?>
 --EXPECTF--
 parent: ack callback
-child: AMQPConnectionException: Could not wait for confirm methods. Connection was opened in process %d and cannot be used in forked process %d.
+child: AMQP\ConnectionException: Could not wait for confirm methods. Connection was opened in process %d and cannot be used in forked process %d.
 child exit code: 0
 parent: waitForConfirm returned
 parent: return callback
-child: AMQPConnectionException: Could not wait for basic.return method. Connection was opened in process %d and cannot be used in forked process %d.
+child: AMQP\ConnectionException: Could not wait for basic.return method. Connection was opened in process %d and cannot be used in forked process %d.
 child exit code: 0
 parent: waitForBasicReturn returned
 parent: ack callback

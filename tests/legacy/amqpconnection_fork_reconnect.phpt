@@ -63,7 +63,7 @@ $cnn->disconnect();
 ?>
 --EXPECT--
 child: connected: true
-child: old channel: AMQPChannelException: Could not publish to exchange. No channel available.
+child: old channel: AMQP\ChannelException: Could not publish to exchange. No channel available.
 child exit code: 0
 parent: got before fork
 parent: got from child own connection

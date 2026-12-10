@@ -55,7 +55,7 @@ $q->delete();
 $cnn->disconnect();
 ?>
 --EXPECT--
-child: AMQPConnectionException
+child: AMQP\ConnectionException
 child exit code: 0
 parent: got before fork
 parent: got after fork
