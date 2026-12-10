@@ -4,7 +4,7 @@ name: Split Rector package
 on:
   push:
     branches:
-      - latest
+      - develop-3.x
     paths:
       - rector/**
     tags:
@@ -14,7 +14,7 @@ on:
 permissions:
   contents: read
 
-# One group per ref: a pending run of a release tag must not be replaced by a later push to latest
+# One group per ref: a pending run of a release tag must not be replaced by a later push to develop-3.x
 concurrency:
   group: rector-split-${{ github.ref }}
   cancel-in-progress: false

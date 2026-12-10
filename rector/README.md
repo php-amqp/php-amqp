@@ -39,4 +39,4 @@ Migrates code written for php-amqp 2.x to the 3.0 API:
 
 Flag constants used as ints, e.g. assigned to a variable first or combined with `AMQP_IMMEDIATE`, are left in place, as
 is code using the `int` returned by the 2.x `getFlags()`. The extension reports both as deprecated, review them by hand.
-See [UPGRADING.md](https://github.com/php-amqp/php-amqp/blob/latest/UPGRADING.md) for all changes.
+See [UPGRADING.md](https://github.com/php-amqp/php-amqp/blob/develop-3.x/UPGRADING.md) for all changes.

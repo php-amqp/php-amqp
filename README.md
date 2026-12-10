@@ -64,13 +64,13 @@ $exchange->publish('hello', 'greetings.world');
 Check out the official [RabbitMQ tutorials](http://www.rabbitmq.com/getstarted.html)
 as well as the [php-amqp specific examples](https://github.com/rabbitmq/rabbitmq-tutorials/tree/main/php-amqp).
 
-There are also [stub files](https://github.com/php-amqp/php-amqp/tree/latest/stubs) available that document the API of
+There are also [stub files](stubs) available that document the API of
 PHP AMQP. These stubs can also be used in your IDE for code completion, navigation and documentation.
 
-Check out the [upgrading guide](https://github.com/php-amqp/php-amqp/tree/latest/UPGRADING.md) to check
+Check out the [upgrading guide](UPGRADING.md) to check
 breaking changes between versions, e.g. from 2.x to 3.x.
 
-Finally, check out the [tests](https://github.com/php-amqp/php-amqp/tree/latest/tests) to see usage examples and edge
+Finally, check out the [tests](tests) to see usage examples and edge
 cases.
 
 ### Notes & limitations

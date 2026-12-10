@@ -36,6 +36,6 @@
   },
   "support": {
     "issues": "https://github.com/php-amqp/php-amqp/issues",
-    "source": "https://github.com/php-amqp/php-amqp/tree/latest/rector"
+    "source": "https://github.com/php-amqp/php-amqp/tree/develop-3.x/rector"
   }
 }
