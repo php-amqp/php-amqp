@@ -1,0 +1,51 @@
+#!/usr/bin/env sh
+
+# Code coverage for the C sources, collected with lcov from a build configured with:
+#   CFLAGS="-g -O0 --coverage" LDFLAGS="--coverage" ./configure
+#   make EXTRA_LDFLAGS="-precious-files-regex gcno"
+# The libtool bundled before PHP 8.4 otherwise deletes .libs/amqp.gcno along with the old link outputs
+#
+#   pamqp-coverage capture <tracefile> [<test name>]   Capture the counters of the current build directory
+#   pamqp-coverage report <output dir> <tracefile>...  Merge tracefiles into one HTML report and print a summary
+
+set -o errexit
+set -o nounset
+
+# lcov 2 rejects gcc's data for lines with branches that never ran and for macros expanded on one line
+lcov_options="--branch-coverage --ignore-errors inconsistent,inconsistent,mismatch,unused"
+
+usage() {
+    sed -n 's/^#   \(pamqp-coverage \)/\1/p' "$0" >&2
+    exit 1
+}
+
+command="${1:-}"
+test $# -ge 2 || usage
+shift
+
+case "$command" in
+    capture)
+        tracefile="$1"
+        test_name="${2:-amqp}"
+        # Test names allow only word characters
+        test_name=`echo "$test_name" | tr -c '[:alnum:]_\n' '_'`
+        lcov $lcov_options --quiet --capture --directory . --exclude '/usr/*' --test-name "$test_name" --output-file "$tracefile"
+        ;;
+    report)
+        output_dir="$1"
+        shift
+        test $# -ge 1 || usage
+        mkdir -p "$output_dir"
+        merged="$output_dir/coverage.info"
+        add_options=""
+        for tracefile in "$@"; do
+            add_options="$add_options --add-tracefile $tracefile"
+        done
+        lcov $lcov_options --quiet $add_options --output-file "$merged"
+        genhtml $lcov_options --quiet --show-details --legend --title "php-amqp" --output-directory "$output_dir/html" "$merged"
+        lcov $lcov_options --list "$merged"
+        ;;
+    *)
+        usage
+        ;;
+esac

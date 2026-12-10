@@ -16,3 +16,5 @@ const memoryBuilds = PHP_VERSIONS.flatMap(php => [LIBRABBITMQ_VERSIONS[0], LIBRA
 toOutput('php_versions', PHP_VERSIONS)
 toOutput('librabbitmq_versions', LIBRABBITMQ_VERSIONS)
 toOutput('memory_build_matrix', memoryBuilds)
+// The test build against the newest librabbitmq release collects coverage, once per PHP version
+toOutput('coverage_librabbitmq_version', LIBRABBITMQ_VERSIONS.find(v => v !== 'master'))
