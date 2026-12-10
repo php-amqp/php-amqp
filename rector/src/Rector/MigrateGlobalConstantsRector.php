@@ -12,7 +12,15 @@ use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
+use PhpParser\Node\Name;
 use PhpParser\Node\Name\FullyQualified;
+use PhpParser\Node\Stmt\Const_;
+use PhpParser\Node\Stmt\Namespace_;
+use PhpParser\NodeFinder;
+use PHPStan\Analyser\Scope;
+use PHPStan\Reflection\ReflectionProvider;
+use PHPStan\Type\ObjectType;
+use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\Rector\AbstractRector;
 use Symplify\RuleDocGenerator\ValueObject\CodeSample\CodeSample;
 use Symplify\RuleDocGenerator\ValueObject\RuleDefinition;
@@ -58,19 +66,39 @@ final class MigrateGlobalConstantsRector extends AbstractRector
     ];
 
     /**
-     * Methods of AMQP\Queue and AMQP\Exchange taking flags, with the position of the flags where it is unambiguous
+     * Position of the flags parameter of the methods taking flags, by class
      */
-    private const FLAG_METHODS = [
-        'setflags' => 0,
-        'get' => 0,
-        'consume' => 1,
-        'ack' => 1,
-        'nack' => 1,
-        'reject' => 1,
-        'publish' => 2,
-        // Queue::delete($flags) and Exchange::delete($name, $flags)
-        'delete' => null,
+    private const FLAG_PARAMETERS = [
+        'AMQP\\Queue' => [
+            'setflags' => 0,
+            'get' => 0,
+            'consume' => 1,
+            'ack' => 1,
+            'nack' => 1,
+            'reject' => 1,
+            'delete' => 0,
+        ],
+        'AMQP\\Exchange' => [
+            'setflags' => 0,
+            'publish' => 2,
+            'delete' => 1,
+        ],
     ];
+
+    /**
+     * Classes whose methods take flags, the deprecated ones keep the int API but are renamed in the same run
+     */
+    private const FLAG_CLASSES = [
+        'AMQP\\Queue' => 'AMQP\\Queue',
+        'AMQPQueue' => 'AMQP\\Queue',
+        'AMQP\\Exchange' => 'AMQP\\Exchange',
+        'AMQPExchange' => 'AMQP\\Exchange',
+    ];
+
+    public function __construct(
+        private readonly ReflectionProvider $reflectionProvider
+    ) {
+    }
 
     public function getRuleDefinition(): RuleDefinition
     {
@@ -109,28 +137,50 @@ CODE_SAMPLE
         }
 
         $method = $this->getName($node->name);
-        if ($method === null || !array_key_exists(strtolower($method), self::FLAG_METHODS)) {
+        $class = $this->resolveFlagClass($node);
+        if ($method === null || $class === null || !isset(self::FLAG_PARAMETERS[$class][strtolower($method)])) {
             return null;
         }
 
-        $flagsPosition = self::FLAG_METHODS[strtolower($method)];
-        $changed = false;
-        foreach ($node->args as $position => $arg) {
-            if (!$arg instanceof Arg || $arg->unpack || $arg->name !== null) {
-                continue;
-            }
+        $arg = $this->findFlagsArg($node, self::FLAG_PARAMETERS[$class][strtolower($method)]);
+        if ($arg === null) {
+            return null;
+        }
 
-            $flags = $flagsPosition === $position && $this->isNull($arg->value)
-                ? $this->createFlag('None')
-                : $this->replaceFlags($arg->value);
+        $flags = $this->isNull($arg->value) ? $this->createFlag('None') : $this->replaceFlags($arg->value);
+        if ($flags === null) {
+            return null;
+        }
 
-            if ($flags !== null) {
-                $arg->value = $flags;
-                $changed = true;
+        $arg->value = $flags;
+
+        return $node;
+    }
+
+    private function resolveFlagClass(MethodCall $methodCall): ?string
+    {
+        foreach (self::FLAG_CLASSES as $class => $flagClass) {
+            if ($this->isObjectType($methodCall->var, new ObjectType($class))) {
+                return $flagClass;
             }
         }
 
-        return $changed ? $node : null;
+        return null;
+    }
+
+    private function findFlagsArg(MethodCall $methodCall, int $position): ?Arg
+    {
+        foreach ($methodCall->args as $index => $arg) {
+            if (!$arg instanceof Arg || $arg->unpack) {
+                return null;
+            }
+
+            if ($arg->name !== null ? $arg->name->toString() === 'flags' : $index === $position) {
+                return $arg;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -149,9 +199,67 @@ CODE_SAMPLE
             return null;
         }
 
-        $name = ltrim($expr->name->toString(), '\\');
+        $name = $this->resolveGlobalConstant($expr);
 
-        return isset(self::FLAGS[$name]) ? $this->createFlag(self::FLAGS[$name]) : null;
+        return $name !== null && isset(self::FLAGS[$name]) ? $this->createFlag(self::FLAGS[$name]) : null;
+    }
+
+    /**
+     * The name of the global constant fetched, null for a constant of a namespace, e.g. App\\AMQP_EX_TYPE_DIRECT used
+     * as AMQP_EX_TYPE_DIRECT within namespace App
+     */
+    private function resolveGlobalConstant(ConstFetch $constFetch): ?string
+    {
+        $name = $constFetch->name;
+        if ($name->isFullyQualified()) {
+            return $name->toString();
+        }
+
+        if (!$name->isUnqualified()) {
+            return null;
+        }
+
+        $namespaced = $name->getAttribute(AttributeKey::NAMESPACED_NAME);
+        $namespaced = $namespaced instanceof Name ? $namespaced->toString() : $namespaced;
+        if (is_string($namespaced) && $namespaced !== $name->toString()) {
+            $scope = $constFetch->getAttribute(AttributeKey::SCOPE);
+            if (
+                in_array(strtolower($namespaced), $this->findNamespaceConstants(), true)
+                || $this->reflectionProvider->hasConstant(
+                    new FullyQualified($namespaced),
+                    $scope instanceof Scope ? $scope : null
+                )
+            ) {
+                return null;
+            }
+        }
+
+        return $name->toString();
+    }
+
+    /**
+     * Constants declared with const in a namespace of the current file, lowercased
+     *
+     * @return list<string>
+     */
+    private function findNamespaceConstants(): array
+    {
+        $constants = [];
+        foreach ((new NodeFinder())->findInstanceOf($this->getFile()->getNewStmts(), Namespace_::class) as $namespace) {
+            foreach ($namespace->stmts as $stmt) {
+                if (!$stmt instanceof Const_) {
+                    continue;
+                }
+
+                foreach ($stmt->consts as $const) {
+                    $constants[] = strtolower(
+                        ltrim(($namespace->name?->toString() ?? '') . '\\' . $const->name->toString(), '\\')
+                    );
+                }
+            }
+        }
+
+        return $constants;
     }
 
     private function isNull(Expr $expr): bool
@@ -166,9 +274,9 @@ CODE_SAMPLE
 
     private function replaceEnumConstant(ConstFetch $constFetch): ?Expr
     {
-        $name = ltrim($constFetch->name->toString(), '\\');
+        $name = $this->resolveGlobalConstant($constFetch);
 
-        if (!isset(self::ENUM_CASES[$name])) {
+        if ($name === null || !isset(self::ENUM_CASES[$name])) {
             return null;
         }
 
