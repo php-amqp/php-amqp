@@ -73,6 +73,14 @@ services:
         php_version: "8.5"
     working_dir: /src/build/centos-85
 
+  centos-86:
+    <<: *centos-dev
+    build:
+      <<: *centos-dev-build
+      args:
+        php_version: "8.6"
+    working_dir: /src/build/centos-86
+
   ubuntu-83: &ubuntu-dev
     build: &ubuntu-dev-build
       context: infra/dev
@@ -108,6 +116,14 @@ services:
         php_version: "8.5"
     working_dir: /src/build/ubuntu-85
 
+  ubuntu-86:
+    <<: *ubuntu-dev
+    build:
+      <<: *ubuntu-dev-build
+      args:
+        php_version: "8.6"
+    working_dir: /src/build/ubuntu-86
+
   debian-83: &debian-dev
     build: &debian-dev-build
       context: infra/dev
@@ -140,3 +156,11 @@ services:
       additional_contexts:
         base: docker-image://php:8.5.13-zts-trixie@sha256:67cc0f9b705a1c9f2352162be2d0cf6e5c05028f12fd62e89d1b069429426055
     working_dir: /src/build/debian-85
+
+  debian-86:
+    <<: *debian-dev
+    build:
+      <<: *debian-dev-build
+      additional_contexts:
+        base: docker-image://php:8.6.0-zts-trixie@sha256:9bc69093cdff73d2dcf12bc34f4c308b8496a27dc3e6a4d0c332877289c6bf13
+    working_dir: /src/build/debian-86
