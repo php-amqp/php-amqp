@@ -8,15 +8,19 @@ elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable
 ?>
 --FILE--
 <?php
-function show(string $label, callable $fn): void
+function show(string $label, callable $fn, array $sameErrors = []): void
 {
     try {
         $fn();
         echo $label, ': no error', PHP_EOL;
     } catch (AMQPException $e) {
-        echo $label, ': ', get_class($e), ': ', $e->getMessage(), PHP_EOL;
+        $message = in_array($e->getMessage(), $sameErrors, true) ? $sameErrors[0] : $e->getMessage();
+        echo $label, ': ', get_class($e), ': ', $message, PHP_EOL;
     }
 }
+
+// After shutting down receiving, Windows reports a socket error where other systems see the connection closed
+$readErrors = ['connection closed unexpectedly', 'a socket error occurred'];
 
 // Receives a message and then shuts down writing (1) or reading (0) on the connection's socket
 function prepare(int $how = 1): array
@@ -53,13 +57,13 @@ show('sendHeartbeat', fn () => $cnn->io()->sendHeartbeat());
 show('publish', fn () => (new AMQPExchange($q->getChannel()))->publish('message', $q->getName()));
 
 [$cnn, $q, $envelope] = prepare(0);
-show('consume', fn () => $q->consume(fn () => false));
+show('consume', fn () => $q->consume(fn () => false), $readErrors);
 
 [$cnn, $q, $envelope] = prepare(0);
-show('waitForConfirm', fn () => $q->getChannel()->waitForConfirm(1));
+show('waitForConfirm', fn () => $q->getChannel()->waitForConfirm(1), $readErrors);
 
 [$cnn, $q, $envelope] = prepare(0);
-show('waitForBasicReturn', fn () => $q->getChannel()->waitForBasicReturn(1));
+show('waitForBasicReturn', fn () => $q->getChannel()->waitForBasicReturn(1), $readErrors);
 ?>
 --EXPECT--
 ack: AMQPConnectionException: a socket error occurred

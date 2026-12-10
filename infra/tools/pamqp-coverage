@@ -19,6 +19,9 @@ usage() {
     exit 1
 }
 
+base_dir=`dirname $0`/../..
+real_base_dir=`realpath $base_dir`
+
 command="${1:-}"
 test $# -ge 2 || usage
 shift
@@ -29,7 +32,10 @@ case "$command" in
         test_name="${2:-amqp}"
         # Test names allow only word characters
         test_name=`echo "$test_name" | tr -c '[:alnum:]_\n' '_'`
-        lcov $lcov_options --quiet --capture --directory . --exclude '/usr/*' --test-name "$test_name" --output-file "$tracefile"
+        # Only the extension's own sources, wherever the checkout and its dependencies live
+        lcov $lcov_options --quiet --capture --directory . \
+            --include "$real_base_dir/*.c" --include "$real_base_dir/*.h" \
+            --test-name "$test_name" --output-file "$tracefile"
         ;;
     report)
         output_dir="$1"
@@ -37,11 +43,13 @@ case "$command" in
         test $# -ge 1 || usage
         mkdir -p "$output_dir"
         merged="$output_dir/coverage.info"
-        add_options=""
+        # Rebuild the arguments as "--add-tracefile <file>" pairs, so file names stay intact
+        count=$#
         for tracefile in "$@"; do
-            add_options="$add_options --add-tracefile $tracefile"
+            set -- "$@" --add-tracefile "$tracefile"
         done
-        lcov $lcov_options --quiet $add_options --output-file "$merged"
+        shift $count
+        lcov $lcov_options --quiet "$@" --output-file "$merged"
         genhtml $lcov_options --quiet --show-details --legend --title "php-amqp" --output-directory "$output_dir/html" "$merged"
         lcov $lcov_options --list "$merged"
         ;;

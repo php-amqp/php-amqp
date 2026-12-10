@@ -7,7 +7,8 @@ elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable
 ?>
 --FILE--
 <?php
-$cnn = new AMQPConnection();
+// Without heartbeats, the only frames that can arrive are the confirms waited for below
+$cnn = new AMQPConnection(['heartbeat' => 0]);
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
@@ -21,19 +22,27 @@ $q->setFlags(AMQP_EXCLUSIVE);
 $q->declareQueue();
 $ex = new AMQPExchange($ch2);
 
-// Each confirm for channel 2 is read separately while waiting on channel 1, which has nothing to confirm
-function publishAndKeep(AMQPExchange $ex, AMQPQueue $q, AMQPChannel $ch1): void
+// Each confirm for channel 2 arrives before the next publish, so the broker can not combine them into one. Waiting on
+// channel 1, which has nothing to confirm, reads it and keeps it for channel 2.
+function publishAndKeep(AMQPConnection $cnn, AMQPExchange $ex, AMQPQueue $q, AMQPChannel $ch1): void
 {
     $ex->publish('message', $q->getName());
+
+    $read = [$cnn->io()->getStream()];
+    $write = $except = null;
+    if (!$cnn->io()->hasBufferedInput() && stream_select($read, $write, $except, 5) !== 1) {
+        echo 'No confirm arrived', PHP_EOL;
+    }
+
     try {
-        $ch1->waitForConfirm(0.5);
+        $ch1->waitForConfirm(0.1);
     } catch (AMQPQueueException $e) {
     }
 }
 
-publishAndKeep($ex, $q, $ch1);
-publishAndKeep($ex, $q, $ch1);
-publishAndKeep($ex, $q, $ch1);
+publishAndKeep($cnn, $ex, $q, $ch1);
+publishAndKeep($cnn, $ex, $q, $ch1);
+publishAndKeep($cnn, $ex, $q, $ch1);
 
 $ch2->setConfirmCallback(function (int $deliveryTag) {
     echo 'First replay: ', $deliveryTag, PHP_EOL;
@@ -42,7 +51,7 @@ $ch2->setConfirmCallback(function (int $deliveryTag) {
 $ch2->waitForConfirm(1);
 
 // Keeping another confirm while the first one was already replayed
-publishAndKeep($ex, $q, $ch1);
+publishAndKeep($cnn, $ex, $q, $ch1);
 
 $ch2->setConfirmCallback(function (int $deliveryTag) {
     echo 'Second replay: ', $deliveryTag, PHP_EOL;

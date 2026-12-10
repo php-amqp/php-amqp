@@ -4,10 +4,10 @@ set -o errexit
 set -o nounset
 
 cache_dir=${XDG_CACHE_HOME:-${HOME}/.cache}
-cached_script=${XDG_CACHE_HOME:-${HOME}/.cache}/pamqp-php-cli-deterministic-cached-v2.sh
+cached_script=${XDG_CACHE_HOME:-${HOME}/.cache}/pamqp-php-cli-deterministic-cached-v3.sh
 
 if ! test -f "$cached_script"; then
-  extensions="json simplexml sodium"
+  extensions="json simplexml sodium pcntl sockets"
   args="-n \
     -d date.timezone=UTC \
     -d precision=20 \

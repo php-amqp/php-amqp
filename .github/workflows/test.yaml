@@ -217,7 +217,7 @@ jobs:
   coverage-report:
     name: Coverage report
     runs-on: ubuntu-26.04
-    needs: test
+    needs: [prep, test]
     if: ${{ !cancelled() && needs.test.result != 'skipped' }}
 
     env:
@@ -264,6 +264,21 @@ jobs:
           name: coverage-report
           path: coverage-report
           retention-days: 30
+
+      # A version whose build failed before uploading would otherwise just be left out of the merged coverage
+      - name: Check coverage of every PHP version
+        shell: bash
+        run: |
+          missing=0
+          for version in $(echo "$PHP_VERSIONS" | jq -r '.[]'); do
+            if ! test -f "coverage/coverage-php-$version.info"; then
+              echo "::error::No coverage for PHP $version"
+              missing=1
+            fi
+          done
+          exit $missing
+        env:
+          PHP_VERSIONS: ${{ needs.prep.outputs.php_versions }}
 
       - name: Check coverage threshold
         run: lcov --summary coverage-report/coverage.info --ignore-errors inconsistent,inconsistent --fail-under-lines "$COVERAGE_MIN_LINES"

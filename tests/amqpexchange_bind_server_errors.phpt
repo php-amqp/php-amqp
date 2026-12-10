@@ -22,6 +22,10 @@ foreach (['bind'] as $method) {
     } catch (AMQPException $e) {
         echo $method, ': ', get_class($e), '(', $e->getCode(), '): ', preg_replace('/missing-\w+/', 'missing', $e->getMessage()), PHP_EOL;
     }
+
+    // Auto-delete only applies once an exchange had a binding, so remove it through a channel that is still open
+    $cleanup = new AMQPExchange(new AMQPChannel($cnn));
+    $cleanup->delete($ex->getName());
 }
 ?>
 --EXPECT--
