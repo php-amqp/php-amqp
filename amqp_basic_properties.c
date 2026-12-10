@@ -26,6 +26,7 @@
 #endif
 
 #include "php.h"
+#include "zend_enum.h"
 #include "zend_exceptions.h"
 #include "Zend/zend_interfaces.h"
 
@@ -185,13 +186,33 @@ static PHP_METHOD(AMQPBasicProperties, __construct)
         php_amqp_basic_properties_set_empty_headers(getThis());
     }
 
-    if (delivery_mode_zv && !php_amqp_enum_or_long(amqp_delivery_mode_class_entry, delivery_mode_zv, &delivery_mode)) {
-        zend_argument_type_error(
-            4,
-            "must be of type AMQP\\DeliveryMode|int, %s given",
-            zend_zval_type_name(delivery_mode_zv)
-        );
-        RETURN_THROWS();
+    if (delivery_mode_zv) {
+        zend_object *delivery_mode_case;
+        bool delivery_mode_is_null;
+
+        /* Coerces scalars to int like an int parameter, honoring strict_types */
+        if (!zend_parse_arg_obj_or_long(
+                delivery_mode_zv,
+                &delivery_mode_case,
+                amqp_delivery_mode_class_entry,
+                &delivery_mode,
+                &delivery_mode_is_null,
+                false,
+                4
+            )) {
+            if (!EG(exception)) {
+                zend_argument_type_error(
+                    4,
+                    "must be of type AMQP\\DeliveryMode|int, %s given",
+                    zend_zval_type_name(delivery_mode_zv)
+                );
+            }
+            RETURN_THROWS();
+        }
+
+        if (delivery_mode_case) {
+            delivery_mode = Z_LVAL_P(zend_enum_fetch_case_value(delivery_mode_case));
+        }
     }
 
     zend_update_property_long(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("deliveryMode"), delivery_mode);
