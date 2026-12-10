@@ -699,10 +699,10 @@ static PHP_METHOD(amqp_exchange_class, publish)
             channel_resource->channel_id,
             (Z_TYPE_P(exchange_name) == IS_STRING && Z_STRLEN_P(exchange_name) > 0
                  ? amqp_cstring_bytes(Z_STRVAL_P(exchange_name))
-                 : amqp_empty_bytes),                                        /* exchange */
-            (key_len > 0 ? amqp_cstring_bytes(key_name) : amqp_empty_bytes), /* routing key */
-            (AMQP_MANDATORY & flags) ? 1 : 0,                                /* mandatory */
-            (AMQP_IMMEDIATE & flags) ? 1 : 0,                                /* immediate */
+                 : amqp_empty_bytes),                           /* exchange */
+            php_amqp_type_char_to_amqp_long(key_name, key_len), /* routing key */
+            (AMQP_MANDATORY & flags) ? 1 : 0,                   /* mandatory */
+            (AMQP_IMMEDIATE & flags) ? 1 : 0,                   /* immediate */
             &props,
             php_amqp_type_char_to_amqp_long(msg, msg_len) /* message body */
         );

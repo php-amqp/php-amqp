@@ -12,18 +12,31 @@ $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 $ch = new AMQPChannel($cnn);
 
+$default = new AMQPExchange($ch);
+
 $ex = new AMQPExchange($ch);
 $ex->setName('exchange-' . bin2hex(random_bytes(8)));
 $ex->setType(AMQP_EX_TYPE_FANOUT);
 $ex->declareExchange();
 
-foreach (["control\x01\x1f\x7f", "nul\0byte"] as $prefix) {
-    $name = $prefix . bin2hex(random_bytes(8));
+foreach (["\x01\x1f\x7f", "\0suffix"] as $suffix) {
+    // A queue named like the name cut off at the special bytes must not receive anything
+    $prefix = 'queue-' . bin2hex(random_bytes(8));
+    $decoy = new AMQPQueue($ch);
+    $decoy->setName($prefix);
+    $decoy->setFlags(AMQP_EXCLUSIVE);
+    $decoy->declareQueue();
 
+    // Exclusive without auto-delete, so the queue outlives its consumer
     $q = new AMQPQueue($ch);
-    $q->setName($name);
+    $q->setName($prefix . $suffix);
+    $q->setFlags(AMQP_EXCLUSIVE);
     $q->declareQueue();
-    var_dump($q->getName() === $name);
+    var_dump($q->getName() === $prefix . $suffix);
+
+    // The default exchange routes by the full name
+    $default->publish('direct', $q->getName());
+    echo $q->get(AMQP_AUTOACK)->getBody(), PHP_EOL;
 
     $q->bind($ex->getName());
     $ex->publish('first');
@@ -35,17 +48,31 @@ foreach (["control\x01\x1f\x7f", "nul\0byte"] as $prefix) {
     $q->cancel('consumer');
 
     $q->unbind($ex->getName());
+    $ex->publish('after unbind');
+    var_dump($q->get());
+
+    $q->bind($ex->getName());
+    $ex->publish('before delete');
     var_dump($q->delete());
+
+    var_dump($decoy->get());
+    $decoy->delete();
 }
 
 $ex->delete();
 ?>
 --EXPECT--
 bool(true)
+direct
 first
 int(1)
-int(0)
+NULL
+int(1)
+NULL
 bool(true)
+direct
 first
 int(1)
-int(0)
+NULL
+int(1)
+NULL
