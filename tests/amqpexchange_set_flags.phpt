@@ -16,7 +16,7 @@ $ex = new AMQP\Exchange($ch);
 $ex->setName('exchange-' . bin2hex(random_bytes(32)));
 $ex->setType(AMQP\ExchangeType::Fanout);
 $ex->setArguments(array("x-ha-policy" => "all"));
-$ex->setFlags(AMQP\ExchangeFlags::PASSIVE | AMQP\ExchangeFlags::DURABLE | AMQP\ExchangeFlags::AUTODELETE | AMQP\ExchangeFlags::INTERNAL);
+$ex->setFlags(AMQP\Flags\Passive::Flag | AMQP\Flags\Durable::Flag | AMQP\Flags\AutoDelete::Flag | AMQP\Flags\Internal::Flag);
 
 var_dump($ex);
 ?>

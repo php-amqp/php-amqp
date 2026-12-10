@@ -1,5 +1,5 @@
 --TEST--
-Global AMQP_* constants replaced by enums and flag classes are deprecated but keep their values
+Global AMQP_* constants replaced by enums and flags are deprecated but keep their values
 --SKIPIF--
 <?php
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
@@ -7,23 +7,23 @@ if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 --FILE--
 <?php
 $replacements = [
-    'AMQP_NOPARAM' => AMQP\ConsumeFlags::NOPARAM,
-    'AMQP_JUST_CONSUME' => AMQP\ConsumeFlags::JUST_CONSUME,
-    'AMQP_DURABLE' => AMQP\QueueFlags::DURABLE,
-    'AMQP_PASSIVE' => AMQP\QueueFlags::PASSIVE,
-    'AMQP_EXCLUSIVE' => AMQP\QueueFlags::EXCLUSIVE,
-    'AMQP_AUTODELETE' => AMQP\ExchangeFlags::AUTODELETE,
-    'AMQP_INTERNAL' => AMQP\ExchangeFlags::INTERNAL,
-    'AMQP_NOLOCAL' => AMQP\ConsumeFlags::NOLOCAL,
-    'AMQP_AUTOACK' => AMQP\ConsumeFlags::AUTOACK,
-    'AMQP_IFEMPTY' => AMQP\DeleteFlags::IFEMPTY,
-    'AMQP_IFUNUSED' => AMQP\DeleteFlags::IFUNUSED,
-    'AMQP_MANDATORY' => AMQP\PublishFlags::MANDATORY,
-    'AMQP_IMMEDIATE' => AMQP\PublishFlags::IMMEDIATE,
-    'AMQP_MULTIPLE' => AMQP\AckFlags::MULTIPLE,
+    'AMQP_NOPARAM' => 0,
+    'AMQP_JUST_CONSUME' => 1,
+    'AMQP_DURABLE' => 2,
+    'AMQP_PASSIVE' => 4,
+    'AMQP_EXCLUSIVE' => 8,
+    'AMQP_AUTODELETE' => 16,
+    'AMQP_INTERNAL' => 32,
+    'AMQP_NOLOCAL' => 64,
+    'AMQP_AUTOACK' => 128,
+    'AMQP_IFEMPTY' => 256,
+    'AMQP_IFUNUSED' => 512,
+    'AMQP_MANDATORY' => 1024,
+    'AMQP_IMMEDIATE' => 2048,
+    'AMQP_MULTIPLE' => 4096,
     'AMQP_NOWAIT' => 8192,
-    'AMQP_REQUEUE' => AMQP\AckFlags::REQUEUE,
-    'AMQP_NB_CONSUME' => AMQP\ConsumeFlags::NB_CONSUME,
+    'AMQP_REQUEUE' => 16384,
+    'AMQP_NB_CONSUME' => 32768,
     'AMQP_EX_TYPE_DIRECT' => AMQP\ExchangeType::Direct->value,
     'AMQP_EX_TYPE_FANOUT' => AMQP\ExchangeType::Fanout->value,
     'AMQP_EX_TYPE_TOPIC' => AMQP\ExchangeType::Topic->value,

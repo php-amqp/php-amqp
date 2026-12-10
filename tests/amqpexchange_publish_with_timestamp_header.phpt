@@ -25,9 +25,9 @@ $q->bind($ex->getName());
 
 $headers = ['headerName' => new AMQP\Timestamp(1488578462)];
 
-$ex->publish('message', 'routing.key', AMQP\PublishFlags::NOPARAM, array('headers' => $headers));
+$ex->publish('message', 'routing.key', AMQP\Flags\None::Flag, array('headers' => $headers));
 
-$message =$q->get(AMQP\ConsumeFlags::AUTOACK);
+$message =$q->get(AMQP\Flags\AutoAck::Flag);
 var_dump($message->getHeaders());
 var_dump($headers);
 echo $message->getHeaders() == $headers ? 'same' : 'differs';

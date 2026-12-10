@@ -2,6 +2,14 @@
 
 namespace AMQP;
 
+use AMQP\Flags\AckFlags;
+use AMQP\Flags\ConsumeFlags;
+use AMQP\Flags\GetFlags;
+use AMQP\Flags\NackFlags;
+use AMQP\Flags\None;
+use AMQP\Flags\QueueDeleteFlags;
+use AMQP\Flags\QueueFlags;
+use AMQP\Flags\RejectFlags;
 use AMQPConnection;
 
 /**
@@ -44,17 +52,16 @@ class Queue
      * Acknowledge the receipt of a message.
      *
      * This method allows the acknowledgement of a message that is retrieved
-     * without the ConsumeFlags::AUTOACK flag through Queue::get() or
+     * without the Flags\AutoAck flag through Queue::get() or
      * Queue::consume()
      *
      * @param int $deliveryTag The message delivery tag of which to
      *                         acknowledge receipt.
-     * @param int $flags The only valid flag that can be passed is
-     *                   AckFlags::MULTIPLE.
+     * @param AckFlags $flags Flags\Multiple to acknowledge all messages up to and including the delivery tag.
      * @throws ConnectionException If the connection to the broker was lost.
      * @throws ChannelException If the channel is not open.
      */
-    public function ack(int $deliveryTag, ?int $flags = null): void
+    public function ack(int $deliveryTag, AckFlags $flags = None::Flag): void
     {
     }
 
@@ -113,33 +120,25 @@ class Queue
      *                                be made available to the first real callback
      *                                registered. That allows one to have a single
      *                                callback consuming from multiple queues.
-     * @param int $flags A bitmask of any of the flags: ConsumeFlags::AUTOACK,
-     *                   ConsumeFlags::JUST_CONSUME, ConsumeFlags::NB_CONSUME. Note: when
-     *                   ConsumeFlags::JUST_CONSUME flag used all other flags
-     *                   (except ConsumeFlags::NB_CONSUME) are ignored and
-     *                   $consumerTag parameter has no sense.
-     *                   ConsumeFlags::JUST_CONSUME flag prevent from sending
-     *                   `basic.consume` request and just run $callback
-     *                   if it provided. Calling method with empty $callback
-     *                   and ConsumeFlags::JUST_CONSUME makes no sense.
-     *                   ConsumeFlags::NB_CONSUME returns as soon as no further
-     *                   message is available, instead of throwing on
-     *                   read timeout. Non-blocking between messages only:
-     *                   a message already being received is read to
-     *                   completion. The loop also keeps consuming while
-     *                   messages keep arriving, so one call may deliver
-     *                   many.
+     * @param ConsumeFlags $flags Flags\AutoAck acknowledges messages on delivery, Flags\NoLocal skips messages
+     *                            published on this connection. Flags\JustConsume does not send basic.consume and
+     *                            only dispatches messages of consumers declared before, all other flags except
+     *                            Flags\NonBlocking are ignored then. Flags\NonBlocking returns as soon as no further
+     *                            message is available instead of waiting for the read timeout.
      * @param string|null $consumerTag A string describing this consumer. Used
      *                                 for canceling subscriptions with cancel().
      *
      * @throws ChannelException If the channel is not open.
      * @throws ConnectionException If the connection to the broker was lost.
      * @throws EnvelopeException When no queue found for envelope.
-     * @throws QueueException If timeout occurs (except with ConsumeFlags::NB_CONSUME)
+     * @throws QueueException If timeout occurs (except with Flags\NonBlocking)
      *                        or queue is not exists.
      */
-    public function consume(?callable $callback = null, ?int $flags = null, ?string $consumerTag = null): void
-    {
+    public function consume(
+        ?callable $callback = null,
+        ConsumeFlags $flags = None::Flag,
+        ?string $consumerTag = null
+    ): void {
     }
 
     /**
@@ -173,17 +172,18 @@ class Queue
      *
      * This includes its entire contents of unread or unacknowledged messages.
      *
-     * @param int $flags Optionally DeleteFlags::IFUNUSED can be specified
-     *                   to indicate the queue should not be
-     *                   deleted until no clients are connected to
-     *                   it.
+     * @param QueueDeleteFlags $flags Flags\IfUnused to only delete an unused queue, Flags\IfEmpty to only delete an
+     *                                empty queue.
+     *                                to indicate the queue should not be
+     *                                deleted until no clients are connected to
+     *                                it.
      *
      * @throws ChannelException If the channel is not open.
      * @throws ConnectionException If the connection to the broker was lost.
      *
      * @return int The number of deleted messages.
      */
-    public function delete(?int $flags = null): int
+    public function delete(QueueDeleteFlags $flags = None::Flag): int
     {
     }
 
@@ -194,13 +194,13 @@ class Queue
      * present in the queue, this function will return NULL immediately. This
      * is a non blocking alternative to the Queue::consume() method.
      * Currently, the only supported flag for the flags parameter is
-     * ConsumeFlags::AUTOACK. If this flag is passed in, then the message returned will
+     * Flags\AutoAck. If this flag is passed in, then the message returned will
      * automatically be marked as acknowledged by the broker as soon as the
      * frames are sent to the client.
      *
      * @param int $flags A bitmask of supported flags for the
      *                   method call. Currently, the only the
-     *                   supported flag is ConsumeFlags::AUTOACK. If this
+     *                   supported flag is Flags\AutoAck. If this
      *                   value is not provided, it will use the
      *                   value of ini-setting amqp.auto_ack.
      *
@@ -208,7 +208,7 @@ class Queue
      * @throws ConnectionException If the connection to the broker was lost.
      * @throws QueueException If queue is not exist.
      */
-    public function get(?int $flags = null): ?Envelope
+    public function get(GetFlags $flags = None::Flag): ?Envelope
     {
     }
 
@@ -218,7 +218,7 @@ class Queue
      * @return int An integer bitmask of all the flags currently set on this
      *             exchange object.
      */
-    public function getFlags(): int
+    public function getFlags(): QueueFlags
     {
     }
 
@@ -237,7 +237,7 @@ class Queue
      * Mark the message identified by delivery_tag as explicitly not
      * acknowledged. This method can only be called on messages that have not
      * yet been acknowledged, meaning that messages retrieved with by
-     * Queue::consume() and Queue::get() and using the ConsumeFlags::AUTOACK
+     * Queue::consume() and Queue::get() and using the Flags\AutoAck
      * flag are not eligible. When called, the broker will immediately put the
      * message back onto the queue, instead of waiting until the connection is
      * closed. This method is only supported by the RabbitMQ broker. The
@@ -245,13 +245,13 @@ class Queue
      * undefined.
      *
      * @param int $deliveryTag Delivery tag of last message to reject.
-     * @param int $flags AckFlags::REQUEUE to requeue the message(s),
-     *                   AckFlags::MULTIPLE to nack all previous
-     *                   unacked messages as well.
+     * @param NackFlags $flags Flags\Requeue to requeue the message(s),
+     *                         Flags\Multiple to nack all previous
+     *                         unacked messages as well.
      * @throws ConnectionException If the connection to the broker was lost.
      * @throws ChannelException If the channel is not open.
      */
-    public function nack(int $deliveryTag, ?int $flags = null): void
+    public function nack(int $deliveryTag, NackFlags $flags = None::Flag): void
     {
     }
 
@@ -261,15 +261,15 @@ class Queue
      * Mark the message identified by delivery_tag as explicitly not
      * acknowledged. This method can only be called on messages that have not
      * yet been acknowledged, meaning that messages retrieved with by
-     * Queue::consume() and Queue::get() and using the ConsumeFlags::AUTOACK
+     * Queue::consume() and Queue::get() and using the Flags\AutoAck
      * flag are not eligible.
      *
      * @param int $deliveryTag Delivery tag of the message to reject.
-     * @param int $flags AckFlags::REQUEUE to requeue the message(s).
+     * @param RejectFlags $flags Flags\Requeue to requeue the message(s).
      * @throws ConnectionException If the connection to the broker was lost.
      * @throws ChannelException If the channel is not open.
      */
-    public function reject(int $deliveryTag, ?int $flags = null): void
+    public function reject(int $deliveryTag, RejectFlags $flags = None::Flag): void
     {
     }
 
@@ -365,10 +365,10 @@ class Queue
      * Set the flags on the queue.
      *
      * @param int|null $flags A bitmask of flags:
-     *                        QueueFlags::DURABLE, QueueFlags::PASSIVE,
-     *                        QueueFlags::EXCLUSIVE, QueueFlags::AUTODELETE.
+     *                        Flags\Durable, Flags\Passive,
+     *                        Flags\Exclusive, Flags\AutoDelete.
      */
-    public function setFlags(?int $flags): void
+    public function setFlags(QueueFlags $flags = None::Flag): void
     {
     }
 

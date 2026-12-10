@@ -1,5 +1,5 @@
 --TEST--
-AMQPQueue::consume with AMQP\ConsumeFlags::NB_CONSUME (non-blocking drain)
+AMQPQueue::consume with AMQP\Flags\NonBlocking (non-blocking drain)
 --SKIPIF--
 <?php
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
@@ -33,7 +33,7 @@ $got = 'sentinel';
 $q->consume(function (AMQP\Envelope $envelope) use (&$got) {
     $got = $envelope->getBody();
     return false;
-}, AMQP\ConsumeFlags::JUST_CONSUME | AMQP\ConsumeFlags::NB_CONSUME);
+}, AMQP\Flags\JustConsume::Flag | AMQP\Flags\NonBlocking::Flag);
 echo "empty: ", $got, PHP_EOL;
 
 // 2) After publishing, the non-blocking drain delivers the message.
@@ -46,7 +46,7 @@ do {
     $q->consume(function (AMQP\Envelope $envelope) use (&$got) {
         $got = $envelope->getBody();
         return false;
-    }, AMQP\ConsumeFlags::JUST_CONSUME | AMQP\ConsumeFlags::NB_CONSUME | AMQP\ConsumeFlags::AUTOACK);
+    }, AMQP\Flags\JustConsume::Flag | AMQP\Flags\NonBlocking::Flag | AMQP\Flags\AutoAck::Flag);
     if ($got !== 'sentinel') {
         break;
     }
@@ -54,13 +54,13 @@ do {
 } while (microtime(true) < $deadline);
 echo "drained: ", $got, PHP_EOL;
 
-// 3) Without AMQP\ConsumeFlags::NB_CONSUME, the existing timeout-exception behaviour is preserved.
+// 3) Without AMQP\Flags\NonBlocking::Flag, the existing timeout-exception behaviour is preserved.
 $cnn2 = new AMQPConnection(['read_timeout' => 0.5]);
 $cnn2->setHost(getenv('PHP_AMQP_HOST'));
 $cnn2->connect();
 $ch2 = new AMQP\Channel($cnn2);
 $q2 = new AMQP\Queue($ch2);
-$q2->setFlags(AMQP\QueueFlags::EXCLUSIVE);
+$q2->setFlags(AMQP\Flags\Exclusive::Flag);
 $q2->declareQueue();
 try {
     $q2->consume(function () { return false; });

@@ -20,7 +20,7 @@ $ex->declareExchange();
 
 $q = new AMQP\Queue($ch);
 $q->setName('queue' . bin2hex(random_bytes(32)));
-$q->setFlags(AMQP\QueueFlags::DURABLE);
+$q->setFlags(AMQP\Flags\Durable::Flag);
 $q->declareQueue();
 
 $q->bind($ex->getName(), 'routing.key');

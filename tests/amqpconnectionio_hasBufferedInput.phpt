@@ -15,9 +15,9 @@ $cnn->connect();
 
 $ch = new AMQP\Channel($cnn);
 $q = new AMQP\Queue($ch);
-$q->setFlags(AMQP\QueueFlags::EXCLUSIVE);
+$q->setFlags(AMQP\Flags\Exclusive::Flag);
 $q->declareQueue();
-$q->consume(null, AMQP\ConsumeFlags::AUTOACK);
+$q->consume(null, AMQP\Flags\AutoAck::Flag);
 var_dump($io->hasBufferedInput());
 
 $ex = new AMQP\Exchange($ch);
@@ -33,7 +33,7 @@ usleep(100000);
 $q->consume(function (AMQP\Envelope $envelope) {
     echo "received: ", $envelope->getBody(), "\n";
     return false;
-}, AMQP\ConsumeFlags::JUST_CONSUME);
+}, AMQP\Flags\JustConsume::Flag);
 
 // The second delivery was read along with the first, so the socket is idle but data is pending
 $read = [$io->getStream()];
@@ -43,7 +43,7 @@ var_dump($io->hasBufferedInput());
 $q->consume(function (AMQP\Envelope $envelope) {
     echo "received: ", $envelope->getBody(), "\n";
     return false;
-}, AMQP\ConsumeFlags::JUST_CONSUME | AMQP\ConsumeFlags::NB_CONSUME);
+}, AMQP\Flags\JustConsume::Flag | AMQP\Flags\NonBlocking::Flag);
 var_dump($io->hasBufferedInput());
 
 $cnn->disconnect();

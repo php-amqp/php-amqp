@@ -18,7 +18,7 @@ $queue = new AMQP\Queue($channel);
 $queue->declareQueue();
 
 // Asynchronously consuming
-$queue->consume(null, AMQP\ConsumeFlags::NOPARAM, 'someid');
+$queue->consume(null, AMQP\Flags\None::Flag, 'someid');
 
 // Showing that current consumer tag is from last consume call
 echo $queue->getConsumerTag() ?? 'none';

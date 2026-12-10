@@ -60,6 +60,7 @@
 #include "amqp_timestamp.h"
 #include "amqp_connection_io.h"
 #include "amqp_enums.h"
+#include "amqp_flags.h"
 #include "amqp_connection_info.h"
 #include "amqp_connection_pool.h"
 #include "amqp_decimal.h"
@@ -361,6 +362,7 @@ static PHP_MINIT_FUNCTION(amqp) /* {{{ */
     php_amqp_register_deprecated_alias("AMQPValueException", amqp_value_exception_class_entry);
 
     PHP_MINIT(amqp_enums)(INIT_FUNC_ARGS_PASSTHRU);
+    PHP_MINIT(amqp_flags)(INIT_FUNC_ARGS_PASSTHRU);
     PHP_MINIT(amqp_connection_info)(INIT_FUNC_ARGS_PASSTHRU);
     PHP_MINIT(amqp_connection)(INIT_FUNC_ARGS_PASSTHRU);
     PHP_MINIT(amqp_connection_pool)(INIT_FUNC_ARGS_PASSTHRU);
@@ -436,6 +438,8 @@ static PHP_RSHUTDOWN_FUNCTION(amqp) /* {{{ */
     }
 
     PHP_AMQP_G(error_code) = 0;
+
+    php_amqp_flags_request_shutdown();
 
     return SUCCESS;
 } /* }}} */

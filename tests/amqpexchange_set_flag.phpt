@@ -5,6 +5,8 @@ AMQPExchange set flag string
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable is not set";
 ?>
+--INI--
+amqp.deprecate_aliases=0
 --FILE--
 <?php
 $cnn = new AMQPConnection();
@@ -13,7 +15,7 @@ $cnn->connect();
 
 $ch = new AMQP\Channel($cnn);
 
-$ex = new AMQP\Exchange($ch);
+$ex = new AMQPExchange($ch);
 
 echo $ex->getFlags();
 $ex->setFlags("2");

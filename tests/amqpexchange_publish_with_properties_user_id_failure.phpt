@@ -23,7 +23,7 @@ echo "Connection ", $cnn->isConnected() ? 'connected' : 'disconnected', PHP_EOL;
 
 try {
     // NOTE: basic.publish is asynchronous, so ...
-    var_dump($ex->publish('message', 'routing.key', AMQP\PublishFlags::NOPARAM, array('user_id' => 'unknown-' . bin2hex(random_bytes(32)))));
+    var_dump($ex->publish('message', 'routing.key', AMQP\Flags\None::Flag, array('user_id' => 'unknown-' . bin2hex(random_bytes(32)))));
 } catch (AMQP\Exception $e) {
     echo get_class($e), "({$e->getCode()}): ", $e->getMessage(), PHP_EOL;
 }

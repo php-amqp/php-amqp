@@ -26,7 +26,7 @@ $attrs = array(
     ),
 );
 
-var_dump($ex->publish('message', 'routing.key', AMQP\PublishFlags::NOPARAM, $attrs));
+var_dump($ex->publish('message', 'routing.key', AMQP\Flags\None::Flag, $attrs));
 
 $ex->delete();
 

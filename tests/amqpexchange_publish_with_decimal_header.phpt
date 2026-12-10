@@ -25,9 +25,9 @@ $q->bind($ex->getName());
 
 $headers = ['headerName' => new AMQP\Decimal(123, 456)];
 
-$ex->publish('message', 'routing.key', AMQP\PublishFlags::NOPARAM, array('headers' => $headers));
+$ex->publish('message', 'routing.key', AMQP\Flags\None::Flag, array('headers' => $headers));
 
-$message =$q->get(AMQP\ConsumeFlags::AUTOACK);
+$message =$q->get(AMQP\Flags\AutoAck::Flag);
 var_dump($message->getHeaders());
 var_dump($headers);
 echo $message->getHeaders() == $headers ? 'same' : 'differs';
@@ -38,7 +38,7 @@ echo $message->getHeaders() == $headers ? 'same' : 'differs';
 --EXPECTF--
 array(1) {
   ["headerName"]=>
-  object(AMQP\Decimal)#8 (2) {
+  object(AMQP\Decimal)#10 (2) {
     ["exponent":"AMQP\Decimal":private]=>
     int(123)
     ["significand":"AMQP\Decimal":private]=>

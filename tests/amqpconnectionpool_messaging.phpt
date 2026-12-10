@@ -15,9 +15,9 @@ use AMQP\DeliveryMode;
 use AMQP\Envelope;
 use AMQP\Exchange;
 use AMQP\ExchangeType;
-use AMQP\ExchangeFlags;
-use AMQP\PublishFlags;
-use AMQP\QueueFlags;
+use AMQP\Flags\AutoDelete;
+use AMQP\Flags\Exclusive;
+use AMQP\Flags\None;
 use AMQP\Queue;
 
 $connection = (new ConnectionPool())->connect(
@@ -28,7 +28,7 @@ $channel = new Channel($connection);
 $exchange = new Exchange($channel);
 $exchange->setName('exchange-' . bin2hex(random_bytes(4)));
 $exchange->setType(ExchangeType::Fanout);
-$exchange->setFlags(ExchangeFlags::AUTODELETE);
+$exchange->setFlags(AutoDelete::Flag);
 $exchange->declareExchange();
 var_dump($exchange->getType(), $exchange->getConnection() === $connection);
 
@@ -38,13 +38,13 @@ $exchange->setType(null);
 var_dump($exchange->getType());
 
 $queue = new Queue($channel);
-$queue->setFlags(QueueFlags::EXCLUSIVE);
+$queue->setFlags(Exclusive::Flag);
 $queue->declareQueue();
 $queue->bind($exchange->getName());
 var_dump($queue->getConnection() === $connection);
 
-$exchange->publish('persistent', null, PublishFlags::NOPARAM, ['delivery_mode' => DeliveryMode::Persistent]);
-$exchange->publish('transient', null, PublishFlags::NOPARAM, ['delivery_mode' => DeliveryMode::Transient->value]);
+$exchange->publish('persistent', null, None::Flag, ['delivery_mode' => DeliveryMode::Persistent]);
+$exchange->publish('transient', null, None::Flag, ['delivery_mode' => DeliveryMode::Transient->value]);
 
 $queue->consume(static function (Envelope $envelope, Queue $queue) {
     echo $envelope->getBody(), ': ', $envelope->getDeliveryMode(), PHP_EOL;

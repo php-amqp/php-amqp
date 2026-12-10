@@ -20,12 +20,12 @@ $ch = new AMQP\Channel($cnn);
 
 $q = new AMQP\Queue($ch);
 $q->setName('test.queue.' . bin2hex(random_bytes(32)));
-$q->setFlags(AMQP\QueueFlags::AUTODELETE);
+$q->setFlags(AMQP\Flags\AutoDelete::Flag);
 $q->declareQueue();
 
-(new AMQP\Exchange($ch))->publish('message', $q->getName(), null, ['headers' => ['max' => new AMQP\Timestamp(AMQP\Timestamp::MAX)]]);
+(new AMQP\Exchange($ch))->publish('message', $q->getName(), AMQP\Flags\None::Flag, ['headers' => ['max' => new AMQP\Timestamp(AMQP\Timestamp::MAX)]]);
 usleep(100000);
-var_dump($q->get(AMQP\ConsumeFlags::AUTOACK)->getHeader('max')->getTimestamp() === (float) AMQP\Timestamp::MAX);
+var_dump($q->get(AMQP\Flags\AutoAck::Flag)->getHeader('max')->getTimestamp() === (float) AMQP\Timestamp::MAX);
 ?>
 ==DONE==
 --EXPECT--

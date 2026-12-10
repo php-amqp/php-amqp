@@ -107,6 +107,11 @@ extern zend_module_entry amqp_module_entry;
             __val                                                                                                      \
         )                                                                                                              \
     }
+/* ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE() with the class name as string literal: clang lexes a namespace separator
+ * followed by N or U outside of a string literal as universal character name, e.g. AMQP\\Flags\\NackFlags */
+#define PHP_AMQP_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(pass_by_ref, name, class_name, allow_null, default_value)             \
+    {#name, ZEND_TYPE_INIT_CLASS_CONST(class_name, allow_null, _ZEND_ARG_INFO_FLAGS(pass_by_ref, 0, 0)), default_value},
+
 #define PHP_AMQP_DECLARE_TYPED_PROPERTY_OBJ(class_entry, name, flags, class_name, nullable)                            \
     {                                                                                                                  \
         PHP_AMQP_NULLABLE_DEFAULT_INIT(__val, nullable);                                                               \
@@ -447,6 +452,8 @@ zend_long deserialization_depth;
 zend_long serialization_depth;
 uint64_t channel_generation;
 bool deprecate_aliases;
+HashTable *flag_sets;
+HashTable *flag_complements;
 ZEND_END_MODULE_GLOBALS(amqp)
 
 ZEND_EXTERN_MODULE_GLOBALS(amqp)

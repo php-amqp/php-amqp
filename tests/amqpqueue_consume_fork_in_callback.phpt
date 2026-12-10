@@ -17,7 +17,7 @@ $ch = new AMQP\Channel($cnn);
 
 $q = new AMQP\Queue($ch);
 $q->setName('test_fork_consume_' . microtime(true));
-$q->setFlags(AMQP\QueueFlags::EXCLUSIVE);
+$q->setFlags(AMQP\Flags\Exclusive::Flag);
 $q->declareQueue();
 
 $ex = new AMQP\Exchange($ch);

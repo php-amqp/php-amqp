@@ -41,7 +41,7 @@ class MyNestedAmqpValue implements AMQP\Value {
     }
 }
 
-$ex->publish('msg', null, null, ['headers' => [
+$ex->publish('msg', null, AMQP\Flags\None::Flag, ['headers' => [
     'x-val' => new MyAmqpValue(),
     'x-nested' => new MyNestedAmqpValue(new MyAmqpValue()),
     'x-array' => [new MyNestedAmqpValue(new MyAmqpValue())],
@@ -50,7 +50,7 @@ $ex->publish('msg', null, null, ['headers' => [
     'x-nested-timestamp' => new MyNestedAmqpValue(new AMQP\Timestamp(987))
 ]]);
 
-$msg = $q->get(AMQP\ConsumeFlags::AUTOACK);
+$msg = $q->get(AMQP\Flags\AutoAck::Flag);
 
 var_dump($msg->getHeader('x-val'));
 var_dump($msg->getHeader('x-nested'));

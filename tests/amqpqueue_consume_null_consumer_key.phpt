@@ -40,7 +40,7 @@ function consume($message, $queue) {
 	return false;
 }
 
-$q->consume(null, AMQP\ConsumeFlags::AUTOACK, null);
+$q->consume(null, AMQP\Flags\AutoAck::Flag, null);
 
 $q->delete();
 $ex->delete();

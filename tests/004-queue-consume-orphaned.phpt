@@ -26,10 +26,10 @@ $q1->bind($ex1->getName());
 $ex1->publish("test passed");
 $ex1->publish("test orphaned");
 
-// With AMQP\ConsumeFlags::AUTOACK, deliveries buffered after cancel() cannot be requeued and still surface as orphaned
+// With AMQP\Flags\AutoAck::Flag, deliveries buffered after cancel() cannot be requeued and still surface as orphaned
 $q1->consume(function (AMQP\Envelope $message, AMQP\Queue $queue) {
     return false;
-}, AMQP\ConsumeFlags::AUTOACK);
+}, AMQP\Flags\AutoAck::Flag);
 
 $q1->cancel();
 
@@ -56,7 +56,7 @@ try {
 --EXPECTF--
 AMQP\EnvelopeException: Orphaned envelope:
 
-object(AMQP\Envelope)#7 (20) {
+object(AMQP\Envelope)#8 (20) {
   ["contentType":"AMQP\BasicProperties":private]=>
   string(10) "text/plain"
   ["contentEncoding":"AMQP\BasicProperties":private]=>

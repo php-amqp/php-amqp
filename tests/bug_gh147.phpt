@@ -29,7 +29,7 @@ $channel->setPrefetchCount(2);
 $exchange = new AMQP\Exchange($channel);
 $exchange->setType(AMQP\ExchangeType::Topic);
 $exchange->setName('test_' . $time);
-$exchange->setFlags(AMQP\ExchangeFlags::AUTODELETE);
+$exchange->setFlags(AMQP\Flags\AutoDelete::Flag);
 $exchange->declareExchange();
 
 $queue = new AMQP\Queue($channel);

@@ -26,7 +26,7 @@ $q->bind($ex->getName(), '*');
 
 $ex->publish('');
 
-$msg = $q->get(AMQP\ConsumeFlags::AUTOACK);
+$msg = $q->get(AMQP\Flags\AutoAck::Flag);
 echo "MSG1\n";
 var_dump($msg->getBody(), $msg->getRoutingKey(), $msg->getConsumerTag(), $msg->getDeliveryTag(), $msg->getExchangeName());
 

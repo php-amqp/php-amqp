@@ -28,13 +28,13 @@ $q->declareQueue();
 $q->bind($ex->getName(), 'routing.*');
 
 // Publish a message to the exchange with a routing key
-$ex->publish('body', 'routing.1', AMQP\PublishFlags::NOPARAM, array("headers" => array(
+$ex->publish('body', 'routing.1', AMQP\Flags\None::Flag, array("headers" => array(
 	"first" => "one",
 	"second" => 2
 )));
 
 // Read from the queue
-$msg = $q->get(AMQP\ConsumeFlags::AUTOACK);
+$msg = $q->get(AMQP\Flags\AutoAck::Flag);
 
 echo $msg->getBody() . "\n";
 var_dump($msg->getHeaders());

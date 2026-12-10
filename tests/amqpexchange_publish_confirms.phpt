@@ -37,12 +37,12 @@ try {
 $ex1 = new AMQP\Exchange($ch);
 $ex1->setName("exchange-" . bin2hex(random_bytes(32)));
 $ex1->setType(AMQP\ExchangeType::Fanout);
-$ex1->setFlags(AMQP\ExchangeFlags::AUTODELETE);
+$ex1->setFlags(AMQP\Flags\AutoDelete::Flag);
 $ex1->declareExchange();
 
 
 var_dump($ex1->publish('message 1', 'routing.key'));
-var_dump($ex1->publish('message 1', 'routing.key', AMQP\PublishFlags::MANDATORY));
+var_dump($ex1->publish('message 1', 'routing.key', AMQP\Flags\Mandatory::Flag));
 
 try {
     $ch->waitForConfirm();
@@ -64,7 +64,7 @@ try {
 
 
 var_dump($ex1->publish('message 1', 'routing.key'));
-var_dump($ex1->publish('message 1', 'routing.key', AMQP\PublishFlags::MANDATORY));
+var_dump($ex1->publish('message 1', 'routing.key', AMQP\Flags\Mandatory::Flag));
 
 // ack_callback(int $delivery_tag, bool $multiple) : bool;
 // nack_callback(int $delivery_tag, bool $multiple, bool $requeue) : bool;

@@ -21,7 +21,7 @@ $e_name = 'test.exchange.' . bin2hex(random_bytes(32));
 
 $ex_ae = new AMQP\Exchange($ch);
 $ex_ae->setName($e_name_ae);
-$ex_ae->setFlags(AMQP\ExchangeFlags::AUTODELETE);
+$ex_ae->setFlags(AMQP\Flags\AutoDelete::Flag);
 $ex_ae->setType(AMQP\ExchangeType::Fanout);
 $ex_ae->declareExchange();
 
@@ -30,7 +30,7 @@ var_dump($ex_ae);
 
 $ex = new AMQP\Exchange($ch);
 $ex->setName($e_name);
-$ex->setFlags(AMQP\ExchangeFlags::AUTODELETE);
+$ex->setFlags(AMQP\Flags\AutoDelete::Flag);
 $ex->setType(AMQP\ExchangeType::Fanout);
 // some real keys
 $ex->setArgument("x-ha-policy", "all");
@@ -69,7 +69,7 @@ object(AMQP\Exchange)#3 (9) {
   array(0) {
   }
 }
-object(AMQP\Exchange)#5 (9) {
+object(AMQP\Exchange)#6 (9) {
   ["connection":"AMQP\Exchange":private]=>
   %a
   ["channel":"AMQP\Exchange":private]=>
@@ -102,7 +102,7 @@ object(AMQP\Exchange)#5 (9) {
     NULL
   }
 }
-object(AMQP\Exchange)#5 (9) {
+object(AMQP\Exchange)#6 (9) {
   ["connection":"AMQP\Exchange":private]=>
   %a
   ["channel":"AMQP\Exchange":private]=>

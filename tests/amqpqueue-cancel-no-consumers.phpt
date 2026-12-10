@@ -31,11 +31,11 @@ $exchange->setType(AMQP\ExchangeType::Direct);
 $exchange->setName($exchange_name);
 $exchange->declareExchange();
 
-$exchange->publish( 'test message', $queue_name, AMQP\PublishFlags::NOPARAM, []);
+$exchange->publish( 'test message', $queue_name, AMQP\Flags\None::Flag, []);
 
 $queue_2 = new \AMQP\Queue($extChannel);
 $queue_2->setName($queue_name);
-$queue_2->consume(null, AMQP\ConsumeFlags::NOPARAM, '');
+$queue_2->consume(null, AMQP\Flags\None::Flag, '');
 
 $consumer_tag = $queue_2->getConsumerTag();
 

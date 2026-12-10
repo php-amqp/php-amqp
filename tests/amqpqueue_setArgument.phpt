@@ -21,7 +21,7 @@ $q_name      = 'test.queue.' . bin2hex(random_bytes(32));
 
 $q = new AMQP\Queue($ch);
 $q->setName($q_name);
-$q->setFlags(AMQP\QueueFlags::AUTODELETE);
+$q->setFlags(AMQP\Flags\AutoDelete::Flag);
 $q->declareQueue();
 
 var_dump($q);
@@ -41,7 +41,7 @@ $q_dead->setArgument('x-hash', ['foo' => 'bar']);
 $q_dead->setArgument('x-timestamp', new AMQP\Timestamp(404));
 $q_dead->setArgument('x-decimal', new AMQP\Decimal(1, 2));
 $q_dead->setArgument('x-custom-value', new MyValue());
-$q_dead->setFlags(AMQP\QueueFlags::AUTODELETE);
+$q_dead->setFlags(AMQP\Flags\AutoDelete::Flag);
 $q_dead->declareQueue();
 
 var_dump($q_dead);

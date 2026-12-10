@@ -25,6 +25,9 @@
 /* Registers the pre-namespace name of a class, uses of it in compiled code raise E_DEPRECATED */
 void php_amqp_register_deprecated_alias(const char *alias, zend_class_entry *ce);
 
+/* Registers a deprecated class, uses of its name in compiled code raise E_DEPRECATED pointing to the replacement */
+void php_amqp_register_deprecated_class(const char *name, zend_class_entry *replacement);
+
 /* Restores the properties of an unserialized object, also from data written by 2.x where private properties are
  * mangled with the deprecated alias of their declaring class */
 void php_amqp_unserialize_properties(zend_object *object, HashTable *data);

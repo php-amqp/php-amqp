@@ -1,5 +1,5 @@
 --TEST--
-Classes moved into the AMQP namespace keep their old names as aliases
+Classes moved into the AMQP namespace keep their old names as aliases, except the classes keeping the int flags API
 --SKIPIF--
 <?php
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
@@ -18,9 +18,7 @@ $aliases = [
     'AMQPEnvelope' => AMQP\Envelope::class,
     'AMQPEnvelopeException' => AMQP\EnvelopeException::class,
     'AMQPException' => AMQP\Exception::class,
-    'AMQPExchange' => AMQP\Exchange::class,
     'AMQPExchangeException' => AMQP\ExchangeException::class,
-    'AMQPQueue' => AMQP\Queue::class,
     'AMQPQueueException' => AMQP\QueueException::class,
     'AMQPTimestamp' => AMQP\Timestamp::class,
     'AMQPValue' => AMQP\Value::class,
@@ -31,8 +29,11 @@ foreach ($aliases as $alias => $class) {
     echo $alias, ' => ', (new ReflectionClass($alias))->getName(), PHP_EOL;
 }
 
-// AMQPConnection stays its own class next to AMQP\Connection
-echo (new ReflectionClass('AMQPConnection'))->getName(), PHP_EOL;
+// AMQPConnection, AMQPQueue and AMQPExchange stay their own classes with the pre-3.0 API
+foreach (['AMQPConnection', 'AMQPQueue', 'AMQPExchange'] as $legacy) {
+    echo (new ReflectionClass($legacy))->getName(), PHP_EOL;
+}
+var_dump(is_subclass_of(AMQPQueue::class, AMQP\Queue::class), is_subclass_of(AMQPExchange::class, AMQP\Exchange::class));
 
 $timestamp = new AMQPTimestamp(1);
 var_dump($timestamp instanceof AMQP\Timestamp, $timestamp instanceof AMQPValue, get_class($timestamp));
@@ -59,14 +60,16 @@ AMQPDecimal => AMQP\Decimal
 AMQPEnvelope => AMQP\Envelope
 AMQPEnvelopeException => AMQP\EnvelopeException
 AMQPException => AMQP\Exception
-AMQPExchange => AMQP\Exchange
 AMQPExchangeException => AMQP\ExchangeException
-AMQPQueue => AMQP\Queue
 AMQPQueueException => AMQP\QueueException
 AMQPTimestamp => AMQP\Timestamp
 AMQPValue => AMQP\Value
 AMQPValueException => AMQP\ValueException
 AMQPConnection
+AMQPQueue
+AMQPExchange
+bool(false)
+bool(false)
 bool(true)
 bool(true)
 string(14) "AMQP\Timestamp"

@@ -37,7 +37,7 @@
 #include "php_amqp.h"
 #include "amqp_deprecated_aliases.h"
 
-/* Lowercased deprecated alias => class entry */
+/* Lowercased deprecated class name => class entry replacing it */
 static HashTable php_amqp_deprecated_aliases;
 static bool php_amqp_deprecated_aliases_initialized = false;
 
@@ -49,21 +49,25 @@ typedef struct {
     HashTable imports; /* lowercased local name => imported name, for class imports of the current namespace */
 } php_amqp_alias_walker;
 
-void php_amqp_register_deprecated_alias(const char *alias, zend_class_entry *ce)
+void php_amqp_register_deprecated_class(const char *name, zend_class_entry *replacement)
 {
-    size_t alias_len = strlen(alias);
-    char *lc_alias;
+    size_t name_len = strlen(name);
+    char *lc_name;
 
     if (!php_amqp_deprecated_aliases_initialized) {
         zend_hash_init(&php_amqp_deprecated_aliases, 16, NULL, NULL, 1);
         php_amqp_deprecated_aliases_initialized = true;
     }
 
-    zend_register_class_alias_ex(alias, alias_len, ce, true);
+    lc_name = zend_str_tolower_dup(name, name_len);
+    zend_hash_str_add_ptr(&php_amqp_deprecated_aliases, lc_name, name_len, replacement);
+    efree(lc_name);
+}
 
-    lc_alias = zend_str_tolower_dup(alias, alias_len);
-    zend_hash_str_add_ptr(&php_amqp_deprecated_aliases, lc_alias, alias_len, ce);
-    efree(lc_alias);
+void php_amqp_register_deprecated_alias(const char *alias, zend_class_entry *ce)
+{
+    zend_register_class_alias_ex(alias, strlen(alias), ce, true);
+    php_amqp_register_deprecated_class(alias, ce);
 }
 
 static void php_amqp_alias_walker_warn(

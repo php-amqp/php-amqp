@@ -11,7 +11,7 @@ $cnn = new AMQPConnection(['host' => getenv('PHP_AMQP_HOST')]);
 $cnn->connect();
 $ch = new AMQP\Channel($cnn);
 $q = new AMQP\Queue($ch);
-$q->setFlags(AMQP\QueueFlags::EXCLUSIVE | AMQP\QueueFlags::AUTODELETE);
+$q->setFlags(AMQP\Flags\Exclusive::Flag | AMQP\Flags\AutoDelete::Flag);
 $q->declareQueue();
 $ex = new AMQP\Exchange($ch);
 $ex->publish('one', $q->getName());

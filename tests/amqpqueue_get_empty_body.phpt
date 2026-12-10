@@ -31,10 +31,10 @@ $q->bind($ex->getName(), 'routing.*');
 $ex->publish('', 'routing.1');
 
 // Read from the queue
-$msg = $q->get(AMQP\ConsumeFlags::AUTOACK);
+$msg = $q->get(AMQP\Flags\AutoAck::Flag);
 echo "'" . $msg->getBody() . "'\n";
 
-$msg = $q->get(AMQP\ConsumeFlags::AUTOACK);
+$msg = $q->get(AMQP\Flags\AutoAck::Flag);
 
 if ($msg === null) {
 	echo "No more messages\n";

@@ -17,7 +17,7 @@ $ch->confirmSelect();
 
 $q = new AMQP\Queue($ch);
 $q->setName('test_fork_wait_' . microtime(true));
-$q->setFlags(AMQP\QueueFlags::EXCLUSIVE);
+$q->setFlags(AMQP\Flags\Exclusive::Flag);
 $q->declareQueue();
 
 $ex = new AMQP\Exchange($ch);
@@ -71,7 +71,7 @@ $ch2->setReturnCallback(function () use ($forkInCallback) {
     return $forkInCallback('return');
 });
 $ex2 = new AMQP\Exchange($ch2);
-$ex2->publish('unroutable', 'no_such_queue_' . microtime(true), AMQP\PublishFlags::MANDATORY);
+$ex2->publish('unroutable', 'no_such_queue_' . microtime(true), AMQP\Flags\Mandatory::Flag);
 $wait($ch2, 'waitForBasicReturn');
 
 // the parent connection is still usable

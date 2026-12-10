@@ -16,7 +16,7 @@ $ch = new AMQP\Channel($cnn);
 
 $q = new AMQP\Queue($ch);
 $q->setName('test.queue.' . bin2hex(random_bytes(32)));
-$q->setFlags(AMQP\QueueFlags::AUTODELETE);
+$q->setFlags(AMQP\Flags\AutoDelete::Flag);
 $q->declareQueue();
 
 $tooDeep = ['a' => ['b' => ['c' => ['d' => 1]]]];
@@ -24,17 +24,17 @@ $tooDeep = ['a' => ['b' => ['c' => ['d' => 1]]]];
 echo "publish\n";
 $ex = new AMQP\Exchange($ch);
 try {
-    $ex->publish('message', $q->getName(), null, ['headers' => $tooDeep]);
+    $ex->publish('message', $q->getName(), AMQP\Flags\None::Flag, ['headers' => $tooDeep]);
 } catch (AMQP\Exception $e) {
     echo get_class($e), ": ", $e->getMessage(), "\n";
 }
 usleep(200000);
-var_dump($q->get(AMQP\ConsumeFlags::AUTOACK));
+var_dump($q->get(AMQP\Flags\AutoAck::Flag));
 
 echo "declareQueue\n";
 $q2 = new AMQP\Queue($ch);
 $q2->setName('test.queue.' . bin2hex(random_bytes(32)));
-$q2->setFlags(AMQP\QueueFlags::AUTODELETE);
+$q2->setFlags(AMQP\Flags\AutoDelete::Flag);
 $q2->setArguments($tooDeep);
 try {
     $q2->declareQueue();
@@ -44,7 +44,7 @@ try {
 
 $passive = new AMQP\Queue(new AMQP\Channel($cnn));
 $passive->setName($q2->getName());
-$passive->setFlags(AMQP\QueueFlags::PASSIVE);
+$passive->setFlags(AMQP\Flags\Passive::Flag);
 try {
     $passive->declareQueue();
     echo "queue was declared\n";

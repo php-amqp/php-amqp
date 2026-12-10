@@ -57,13 +57,13 @@ $attrs_control = array(
     //'headers'          => 'not array', // should be array // NOTE: covered in tests/amqpexchange_publish_with_properties_ignore_num_header.phpt
 );
 
-var_dump($ex->publish('message', 'routing.key', AMQP\PublishFlags::NOPARAM, $attrs));
+var_dump($ex->publish('message', 'routing.key', AMQP\Flags\None::Flag, $attrs));
 
 
 //var_dump($attrs, $attrs_control);
 echo 'Message attributes are ', $attrs === $attrs_control ? 'the same' : 'not the same', PHP_EOL;
 
-$msg = $q->get(AMQP\ConsumeFlags::AUTOACK);
+$msg = $q->get(AMQP\Flags\AutoAck::Flag);
 
 
 dump_message($msg);

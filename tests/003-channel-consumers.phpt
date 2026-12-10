@@ -31,11 +31,11 @@ $q2_1->declareQueue();
 
 echo "Channels should have no consumers: c1: ", count($channel1->getConsumers()), ', c2: ', count($channel2->getConsumers()), PHP_EOL;
 
-$q1->consume(null, AMQP\ConsumeFlags::NOPARAM, 'test-consumer-0');
+$q1->consume(null, AMQP\Flags\None::Flag, 'test-consumer-0');
 
 echo "Channel holds consumer: c1: ", count($channel1->getConsumers()), ', c2: ', count($channel2->getConsumers()), PHP_EOL;
-$q2_0->consume(null, AMQP\ConsumeFlags::NOPARAM, 'test-consumer-2-0');
-$q2_1->consume(null, AMQP\ConsumeFlags::NOPARAM, 'test-consumer-2-1');
+$q2_0->consume(null, AMQP\Flags\None::Flag, 'test-consumer-2-0');
+$q2_1->consume(null, AMQP\Flags\None::Flag, 'test-consumer-2-1');
 
 echo "Channel holds consumer: c1: ", count($channel1->getConsumers()), ', c2: ', count($channel2->getConsumers()), PHP_EOL;
 

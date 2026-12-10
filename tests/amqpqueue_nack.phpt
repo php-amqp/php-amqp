@@ -31,18 +31,18 @@ $q->bind($exchangeName, '#');
 // Publish a message to the exchange with a routing key
 $ex->publish('message', 'foo');
 
-$env = $q->get(AMQP\ConsumeFlags::NOPARAM);
+$env = $q->get(AMQP\Flags\None::Flag);
 echo $env->getBody() . PHP_EOL;
 echo $env->isRedelivery() ? 'true' : 'false';
 echo PHP_EOL;
 
 // send the message back to the queue
-$q->nack($env->getDeliveryTag(), AMQP\AckFlags::REQUEUE);
+$q->nack($env->getDeliveryTag(), AMQP\Flags\Requeue::Flag);
 
 // read again
-$env2  = $q->get(AMQP\ConsumeFlags::NOPARAM);
+$env2  = $q->get(AMQP\Flags\None::Flag);
 if (false !== $env2) {
-    $q->ack($env2->getDeliveryTag(), null);
+    $q->ack($env2->getDeliveryTag(), AMQP\Flags\None::Flag);
     echo $env2->getBody() . PHP_EOL;
     echo $env2->isRedelivery() ? 'true' : 'false';
     echo PHP_EOL;

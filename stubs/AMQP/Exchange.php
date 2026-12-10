@@ -2,6 +2,10 @@
 
 namespace AMQP;
 
+use AMQP\Flags\ExchangeDeleteFlags;
+use AMQP\Flags\ExchangeFlags;
+use AMQP\Flags\None;
+use AMQP\Flags\PublishFlags;
 use AMQPConnection;
 
 /**
@@ -106,16 +110,16 @@ class Exchange
      *
      * @param string $exchangeName Optional name of exchange to delete. If not specified it uses the name of the
      *                             exchange object
-     * @param int $flags Optionally DeleteFlags::IFUNUSED can be specified
-     *                   to indicate the exchange should not be
-     *                   deleted until no clients are connected to
-     *                   it.
+     * @param ExchangeDeleteFlags $flags Flags\IfUnused to only delete an exchange without bindings.
+     *                                   to indicate the exchange should not be
+     *                                   deleted until no clients are connected to
+     *                                   it.
      *
      * @throws ExchangeException On failure.
      * @throws ChannelException If the channel is not open.
      * @throws ConnectionException If the connection to the broker was lost.
      */
-    public function delete(?string $exchangeName = null, ?int $flags = null): void
+    public function delete(?string $exchangeName = null, ExchangeDeleteFlags $flags = None::Flag): void
     {
     }
 
@@ -154,7 +158,7 @@ class Exchange
      * @return int An integer bitmask of all the flags currently set on this
      *             exchange object.
      */
-    public function getFlags(): int
+    public function getFlags(): ExchangeFlags
     {
     }
 
@@ -184,8 +188,7 @@ class Exchange
      * @param string $message The message to publish.
      * @param string|null $routingKey The optional routing key to which to
      *                                publish to.
-     * @param int $flags One or more of PublishFlags::MANDATORY and
-     *                   PublishFlags::IMMEDIATE.
+     * @param PublishFlags $flags Flags\Mandatory to have unroutable messages returned.
      * @param array $headers One of content_type, content_encoding,
      *                       message_id, user_id, app_id, delivery_mode,
      *                       priority, timestamp, expiration, type
@@ -197,7 +200,7 @@ class Exchange
     public function publish(
         string $message,
         ?string $routingKey = null,
-        ?int $flags = null,
+        PublishFlags $flags = None::Flag,
         array $headers = []
     ): void {
     }
@@ -233,10 +236,9 @@ class Exchange
     /**
      * Set the flags on an exchange.
      *
-     * @param int $flags A bitmask of ExchangeFlags::DURABLE, ExchangeFlags::PASSIVE,
-     *                   ExchangeFlags::AUTODELETE and ExchangeFlags::INTERNAL.
+     * @param ExchangeFlags $flags Flags\Durable, Flags\Passive, Flags\AutoDelete and Flags\Internal combined with |.
      */
-    public function setFlags(?int $flags): void
+    public function setFlags(ExchangeFlags $flags = None::Flag): void
     {
     }
 

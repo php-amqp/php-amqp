@@ -6,9 +6,16 @@ Support for PHP 7.4, 8.0, 8.1 and 8.2 has been removed.
 
 ## Classes moved into the `AMQP` namespace
 
-All classes except `AMQPConnection` moved into the `AMQP` namespace. The old names remain as aliases of the same
-classes, so `instanceof`, type declarations and `catch` blocks keep working with either name. The aliases are
-deprecated and will be removed in 4.0.
+All classes moved into the `AMQP` namespace. The old names remain as aliases of the same classes, so `instanceof`,
+type declarations and `catch` blocks keep working with either name. The aliases are deprecated and will be removed in
+4.0.
+
+Three old classes are not aliases but separate, deprecated classes keeping their 2.x API:
+
+- `AMQPConnection`, see [New connection API](#new-connection-api).
+- `AMQPQueue` and `AMQPExchange`, which keep taking and returning `int` flags. `AMQP\Queue` and `AMQP\Exchange` take
+  the [flag enums](#flags) instead. An `AMQPQueue` is not an `AMQP\Queue`, so code passing queues or exchanges
+  between functions needs to move to the new names together.
 
 | Old name                  | New name                   |
 |---------------------------|----------------------------|
@@ -21,9 +28,9 @@ deprecated and will be removed in 4.0.
 | `AMQPEnvelope`            | `AMQP\Envelope`            |
 | `AMQPEnvelopeException`   | `AMQP\EnvelopeException`   |
 | `AMQPException`           | `AMQP\Exception`           |
-| `AMQPExchange`            | `AMQP\Exchange`            |
+| `AMQPExchange`            | `AMQP\Exchange` (separate class) |
 | `AMQPExchangeException`   | `AMQP\ExchangeException`   |
-| `AMQPQueue`               | `AMQP\Queue`               |
+| `AMQPQueue`               | `AMQP\Queue` (separate class)    |
 | `AMQPQueueException`      | `AMQP\QueueException`      |
 | `AMQPTimestamp`           | `AMQP\Timestamp`           |
 | `AMQPValue`               | `AMQP\Value`               |
@@ -49,10 +56,13 @@ return RectorConfig::configure()
     ->withSets([__DIR__ . '/rector/php-amqp-3.0.php']);
 ```
 
-`AMQP_NOPARAM`, `AMQP_DURABLE`, `AMQP_PASSIVE` and `AMQP_AUTODELETE` exist in several flag classes. Rector picks the
-class from the method they are passed to and leaves them in place where it cannot tell, e.g. when assigned to a variable
-first. Enum constants become the backing value of the case (`AMQP\ExchangeType::Topic->value`), which works everywhere
-the constant did. Drop `->value` where a method accepts the enum.
+Flag constants passed directly to a method taking flags become flag enums, e.g.
+`$queue->setFlags(AMQP_DURABLE | AMQP_EXCLUSIVE)` becomes `$queue->setFlags(Durable::Flag | Exclusive::Flag)`, and
+`null` flags become `None::Flag`. Rector leaves flag constants used as ints alone, e.g. assigned to a variable first or
+combined with `AMQP_IMMEDIATE`, and cannot rewrite code using the `int` returned by `getFlags()`. Since it renames
+`AMQPQueue` and `AMQPExchange` too, review these places by hand: the deprecation warning of the remaining constants
+points to them. Enum constants become the backing value of the case (`AMQP\ExchangeType::Topic->value`), which works
+everywhere the constant did. Drop `->value` where a method accepts the enum.
 
 ### Breaking: class names in output
 
@@ -120,34 +130,17 @@ $channel = new Channel($connection);
 | `getUsedChannels()`, `getMaxChannels()`, `getMaxFrameSize()`, `getHeartbeatInterval()` | the same methods of `Connection` |
 | `io()`                                                  | `Connection::io()`                           |
 
-## Enums and flag constants
+## Enums
 
 - `AMQP\ExchangeType` replaces the `AMQP_EX_TYPE_*` constants. `AMQP\Exchange::setType()` accepts a case or, for
   exchange types of broker plugins, a string.
 - `AMQP\DeliveryMode` replaces the `AMQP_DELIVERY_MODE_*` constants. The `AMQP\BasicProperties` constructor and the
   `delivery_mode` attribute of `AMQP\Exchange::publish()` accept a case or an int.
 - `AMQP\SaslMethod` replaces the `AMQP_SASL_METHOD_*` constants in `AMQP\ConnectionInfo`.
-- The flag constants moved to one class per operation:
-
-| Class                 | Used with                                        | Constants                                       |
-|-----------------------|--------------------------------------------------|-------------------------------------------------|
-| `AMQP\QueueFlags`     | `Queue::setFlags()`                              | `DURABLE`, `PASSIVE`, `EXCLUSIVE`, `AUTODELETE` |
-| `AMQP\ExchangeFlags`  | `Exchange::setFlags()`                           | `DURABLE`, `PASSIVE`, `AUTODELETE`, `INTERNAL`  |
-| `AMQP\ConsumeFlags`   | `Queue::consume()`, `Queue::get()`               | `JUST_CONSUME`, `NOLOCAL`, `AUTOACK`, `NB_CONSUME` |
-| `AMQP\AckFlags`       | `Queue::ack()`, `Queue::nack()`, `Queue::reject()` | `MULTIPLE`, `REQUEUE`                         |
-| `AMQP\DeleteFlags`    | `Queue::delete()`, `Exchange::delete()`          | `IFEMPTY`, `IFUNUSED`                           |
-| `AMQP\PublishFlags`   | `Exchange::publish()`                            | `MANDATORY`, `IMMEDIATE`                        |
-
-  Every flag class also has `NOPARAM`. `AMQP_NOWAIT` has no replacement, the extension never used it.
-
-The global constants replaced by enums and flag classes keep their values but are deprecated: using one raises
-`E_DEPRECATED` ("Constant AMQP_DURABLE is deprecated"). `AMQP_EXTENSION_VERSION*`, `AMQP_OS_SOCKET_TIMEOUT_ERRNO` and
-`PHP_AMQP_MAX_CHANNELS` are not deprecated.
 
 ### Breaking: subclasses overriding `setType()`
 
-`AMQP\Exchange::setType()` (and `AMQPExchange::setType()`, the same method) widened its parameter type to accept
-the enum:
+`AMQP\Exchange::setType()` and `AMQPExchange::setType()` widened their parameter type to accept the enum:
 
 ```diff
 - public function setType(?string $exchangeType): void
@@ -158,7 +151,7 @@ A subclass overriding `setType()` with the 2.x signature fails with a fatal erro
 parameter type cannot be narrower than the parent's. Update the override before deploying 3.0:
 
 ```php
-class MyExchange extends \AMQP\Exchange
+class MyExchange extends \AMQPExchange
 {
     public function setType(\AMQP\ExchangeType|string|null $exchangeType): void
     {
@@ -167,7 +160,61 @@ class MyExchange extends \AMQP\Exchange
 }
 ```
 
-No other method signature changed in a way that breaks subclasses; constructors are exempt from signature checks.
+No other method of the classes existing in 2.x changed its signature in a way that breaks subclasses; constructors are
+exempt from signature checks. Subclasses of `AMQPQueue` and `AMQPExchange` keep the `int` flags API.
+
+## Flags
+
+`AMQP\Queue` and `AMQP\Exchange` take flags as enums in the `AMQP\Flags` namespace instead of `int` bitmasks. Each flag
+is an enum with the single case `Flag`, combined with `|`:
+
+```php
+use AMQP\Flags\{AutoAck, Durable, Exclusive, Requeue};
+
+$queue->setFlags(Durable::Flag | Exclusive::Flag);
+$queue->consume($callback, AutoAck::Flag);
+$queue->nack($envelope->getDeliveryTag(), Requeue::Flag);
+```
+
+| 2.x constant         | Flag          | Accepted by                                              |
+|----------------------|---------------|----------------------------------------------------------|
+| `AMQP_NOPARAM`       | `None`        | every method taking flags, the default                   |
+| `AMQP_DURABLE`       | `Durable`     | `Queue::setFlags()`, `Exchange::setFlags()`              |
+| `AMQP_PASSIVE`       | `Passive`     | `Queue::setFlags()`, `Exchange::setFlags()`              |
+| `AMQP_AUTODELETE`    | `AutoDelete`  | `Queue::setFlags()`, `Exchange::setFlags()`              |
+| `AMQP_EXCLUSIVE`     | `Exclusive`   | `Queue::setFlags()`                                      |
+| `AMQP_INTERNAL`      | `Internal`    | `Exchange::setFlags()`                                   |
+| `AMQP_AUTOACK`       | `AutoAck`     | `Queue::consume()`, `Queue::get()`                       |
+| `AMQP_NOLOCAL`       | `NoLocal`     | `Queue::consume()`                                       |
+| `AMQP_JUST_CONSUME`  | `JustConsume` | `Queue::consume()`                                       |
+| `AMQP_NB_CONSUME`    | `NonBlocking` | `Queue::consume()`                                       |
+| `AMQP_MULTIPLE`      | `Multiple`    | `Queue::ack()`, `Queue::nack()`                          |
+| `AMQP_REQUEUE`       | `Requeue`     | `Queue::nack()`, `Queue::reject()`                       |
+| `AMQP_IFUNUSED`      | `IfUnused`    | `Queue::delete()`, `Exchange::delete()`                  |
+| `AMQP_IFEMPTY`       | `IfEmpty`     | `Queue::delete()`                                        |
+| `AMQP_MANDATORY`     | `Mandatory`   | `Exchange::publish()`                                    |
+| `AMQP_IMMEDIATE`     | -             | RabbitMQ rejects it since 3.0                            |
+| `AMQP_NOWAIT`        | -             | never used by the extension                              |
+
+Each method declares an interface listing its flags, e.g. `setFlags(QueueFlags $flags = None::Flag)`, `nack(int
+$deliveryTag, NackFlags $flags = None::Flag)`. Passing a flag a method does not accept is a `TypeError`.
+
+- `|` combines flags into an object implementing the interfaces of all methods accepting all of them. Combining flags
+  no method accepts together, e.g. `Durable::Flag | AutoAck::Flag`, throws a `TypeError`.
+- `&` keeps the flags set on both sides, `^` the flags set on one side only. `~` inverts flags, only to remove flags with
+  `&`: `$flags &= ~Exclusive::Flag`.
+- `None::Flag`, also the result of a combination without flags left, is false in a boolean context, every other flag is
+  true. `if ($flags & Durable::Flag)` works like it did with ints, `$flags->has(Durable::Flag)` reads better.
+- Every combination of flags is a single object, so equal combinations are identical: `(Durable::Flag | Exclusive::Flag)
+  === (Exclusive::Flag | Durable::Flag)`.
+- `getFlags()` returns the flags, `None::Flag` when none is set, never `null` or an `int`. Methods do not accept `null`
+  or `int` flags.
+- Without flags, `AMQP\Queue::get()` and `AMQP\Queue::consume()` do not acknowledge automatically. The
+  `amqp.auto_ack` INI setting only applies to `AMQPQueue`.
+
+The global constants replaced by enums and flags keep their values but are deprecated: using one raises
+`E_DEPRECATED` ("Constant AMQP_DURABLE is deprecated"). `AMQP_EXTENSION_VERSION*`, `AMQP_OS_SOCKET_TIMEOUT_ERRNO` and
+`PHP_AMQP_MAX_CHANNELS` are not deprecated.
 
 # Breaking changes in 2.0.0
 
@@ -324,7 +371,6 @@ No other method signature changed in a way that breaks subclasses; constructors 
 
 ```
 
-
 ## `AMQPConnection` breaking changes
 
 ### Change in semantics
@@ -453,7 +499,6 @@ No other method signature changed in a way that breaks subclasses; constructors 
 
 ```
 
-
 ## `AMQPDecimal` breaking changes
 
 ### Public method type changes
@@ -496,7 +541,6 @@ No other method signature changed in a way that breaks subclasses; constructors 
 + hasHeader(string $headerName): bool
 
 ```
-
 
 ## `AMQPEnvelopeException` breaking changes
 
@@ -593,7 +637,6 @@ No other method signature changed in a way that breaks subclasses; constructors 
 + hasArgument(string $argumentName): bool
 
 ```
-
 
 ## `AMQPQueue` breaking changes
 
@@ -706,7 +749,6 @@ No other method signature changed in a way that breaks subclasses; constructors 
 
 ```
 
-
 ## `AMQPTimestamp` breaking changes
 
 ### Public constant changes
@@ -722,7 +764,6 @@ No other method signature changed in a way that breaks subclasses; constructors 
 + const MAX = 1.8446744073709552E+19
 
 ```
-
 
 ### Public method type changes
 

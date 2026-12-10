@@ -25,10 +25,10 @@ $q->declareQueue();
 // Bind it on the exchange to routing.key
 $q->bind($ex->getName(), 'routing.*');
 // Publish a message to the exchange with a routing key
-$ex->publish('message', 'routing.1', null, array('headers' => array('foo' => 'bar')));
+$ex->publish('message', 'routing.1', AMQP\Flags\None::Flag, array('headers' => array('foo' => 'bar')));
 
 // Read from the queue
-$msg = $q->get(null);
+$msg = $q->get(AMQP\Flags\None::Flag);
 var_dump($msg);
 dump_message($msg);
 
@@ -40,7 +40,7 @@ var_dump($header);
 
 ?>
 --EXPECTF--
-object(AMQP\Envelope)#6 (20) {
+object(AMQP\Envelope)#7 (20) {
   ["contentType":"AMQP\BasicProperties":private]=>
   string(10) "text/plain"
   ["contentEncoding":"AMQP\BasicProperties":private]=>

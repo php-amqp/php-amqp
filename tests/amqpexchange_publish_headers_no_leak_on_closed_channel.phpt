@@ -20,7 +20,7 @@ $exchange->setName('');
 $cnn->disconnect();
 
 try {
-    $exchange->publish('body', 'rk', AMQP\PublishFlags::NOPARAM, ['headers' => ['x-foo' => str_repeat('A', 4096)]]);
+    $exchange->publish('body', 'rk', AMQP\Flags\None::Flag, ['headers' => ['x-foo' => str_repeat('A', 4096)]]);
     echo "no exception\n";
 } catch (AMQP\ChannelException $e) {
     echo get_class($e), ': ', $e->getMessage(), "\n";

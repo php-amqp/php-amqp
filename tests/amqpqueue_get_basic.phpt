@@ -29,14 +29,14 @@ $q->declareQueue();
 // Bind it on the exchange to routing.key
 $q->bind($ex->getName(), 'routing.*');
 // Publish a message to the exchange with a routing key
-$ex->publish('message1', 'routing.1', AMQP\PublishFlags::NOPARAM, array('content_type' => 'plain/test', 'headers' => array('foo' => 'bar')));
-$ex->publish('message2', 'routing.2', AMQP\QueueFlags::DURABLE);
+$ex->publish('message1', 'routing.1', AMQP\Flags\None::Flag, array('content_type' => 'plain/test', 'headers' => array('foo' => 'bar')));
+$ex->publish('message2', 'routing.2', AMQP\Flags\Mandatory::Flag);
 $ex->publish('message3', 'routing.3');
 
 for ($i = 0; $i < 4; $i++) {
     echo "call #$i", PHP_EOL;
 	// Read from the queue
-	$msg = $q->get(AMQP\ConsumeFlags::AUTOACK);
+	$msg = $q->get(AMQP\Flags\AutoAck::Flag);
     dump_message($msg);
     echo PHP_EOL;
 }

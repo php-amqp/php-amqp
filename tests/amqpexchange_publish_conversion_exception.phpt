@@ -11,11 +11,11 @@ $cnn = new AMQPConnection(['host' => getenv('PHP_AMQP_HOST')]);
 $cnn->connect();
 $ch = new AMQP\Channel($cnn);
 $q = new AMQP\Queue($ch);
-$q->setFlags(AMQP\QueueFlags::EXCLUSIVE | AMQP\QueueFlags::AUTODELETE);
+$q->setFlags(AMQP\Flags\Exclusive::Flag | AMQP\Flags\AutoDelete::Flag);
 $q->declareQueue();
 $ex = new AMQP\Exchange($ch);
 try {
-    $ex->publish('body', $q->getName(), 0, ['content_type' => new class {
+    $ex->publish('body', $q->getName(), AMQP\Flags\None::Flag, ['content_type' => new class {
         public function __toString(): string { throw new RuntimeException('conversion failed'); }
     }]);
 } catch (RuntimeException $e) { echo $e->getMessage(), PHP_EOL; }

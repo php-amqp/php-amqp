@@ -25,7 +25,7 @@ $q->bind($ex->getName(), '#');
 
 // publish a message:
 $ex->publish(
-    'body', 'routing.1', AMQP\PublishFlags::NOPARAM, array(
+    'body', 'routing.1', AMQP\Flags\None::Flag, array(
         'headers' => array(
             'foo' => 'bar',
             'positive' => 2.3,
@@ -37,7 +37,7 @@ $ex->publish(
 );
 
 // Read from the queue
-$msg = $q->get(AMQP\ConsumeFlags::AUTOACK);
+$msg = $q->get(AMQP\Flags\AutoAck::Flag);
 
 $headers = $msg->getHeaders();
 ksort($headers);

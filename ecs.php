@@ -7,6 +7,7 @@ use PHP_CodeSniffer\Standards\Squiz\Sniffs\WhiteSpace\SuperfluousWhitespaceSniff
 use PhpCsFixer\Fixer\CastNotation\CastSpacesFixer;
 use PhpCsFixer\Fixer\ClassNotation\ClassAttributesSeparationFixer;
 use PhpCsFixer\Fixer\ClassNotation\NoBlankLinesAfterClassOpeningFixer;
+use PhpCsFixer\Fixer\ClassNotation\SelfAccessorFixer;
 use PhpCsFixer\Fixer\ClassNotation\SingleTraitInsertPerStatementFixer;
 use PhpCsFixer\Fixer\FunctionNotation\FunctionTypehintSpaceFixer;
 use PhpCsFixer\Fixer\FunctionNotation\ReturnTypeDeclarationFixer;
@@ -115,4 +116,6 @@ return ECSConfig::configure()
         SetList::CONTROL_STRUCTURES,
         SetList::PSR_12,
     ])
-    ->withPaths([...glob(__DIR__ . '/infra/tools/*'), __DIR__ . '/stubs', __DIR__ . '/infra', __DIR__ . '/rector']);
+    ->withPaths([...glob(__DIR__ . '/infra/tools/*'), __DIR__ . '/stubs', __DIR__ . '/infra', __DIR__ . '/rector'])
+    // Internal interface methods cannot declare self, the stub has to name the interface like the extension does
+    ->withSkip([SelfAccessorFixer::class => [__DIR__ . '/stubs/AMQP/Flags/Flag.php']]);

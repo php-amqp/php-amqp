@@ -18,24 +18,24 @@ $suffix = sha1(microtime(true));
 $dlx = new AMQP\Exchange($ch);
 $dlx->setName('dlx-' . $suffix);
 $dlx->setType(AMQP\ExchangeType::Topic);
-$dlx->setFlags(AMQP\ExchangeFlags::DURABLE);
+$dlx->setFlags(AMQP\Flags\Durable::Flag);
 $dlx->declareExchange();
 
 $dq = new AMQP\Queue($ch);
 $dq->setName('dlx-' . $suffix);
 $dq->declareQueue();
-$dq->setFlags(AMQP\QueueFlags::DURABLE);
+$dq->setFlags(AMQP\Flags\Durable::Flag);
 $dq->bind($dlx->getName(), '#');
 
 $ex = new AMQP\Exchange($ch);
 $ex->setName("exchange-" . $suffix);
 $ex->setType(AMQP\ExchangeType::Fanout);
-$ex->setFlags(AMQP\ExchangeFlags::DURABLE);
+$ex->setFlags(AMQP\Flags\Durable::Flag);
 $ex->declareExchange();
 
 $q = new AMQP\Queue($ch);
 $q->setName('dlx-test-queue-' . $suffix);
-$q->setFlags(AMQP\QueueFlags::DURABLE);
+$q->setFlags(AMQP\Flags\Durable::Flag);
 $q->setArgument('x-dead-letter-exchange', $dlx->getName());
 $q->declareQueue();
 $q->bind($ex->getName());
@@ -114,7 +114,7 @@ $dq->ack($failed->getDeliveryTag());
 $ex->publish(
     $failed->getBody(),
     $failed->getRoutingKey(),
-    AMQP\PublishFlags::NOPARAM,
+    AMQP\Flags\None::Flag,
     [
         'content_type' => $failed->getContentType(),
         'content_encoding' => $failed->getContentEncoding(),

@@ -39,7 +39,7 @@ $q->bind($ex->getName(), '#');
 
 // publish a message:
 $ex->publish(
-    'body', 'routing.1', AMQP\PublishFlags::NOPARAM, array(
+    'body', 'routing.1', AMQP\Flags\None::Flag, array(
         'headers' => array(
             'foo' => 'fval',
             'bar' => array(array('aa', 'bb', array('bar_nested' => 'nested'))),
@@ -50,12 +50,12 @@ $ex->publish(
 );
 
 // Read from the queue and reject, so it gets dead-lettered:
-$msg = $q->get(AMQP\ConsumeFlags::NOPARAM);
+$msg = $q->get(AMQP\Flags\None::Flag);
 $q->nack($msg->getDeliveryTag());
 
 sleep(1);
 // Now read from the error queue:
-$msg = $errorQ->get(AMQP\ConsumeFlags::AUTOACK);
+$msg = $errorQ->get(AMQP\Flags\AutoAck::Flag);
 
 $header = $msg->getHeader('x-death');
 

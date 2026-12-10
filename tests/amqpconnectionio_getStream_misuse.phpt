@@ -14,9 +14,9 @@ $io = $cnn->io();
 
 $ch = new AMQP\Channel($cnn);
 $q = new AMQP\Queue($ch);
-$q->setFlags(AMQP\QueueFlags::EXCLUSIVE);
+$q->setFlags(AMQP\Flags\Exclusive::Flag);
 $q->declareQueue();
-$q->consume(null, AMQP\ConsumeFlags::AUTOACK);
+$q->consume(null, AMQP\Flags\AutoAck::Flag);
 (new AMQP\Exchange($ch))->publish('intact', $q->getName());
 
 // Make sure the delivery is waiting on the socket
@@ -41,7 +41,7 @@ var_dump(stream_isatty($stream));
 $q->consume(function (AMQP\Envelope $envelope) {
     echo "received: ", $envelope->getBody(), "\n";
     return false;
-}, AMQP\ConsumeFlags::JUST_CONSUME);
+}, AMQP\Flags\JustConsume::Flag);
 var_dump($cnn->isConnected());
 ?>
 ==DONE==

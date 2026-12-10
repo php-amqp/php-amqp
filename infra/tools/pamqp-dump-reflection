@@ -65,6 +65,12 @@ function getParents(ReflectionClass $r): array
     return $parents;
 }
 
+// Pure enum cases have no JSON representation
+function normalizeValue(mixed $value): mixed
+{
+    return $value instanceof UnitEnum ? get_class($value) . '::' . $value->name : $value;
+}
+
 function getClassMetadata(string $class): array
 {
     $refl = new ReflectionClass($class);
@@ -91,7 +97,7 @@ function getClassMetadata(string $class): array
 
         $classMetadata['constants'][] = [
             'name' => $class . '::' . $constant->getName(),
-            'value' => $constant->getValue(),
+            'value' => normalizeValue($constant->getValue()),
             'visibility' => $constant->isPublic() ? 'public' : ($constant->isProtected() ? 'protected' : ($constant->isPrivate() ? 'private' : 'unknown')),
         ];
     }
@@ -184,7 +190,7 @@ function getClassMetadata(string $class): array
                 error('%s::%s(…%s…) contains underscore', $class, $method->getName(), $parameter->getName());
             }
 
-            $default = $parameter->isDefaultValueAvailable() ? $parameter->getDefaultValue() : 'none';
+            $default = $parameter->isDefaultValueAvailable() ? normalizeValue($parameter->getDefaultValue()) : 'none';
 
             $methodMetadata['parameters'][] = [
                 'method' => $class . '::' . $method->getName(),
@@ -205,7 +211,7 @@ function getClassMetadata(string $class): array
         if (strpos($property->getName(), '_') !== false) {
             error('Property %s::%s contains underscore', $class, $property->getName());
         }
-        $default = $property->isDefault() ? $property->getDefaultValue() : 'none';
+        $default = $property->isDefault() ? normalizeValue($property->getDefaultValue()) : 'none';
         $propertyTypeMetadata = getTypeMetadata($property->getType());
         if ($propertyTypeMetadata === null) {
             error('Property %s::%s has no type declared', $class, $property->getName());
@@ -261,35 +267,64 @@ foreach (get_defined_constants() as $constant => $value) {
 }
 $symbols['constants'] = sortByName($symbols['constants']);
 const CLASSES = [
-    'AMQP\\AckFlags',
     'AMQP\\BasicProperties',
     'AMQP\\Channel',
     'AMQP\\ChannelException',
     'AMQP\\Connection',
     'AMQP\\ConnectionException',
-    'AMQP\\ConnectionIO',
     'AMQP\\ConnectionInfo',
+    'AMQP\\ConnectionIO',
     'AMQP\\ConnectionPool',
-    'AMQP\\ConsumeFlags',
     'AMQP\\Decimal',
-    'AMQP\\DeleteFlags',
     'AMQP\\DeliveryMode',
     'AMQP\\Envelope',
     'AMQP\\EnvelopeException',
     'AMQP\\Exception',
     'AMQP\\Exchange',
     'AMQP\\ExchangeException',
-    'AMQP\\ExchangeFlags',
     'AMQP\\ExchangeType',
-    'AMQP\\PublishFlags',
+    'AMQP\\Flags\\AckFlags',
+    'AMQP\\Flags\\AutoAck',
+    'AMQP\\Flags\\AutoDelete',
+    'AMQP\\Flags\\Complement',
+    'AMQP\\Flags\\ConsumeFlags',
+    'AMQP\\Flags\\ConsumeFlagSet',
+    'AMQP\\Flags\\Durable',
+    'AMQP\\Flags\\ExchangeDeleteFlags',
+    'AMQP\\Flags\\ExchangeFlags',
+    'AMQP\\Flags\\ExchangeFlagSet',
+    'AMQP\\Flags\\Exclusive',
+    'AMQP\\Flags\\Flag',
+    'AMQP\\Flags\\GetFlags',
+    'AMQP\\Flags\\IfEmpty',
+    'AMQP\\Flags\\IfUnused',
+    'AMQP\\Flags\\Internal',
+    'AMQP\\Flags\\JustConsume',
+    'AMQP\\Flags\\Mandatory',
+    'AMQP\\Flags\\Multiple',
+    'AMQP\\Flags\\NackFlags',
+    'AMQP\\Flags\\NackFlagSet',
+    'AMQP\\Flags\\NoLocal',
+    'AMQP\\Flags\\NonBlocking',
+    'AMQP\\Flags\\None',
+    'AMQP\\Flags\\Passive',
+    'AMQP\\Flags\\PublishFlags',
+    'AMQP\\Flags\\QueueAndExchangeFlagSet',
+    'AMQP\\Flags\\QueueDeleteFlags',
+    'AMQP\\Flags\\QueueDeleteFlagSet',
+    'AMQP\\Flags\\QueueFlags',
+    'AMQP\\Flags\\QueueFlagSet',
+    'AMQP\\Flags\\RejectFlags',
+    'AMQP\\Flags\\Requeue',
     'AMQP\\Queue',
     'AMQP\\QueueException',
-    'AMQP\\QueueFlags',
     'AMQP\\SaslMethod',
     'AMQP\\Timestamp',
     'AMQP\\Value',
     'AMQP\\ValueException',
     'AMQPConnection',
+    'AMQPExchange',
+    'AMQPQueue',
 ];
 
 // Deprecated names of the namespaced classes
@@ -303,9 +338,7 @@ const ALIASES = [
     'AMQPEnvelope' => 'AMQP\\Envelope',
     'AMQPEnvelopeException' => 'AMQP\\EnvelopeException',
     'AMQPException' => 'AMQP\\Exception',
-    'AMQPExchange' => 'AMQP\\Exchange',
     'AMQPExchangeException' => 'AMQP\\ExchangeException',
-    'AMQPQueue' => 'AMQP\\Queue',
     'AMQPQueueException' => 'AMQP\\QueueException',
     'AMQPTimestamp' => 'AMQP\\Timestamp',
     'AMQPValue' => 'AMQP\\Value',

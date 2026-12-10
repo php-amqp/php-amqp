@@ -26,10 +26,10 @@ $queue->bind($exchange->getName(), '#');
 $exchange->publish('body1', 'routing.1');
 $exchange->publish('body2', 'routing.1');
 
-$msg = $queue->get(AMQP\ConsumeFlags::AUTOACK);
+$msg = $queue->get(AMQP\Flags\AutoAck::Flag);
 var_dump($msg->getBody());
 
-$msg = $queue->get(AMQP\ConsumeFlags::AUTOACK);
+$msg = $queue->get(AMQP\Flags\AutoAck::Flag);
 var_dump($msg->getBody());
 
 ?>

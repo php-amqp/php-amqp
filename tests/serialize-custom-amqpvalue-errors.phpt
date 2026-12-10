@@ -40,13 +40,13 @@ class NestedValue implements AMQP\Value {
 }
 
 try {
-    $ex->publish('msg', null, null, ['headers' => ['x-val' => new RecursiveValue()]]);
+    $ex->publish('msg', null, AMQP\Flags\None::Flag, ['headers' => ['x-val' => new RecursiveValue()]]);
 } catch (AMQP\Exception $e) {
     var_dump($e->getMessage());
 }
-$ex->publish('msg', null, null, ['headers' => ['x-val' => new NestedValue(new stdClass())]]);
+$ex->publish('msg', null, AMQP\Flags\None::Flag, ['headers' => ['x-val' => new NestedValue(new stdClass())]]);
 
-$ex->publish('msg', null, null, ['headers' => ['x-val' => new NestedValue(new NestedValue(new stdClass()))]]);
+$ex->publish('msg', null, AMQP\Flags\None::Flag, ['headers' => ['x-val' => new NestedValue(new NestedValue(new stdClass()))]]);
 
 ?>
 ==DONE==

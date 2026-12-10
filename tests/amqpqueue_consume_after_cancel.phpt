@@ -16,7 +16,7 @@ $ch->qos(0, 10);
 
 $q = new AMQP\Queue($ch);
 $q->setName('queue-' . bin2hex(random_bytes(32)));
-$q->setFlags(AMQP\QueueFlags::NOPARAM);
+$q->setFlags(AMQP\Flags\None::Flag);
 $q->declareQueue();
 
 $ex = new AMQP\Exchange($ch);

@@ -19,12 +19,12 @@ $channel_1->setPrefetchCount(5);
 $exchange_1 = new AMQP\Exchange($channel_1);
 $exchange_1->setType(AMQP\ExchangeType::Topic);
 $exchange_1->setName('test_' . $time);
-$exchange_1->setFlags(AMQP\ExchangeFlags::AUTODELETE);
+$exchange_1->setFlags(AMQP\Flags\AutoDelete::Flag);
 $exchange_1->declareExchange();
 
 $queue_1 = new AMQP\Queue($channel_1);
 $queue_1->setName('test_' . $time);
-$queue_1->setFlags(AMQP\QueueFlags::DURABLE);
+$queue_1->setFlags(AMQP\Flags\Durable::Flag);
 $queue_1->declareQueue();
 
 $queue_1->bind($exchange_1->getName(), 'test');

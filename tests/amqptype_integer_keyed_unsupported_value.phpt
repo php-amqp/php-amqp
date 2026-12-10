@@ -15,7 +15,7 @@ $channel = new AMQP\Channel($cnn);
 
 $queue = new AMQP\Queue($channel);
 $queue->setName('args-' . bin2hex(random_bytes(16)));
-$queue->setFlags(AMQP\QueueFlags::AUTODELETE);
+$queue->setFlags(AMQP\Flags\AutoDelete::Flag);
 $queue->setArguments(['x-nested' => [fopen('php://memory', 'r')]]);
 $queue->declareQueue();
 

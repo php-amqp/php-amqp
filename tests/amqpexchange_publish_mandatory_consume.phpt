@@ -28,15 +28,15 @@ $ch = new AMQP\Channel($cnn);
 $ex = new AMQP\Exchange($ch);
 $ex->setName("exchange-" . bin2hex(random_bytes(32)));
 $ex->setType(AMQP\ExchangeType::Fanout);
-$ex->setFlags(AMQP\ExchangeFlags::AUTODELETE);
+$ex->setFlags(AMQP\Flags\AutoDelete::Flag);
 $ex->declareExchange();
 
-var_dump($ex->publish('message 1', 'routing.key', AMQP\PublishFlags::MANDATORY));
+var_dump($ex->publish('message 1', 'routing.key', AMQP\Flags\Mandatory::Flag));
 
 // Create a new queue
 $q = new AMQP\Queue($ch);
 $q->setName('queue-' . bin2hex(random_bytes(32)));
-$q->setFlags(AMQP\QueueFlags::AUTODELETE);
+$q->setFlags(AMQP\Flags\AutoDelete::Flag);
 $q->declareQueue();
 
 $msg = $q->get();
@@ -52,7 +52,7 @@ try {
     echo get_class($e), "({$e->getCode()}): ", $e->getMessage(). PHP_EOL;
 }
 
-var_dump($ex->publish('message 2', 'routing.key', AMQP\PublishFlags::MANDATORY));
+var_dump($ex->publish('message 2', 'routing.key', AMQP\Flags\Mandatory::Flag));
 
 /* callback(int $reply_code, string $reply_text, string $exchange, string $routing_key, AMQPBasicProperties $properties, string $body); */
 $ch->setReturnCallback(function ($reply_code, $reply_text, $exchange, $routing_key, AMQP\BasicProperties $properties, $body) {
@@ -93,7 +93,7 @@ array(6) {
   [3]=>
   string(11) "routing.key"
   [4]=>
-  object(AMQP\BasicProperties)#10 (14) {
+  object(AMQP\BasicProperties)#12 (14) {
     ["contentType":"AMQP\BasicProperties":private]=>
     string(10) "text/plain"
     ["contentEncoding":"AMQP\BasicProperties":private]=>

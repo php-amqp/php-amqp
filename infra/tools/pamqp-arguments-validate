@@ -12,10 +12,20 @@ const SOURCES = [
     'AMQP\\QueueFlags' => 'amqp_enums.c',
 ];
 
+// Classes sharing a source file with another class, whose own methods use a distinct PHP_METHOD prefix
+const METHOD_PREFIXES = [
+    'AMQPExchange' => 'amqp_exchange_legacy_class',
+    'AMQPQueue' => 'amqp_queue_legacy_class',
+];
+
 function getSource(string $class): ?string
 {
     if (isset(SOURCES[$class])) {
         return file_get_contents(__DIR__ . '/../../' . SOURCES[$class]);
+    }
+
+    if (str_starts_with($class, 'AMQP\\Flags\\')) {
+        return file_get_contents(__DIR__ . '/../../amqp_flags.c');
     }
 
     // Split at lower-to-upper boundaries so acronyms stay whole: AMQPConnectionIO -> Connection, IO
@@ -66,8 +76,13 @@ function validate(string $class)
             continue;
         }
 
+        $prefix = isset(METHOD_PREFIXES[$class]) && str_contains(
+            $source,
+            'PHP_METHOD(' . METHOD_PREFIXES[$class] . ', ' . $method->getName() . ')'
+        ) ? preg_quote(METHOD_PREFIXES[$class], '/') : '[^,]*?';
+
         assert(preg_match('/
-                PHP_METHOD\(.*?,\s*' . preg_quote($method->getName(), '/') . '\).*?
+                PHP_METHOD\(' . $prefix . ',\s*' . preg_quote($method->getName(), '/') . '\).*?
                 \{.*?
                 ((?<func>zend_parse_parameters)\(.+?,\s*\"(?<def>.*?)\"|PHP_AMQP_NOPARAMS|zend_parse_parameters_none
                  |(?<fast>ZEND_PARSE_PARAMETERS_START\(.*?ZEND_PARSE_PARAMETERS_END))

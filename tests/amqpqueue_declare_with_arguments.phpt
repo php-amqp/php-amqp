@@ -22,7 +22,7 @@ var_dump($queue->setName("queue-" . bin2hex(random_bytes(32))));
 var_dump($queue->setArgument('x-dead-letter-exchange', ''));
 var_dump($queue->setArgument('x-dead-letter-routing-key', 'some key'));
 var_dump($queue->setArgument('x-message-ttl', 42));
-var_dump($queue->setFlags(AMQP\QueueFlags::AUTODELETE));
+var_dump($queue->setFlags(AMQP\Flags\AutoDelete::Flag));
 var_dump($queue->declareQueue());
 
 var_dump($queue->delete());

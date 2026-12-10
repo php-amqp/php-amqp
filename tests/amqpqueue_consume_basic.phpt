@@ -30,9 +30,9 @@ $q->declareQueue();
 $q->bind($ex->getName(), 'routing.*');
 
 // Publish a message to the exchange with a routing key
-$ex->publish('message1', 'routing.1', AMQP\PublishFlags::NOPARAM, array('content_type' => 'plain/test', 'headers' => array('foo' => 'bar')));
-$ex->publish('message2', 'routing.2', AMQP\PublishFlags::NOPARAM, array('delivery_mode' => AMQP\DeliveryMode::Persistent));
-$ex->publish('message3', 'routing.3', AMQP\QueueFlags::DURABLE); // this is wrong way to make messages persistent
+$ex->publish('message1', 'routing.1', AMQP\Flags\None::Flag, array('content_type' => 'plain/test', 'headers' => array('foo' => 'bar')));
+$ex->publish('message2', 'routing.2', AMQP\Flags\None::Flag, array('delivery_mode' => AMQP\DeliveryMode::Persistent));
+$ex->publish('message3', 'routing.3', AMQP\Flags\Mandatory::Flag);
 
 $count = 0;
 
@@ -53,7 +53,7 @@ function consumeThingsTwoTimes($message, $queue) {
 }
 
 // Read from the queue
-$q->consume("consumeThingsTwoTimes", AMQP\ConsumeFlags::AUTOACK);
+$q->consume("consumeThingsTwoTimes", AMQP\Flags\AutoAck::Flag);
 
 $q->delete();
 $ex->delete();

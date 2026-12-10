@@ -16,7 +16,7 @@ $ch = new AMQP\Channel($cnn);
 
 $q = new AMQP\Queue($ch);
 $q->setName('test_fork_' . microtime(true));
-$q->setFlags(AMQP\QueueFlags::EXCLUSIVE);
+$q->setFlags(AMQP\Flags\Exclusive::Flag);
 $q->declareQueue();
 
 $ex = new AMQP\Exchange($ch);
@@ -57,7 +57,7 @@ echo 'parent: channel connected: ', var_export($ch->isConnected(), true), PHP_EO
 
 $ex->publish('after fork', $q->getName());
 
-while ($msg = $q->get(AMQP\ConsumeFlags::AUTOACK)) {
+while ($msg = $q->get(AMQP\Flags\AutoAck::Flag)) {
     echo 'parent: got ', $msg->getBody(), PHP_EOL;
 }
 
