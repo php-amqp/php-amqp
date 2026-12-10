@@ -27,6 +27,7 @@
 #include "php.h"
 #include "zend_ast.h"
 #include "zend_compile.h"
+#include "zend_execute.h"
 
 #if HAVE_LIBRABBITMQ_NEW_LAYOUT
     #include <rabbitmq-c/amqp.h>
@@ -337,8 +338,36 @@ static void php_amqp_ast_process(zend_ast *ast)
     zend_hash_destroy(&walker.imports);
 }
 
+/* Keeps references between properties like the default unserialization does */
+static void php_amqp_unserialize_property(zend_object *object, zend_class_entry *scope, zend_string *name, zval *value)
+{
+    zend_property_info *info = zend_hash_find_ptr(&scope->properties_info, name);
+
+    if (Z_ISREF_P(value) && info && !(info->flags & (ZEND_ACC_STATIC | ZEND_ACC_READONLY))) {
+        zval *slot = OBJ_PROP(object, info->offset);
+        zval previous;
+
+        if (ZEND_TYPE_IS_SET(info->type) && !zend_verify_prop_assignable_by_ref(info, value, true)) {
+            return;
+        }
+
+        ZVAL_COPY_VALUE(&previous, slot);
+        ZVAL_COPY(slot, value);
+        if (ZEND_TYPE_IS_SET(info->type)) {
+            ZEND_REF_ADD_TYPE_SOURCE(Z_REF_P(value), info);
+        }
+        zval_ptr_dtor(&previous);
+        return;
+    }
+
+    ZVAL_DEREF(value);
+    zend_update_property_ex(scope, object, name, value);
+}
+
 void php_amqp_unserialize_properties(zend_object *object, HashTable *data)
 {
+    zend_function *wakeup;
+
     zend_string *key;
     zval *value;
 
@@ -374,12 +403,19 @@ void php_amqp_unserialize_properties(zend_object *object, HashTable *data)
             }
         }
 
-        ZVAL_DEREF(value);
-        zend_update_property(scope, object, property_name, property_name_len, value);
+        zend_string *name = zend_string_init(property_name, property_name_len, 0);
+        php_amqp_unserialize_property(object, scope, name, value);
+        zend_string_release(name);
         if (EG(exception)) {
             return;
         }
     ZEND_HASH_FOREACH_END();
+
+    /* PHP skips __wakeup() when __unserialize() exists, call the one subclasses relied on before 3.0 */
+    wakeup = zend_hash_find_ptr(&object->ce->function_table, ZSTR_KNOWN(ZEND_STR_WAKEUP));
+    if (wakeup && wakeup->type == ZEND_USER_FUNCTION) {
+        zend_call_known_instance_method_with_0_params(wakeup, object, NULL);
+    }
 }
 
 PHP_MINIT_FUNCTION(amqp_deprecated_aliases)
