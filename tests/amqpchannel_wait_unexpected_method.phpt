@@ -55,12 +55,13 @@ $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 $ch = new AMQPChannel($cnn);
 $ex = new AMQPExchange($ch);
-$ex->setName('no-such-exchange-' . bin2hex(random_bytes(8)));
+$exchangeName = 'no-such-exchange-' . bin2hex(random_bytes(8));
+$ex->setName($exchangeName);
 $ex->publish('message');
 try {
     $ch->waitForBasicReturn(5);
 } catch (AMQPException $e) {
-    echo get_class($e), '(', $e->getCode(), '): ', preg_replace('/no-such-exchange-\w+/', 'no-such-exchange', $e->getMessage()), PHP_EOL;
+    echo get_class($e), '(', $e->getCode(), '): ', str_replace($exchangeName, 'no-such-exchange', $e->getMessage()), PHP_EOL;
 }
 ?>
 --EXPECT--

@@ -18,9 +18,10 @@ foreach (['bind'] as $method) {
     $ex->setFlags(AMQP_AUTODELETE);
     $ex->declareExchange();
     try {
-        $ex->$method('missing-' . bin2hex(random_bytes(8)), 'key');
+        $missing = 'missing-' . bin2hex(random_bytes(8));
+        $ex->$method($missing, 'key');
     } catch (AMQPException $e) {
-        echo $method, ': ', get_class($e), '(', $e->getCode(), '): ', preg_replace('/missing-\w+/', 'missing', $e->getMessage()), PHP_EOL;
+        echo $method, ': ', get_class($e), '(', $e->getCode(), '): ', str_replace($missing, 'missing', $e->getMessage()), PHP_EOL;
     }
 
     // Auto-delete only applies once an exchange had a binding, so remove it through a channel that is still open

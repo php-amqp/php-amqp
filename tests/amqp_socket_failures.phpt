@@ -19,8 +19,10 @@ function show(string $label, callable $fn, array $sameErrors = []): void
     }
 }
 
-// After shutting down receiving, Windows reports a socket error where other systems see the connection closed
-$readErrors = ['connection closed unexpectedly', 'a socket error occurred'];
+// Either error means the socket is unusable. Which one comes first is a race: the broker closes the connection once
+// writing is shut down, and librabbitmq checks for incoming data before sending. After shutting down receiving,
+// Windows also reports a socket error where other systems see the connection closed.
+$socketErrors = ['a socket error occurred', 'connection closed unexpectedly'];
 
 // Receives a message and then shuts down writing (1) or reading (0) on the connection's socket
 function prepare(int $how = 1): array
@@ -42,28 +44,28 @@ function prepare(int $how = 1): array
 }
 
 [$cnn, $q, $envelope] = prepare();
-show('ack', fn () => $q->ack($envelope->getDeliveryTag()));
+show('ack', fn () => $q->ack($envelope->getDeliveryTag()), $socketErrors);
 
 [$cnn, $q, $envelope] = prepare();
-show('nack', fn () => $q->nack($envelope->getDeliveryTag()));
+show('nack', fn () => $q->nack($envelope->getDeliveryTag()), $socketErrors);
 
 [$cnn, $q, $envelope] = prepare();
-show('reject', fn () => $q->reject($envelope->getDeliveryTag()));
+show('reject', fn () => $q->reject($envelope->getDeliveryTag()), $socketErrors);
 
 [$cnn, $q, $envelope] = prepare();
-show('sendHeartbeat', fn () => $cnn->io()->sendHeartbeat());
+show('sendHeartbeat', fn () => $cnn->io()->sendHeartbeat(), $socketErrors);
 
 [$cnn, $q, $envelope] = prepare();
-show('publish', fn () => (new AMQPExchange($q->getChannel()))->publish('message', $q->getName()));
+show('publish', fn () => (new AMQPExchange($q->getChannel()))->publish('message', $q->getName()), $socketErrors);
 
 [$cnn, $q, $envelope] = prepare(0);
-show('consume', fn () => $q->consume(fn () => false), $readErrors);
+show('consume', fn () => $q->consume(fn () => false), $socketErrors);
 
 [$cnn, $q, $envelope] = prepare(0);
-show('waitForConfirm', fn () => $q->getChannel()->waitForConfirm(1), $readErrors);
+show('waitForConfirm', fn () => $q->getChannel()->waitForConfirm(1), $socketErrors);
 
 [$cnn, $q, $envelope] = prepare(0);
-show('waitForBasicReturn', fn () => $q->getChannel()->waitForBasicReturn(1), $readErrors);
+show('waitForBasicReturn', fn () => $q->getChannel()->waitForBasicReturn(1), $socketErrors);
 ?>
 --EXPECT--
 ack: AMQPConnectionException: a socket error occurred
@@ -71,6 +73,6 @@ nack: AMQPConnectionException: a socket error occurred
 reject: AMQPConnectionException: a socket error occurred
 sendHeartbeat: AMQPConnectionException: a socket error occurred
 publish: AMQPConnectionException: a socket error occurred
-consume: AMQPQueueException: connection closed unexpectedly
-waitForConfirm: AMQPConnectionException: connection closed unexpectedly
-waitForBasicReturn: AMQPConnectionException: connection closed unexpectedly
+consume: AMQPQueueException: a socket error occurred
+waitForConfirm: AMQPConnectionException: a socket error occurred
+waitForBasicReturn: AMQPConnectionException: a socket error occurred
