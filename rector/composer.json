@@ -1,0 +1,21 @@
+{
+  "name": "php-amqp/rector",
+  "description": "Rector set migrating to the php-amqp 3.0 API",
+  "license": "PHP-3.01",
+  "require": {
+    "php": ">=8.2"
+  },
+  "autoload-dev": {
+    "classmap": [
+      "MigrateGlobalConstantsRector.php",
+      "RemoveDeprecatedClassImportsRector.php"
+    ],
+    "psr-4": {
+      "PhpAmqp\\Rector\\Tests\\": "tests/"
+    }
+  },
+  "require-dev": {
+    "rector/rector": "2.9.4",
+    "phpunit/phpunit": "11.5.58"
+  }
+}

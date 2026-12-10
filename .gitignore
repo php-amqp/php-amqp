@@ -45,6 +45,8 @@ CMakeLists.txt
 # CLion
 .idea/
 /vendor/
+/rector/vendor/
+/rector/.phpunit.cache
 
 /config.h.in~
 /configure~
