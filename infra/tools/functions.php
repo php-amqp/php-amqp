@@ -493,5 +493,5 @@ function gitTag(int $step, string $nextVersion): void
 
     executeCommand(sprintf("git tag %s -m '[RM] release %s'", $nextTag, $nextVersion));
 
-    printf("%d) Run \"git push origin %s\"\n", $step, $nextTag);
+    printf("%d) Run \"git push origin %s %s\"\n", $step, getCurrentBranch(), $nextTag);
 }
