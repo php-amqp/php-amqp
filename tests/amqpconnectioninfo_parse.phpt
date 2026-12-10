@@ -51,17 +51,18 @@ var_dump(
     $info->persistent
 );
 
-// Appendix A of the RabbitMQ URI specification, except the examples with an empty username, password or vhost, which
-// cannot connect and are rejected below
+// Appendix A of the RabbitMQ URI specification
 $examples = [
     'amqp://user:pass@host:10000/vhost',
     'amqp://user%61:%61pass@ho%61st:10000/v%2fhost',
     'amqp://',
     'amqp://user@',
     'amqp://user:pass@',
+    'amqp://:@/',
     'amqp://host',
     'amqp://:10000',
     'amqp:///vhost',
+    'amqp://host/',
     'amqp://host/%2f',
     'amqp://[::1]',
 ];
@@ -89,9 +90,6 @@ $invalid = [
     'amqp://[::1]x',
     'amqp://host/vhost#fragment',
     'amqp://host:99999',
-    'amqp://host/',
-    'amqp://:@/',
-    'amqp://user:@host',
     'amqp://broker.example.org/a/b',
     'amqp://broker.example.org?nope=1',
     'amqp://broker.example.org?heartbeat=often',
@@ -134,9 +132,11 @@ amqp://user%61:%61pass@ho%61st:10000/v%2fhost => 'usera' 'apass' 'hoast' 10000 '
 amqp:// => 'guest' 'guest' 'localhost' 5672 '/'
 amqp://user@ => 'user' 'guest' 'localhost' 5672 '/'
 amqp://user:pass@ => 'user' 'pass' 'localhost' 5672 '/'
+amqp://:@/ => '' '' 'localhost' 5672 ''
 amqp://host => 'guest' 'guest' 'host' 5672 '/'
 amqp://:10000 => 'guest' 'guest' 'localhost' 10000 '/'
 amqp:///vhost => 'guest' 'guest' 'localhost' 5672 'vhost'
+amqp://host/ => 'guest' 'guest' 'host' 5672 ''
 amqp://host/%2f => 'guest' 'guest' 'host' 5672 '/'
 amqp://[::1] => 'guest' 'guest' '::1' 5672 '/'
 AMQP\ConnectionInfo::parse(): Argument #1 ($connectionString) must be a valid amqp:// or amqps:// URI
@@ -148,9 +148,6 @@ AMQP\ConnectionInfo::parse(): Argument #1 ($connectionString) must be a valid am
 AMQP\ConnectionInfo::parse(): Argument #1 ($connectionString) must be a valid amqp:// or amqps:// URI
 AMQP\ConnectionInfo::parse(): Argument #1 ($connectionString) must be a valid amqp:// or amqps:// URI
 AMQP\ConnectionInfo::parse(): Argument #1 ($connectionString) component "port" must be between 1 and 65535
-AMQP\ConnectionInfo::parse(): Argument #1 ($connectionString) component "vhost" must be a non-empty string of at most 512 characters
-AMQP\ConnectionInfo::parse(): Argument #1 ($connectionString) component "login" must be a non-empty string of at most 1024 characters
-AMQP\ConnectionInfo::parse(): Argument #1 ($connectionString) component "password" must be a non-empty string of at most 1024 characters
 AMQP\ConnectionInfo::parse(): Argument #1 ($connectionString) must encode "/" in the vhost as %2F
 AMQP\ConnectionInfo::parse(): Argument #1 ($connectionString) contains unknown parameter "nope"
 AMQP\ConnectionInfo::parse(): Argument #1 ($connectionString) parameter "heartbeat" must be of type int, "often" given

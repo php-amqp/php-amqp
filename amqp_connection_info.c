@@ -201,23 +201,16 @@ static zend_string *php_amqp_connection_info_invalid_reason(php_amqp_connection_
                 );
             }
             return NULL;
+        /* The RabbitMQ URI specification allows empty values, e.g. amqp://host/ selects the empty vhost */
         case PHP_AMQP_INFO_VHOST:
-            if (!php_amqp_is_valid_identifier(Z_STR_P(value))) {
-                return zend_strpprintf(
-                    0,
-                    "must be a non-empty string of at most %d characters",
-                    PHP_AMQP_MAX_IDENTIFIER_LENGTH
-                );
+            if (Z_STRLEN_P(value) > PHP_AMQP_MAX_IDENTIFIER_LENGTH) {
+                return zend_strpprintf(0, "must be a string of at most %d characters", PHP_AMQP_MAX_IDENTIFIER_LENGTH);
             }
             return NULL;
         case PHP_AMQP_INFO_LOGIN:
         case PHP_AMQP_INFO_PASSWORD:
-            if (!php_amqp_is_valid_credential(Z_STR_P(value))) {
-                return zend_strpprintf(
-                    0,
-                    "must be a non-empty string of at most %d characters",
-                    PHP_AMQP_MAX_CREDENTIALS_LENGTH
-                );
+            if (Z_STRLEN_P(value) > PHP_AMQP_MAX_CREDENTIALS_LENGTH) {
+                return zend_strpprintf(0, "must be a string of at most %d characters", PHP_AMQP_MAX_CREDENTIALS_LENGTH);
             }
             return NULL;
         case PHP_AMQP_INFO_PORT:

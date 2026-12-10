@@ -131,7 +131,7 @@ ValueError: AMQP\ConnectionInfo::create(): Argument #1 ($parameters) key "port" 
 ValueError: AMQP\ConnectionInfo::create(): Argument #1 ($parameters) key "host" must be a non-empty string of at most 512 characters
 ValueError: AMQP\ConnectionInfo::create(): Argument #1 ($parameters) key "readTimeout" must be greater than or equal to 0
 ValueError: AMQP\ConnectionInfo::create(): Argument #1 ($parameters) key "maximumChannelCount" must be between 1 and 256
-ValueError: AMQP\ConnectionInfo::create(): Argument #1 ($parameters) key "login" must be a non-empty string of at most 1024 characters
+ValueError: AMQP\ConnectionInfo::create(): Argument #1 ($parameters) key "login" must be a string of at most 1024 characters
 Cannot modify readonly property AMQP\ConnectionInfo::$host
 Call to private AMQP\ConnectionInfo::__construct() from global scope
 Serialization of 'AMQP\ConnectionInfo' is not allowed
