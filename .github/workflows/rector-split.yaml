@@ -1,0 +1,46 @@
+name: Split Rector package
+
+# Mirrors rector/ to php-amqp/rector-amqp, the repository Packagist publishes php-amqp/rector-amqp from
+on:
+  push:
+    branches:
+      - latest
+    paths:
+      - rector/**
+    tags:
+      - v3.*
+      - v4.*
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rector-split
+  cancel-in-progress: false
+
+jobs:
+  split:
+    name: Split
+    runs-on: ubuntu-26.04
+    if: github.repository == 'php-amqp/php-amqp'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Split rector/
+        run: git subtree split --prefix=rector --branch=rector-split
+
+      # main is force pushed: squash merges rewrite the history of rector/, tags are never rewritten
+      - name: Push to php-amqp/rector-amqp
+        env:
+          TOKEN: ${{ secrets.RECTOR_AMQP_PUSH_TOKEN }}
+        run: |
+          remote="https://x-access-token:${TOKEN}@github.com/php-amqp/rector-amqp.git"
+          if test "$GITHUB_REF_TYPE" = "tag"; then
+            git push "$remote" "rector-split:refs/tags/${GITHUB_REF_NAME}"
+          else
+            git push --force "$remote" rector-split:main
+          fi

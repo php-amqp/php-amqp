@@ -1,21 +1,41 @@
 {
-  "name": "php-amqp/rector",
-  "description": "Rector set migrating to the php-amqp 3.0 API",
+  "name": "php-amqp/rector-amqp",
+  "description": "Rector rules migrating code between major versions of the php-amqp extension",
+  "type": "rector-extension",
+  "keywords": [
+    "rector",
+    "amqp",
+    "rabbitmq",
+    "upgrade"
+  ],
+  "homepage": "https://github.com/php-amqp/php-amqp",
   "license": "PHP-3.01",
+  "authors": [
+    {
+      "name": "Lars Strojny",
+      "email": "lstrojny@php.net",
+      "role": "lead"
+    }
+  ],
   "require": {
-    "php": ">=8.3"
+    "php": ">=8.3",
+    "rector/rector": "^2.0"
+  },
+  "require-dev": {
+    "phpunit/phpunit": "11.5.58"
+  },
+  "autoload": {
+    "psr-4": {
+      "PhpAmqp\\Rector\\": "src/"
+    }
   },
   "autoload-dev": {
-    "classmap": [
-      "MigrateGlobalConstantsRector.php",
-      "RemoveDeprecatedClassImportsRector.php"
-    ],
     "psr-4": {
       "PhpAmqp\\Rector\\Tests\\": "tests/"
     }
   },
-  "require-dev": {
-    "rector/rector": "2.9.4",
-    "phpunit/phpunit": "11.5.58"
+  "support": {
+    "issues": "https://github.com/php-amqp/php-amqp/issues",
+    "source": "https://github.com/php-amqp/php-amqp/tree/latest/rector"
   }
 }

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace PhpAmqp\Rector;
+namespace PhpAmqp\Rector\Rector;
 
 use PhpParser\Node;
 use PhpParser\Node\Stmt\Use_;

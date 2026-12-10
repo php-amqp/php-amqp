@@ -46,14 +46,19 @@ on the first request after a cache reset unless `opcache.record_warnings=1` is s
 
 ## Automated migration with Rector
 
-[`rector/php-amqp-3.0.php`](rector/php-amqp-3.0.php) is a [Rector](https://getrector.com) set renaming the deprecated
-classes and replacing the deprecated global constants with the flag classes and enums. Copy the `rector` directory into
-your project and add the set to your `rector.php`:
+[`php-amqp/rector-amqp`](https://github.com/php-amqp/rector-amqp) provides a [Rector](https://getrector.com) set
+renaming the deprecated classes and replacing the deprecated global constants with the flag enums and enums:
+
+```shell
+composer require --dev php-amqp/rector-amqp
+```
 
 ```php
+use PhpAmqp\Rector\Set\AmqpSetList;
+
 return RectorConfig::configure()
     ->withPaths([__DIR__ . '/src'])
-    ->withSets([__DIR__ . '/rector/php-amqp-3.0.php']);
+    ->withSets([AmqpSetList::AMQP_30]);
 ```
 
 Flag constants passed directly to a method taking flags become flag enums, e.g.
