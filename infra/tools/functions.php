@@ -15,7 +15,6 @@ use function file_get_contents;
 use function file_put_contents;
 use function ini_set;
 use function preg_match;
-use function realpath;
 use function simplexml_import_dom;
 use function strpos;
 use function sys_get_temp_dir;
@@ -155,10 +154,9 @@ function setDate(DateTimeImmutable $now): void
 
 function addFilesToPackageXml(SimpleXMLElement $dir, string $expression, string $role): void
 {
-    foreach (glob(BASE_DIR . $expression) as $file) {
-        $file = str_replace(realpath(BASE_DIR) . '/', '', realpath($file));
-
-        if ($file === 'config.h') {
+    $files = executeCommand('git ls-files -z -- ' . escapeshellarg(':(top,glob)' . $expression));
+    foreach (explode("\0", $files) as $file) {
+        if ($file === '' || $file === 'config.h') {
             continue;
         }
 
@@ -250,9 +248,48 @@ function setSourceVersion(string $nextVersion): void
     );
 }
 
+// The branch a release is cut from, e.g. develop-2.x for 2.x releases and develop-3.x for 3.x releases
+function getCurrentBranch(): string
+{
+    return executeCommand('git symbolic-ref --short HEAD');
+}
+
+// Releases are cut from the develop branch of their major version, from a checkout identical to the fetched branch so
+// the changelog describes the packaged code
+function assertReleaseBranch(string $version): void
+{
+    $branch = getCurrentBranch();
+
+    if (!preg_match('/^develop-(?P<major>\d+)\.x$/', $branch, $matches)) {
+        printf("Releases are cut from a develop-<major>.x branch, not from %s\n", $branch);
+        exit(1);
+    }
+
+    if ((int) explode('.', $version)[0] !== (int) $matches['major']) {
+        printf("Version %s does not belong on %s, check out develop-%d.x\n", $version, $branch, (int) $version);
+        exit(1);
+    }
+
+    $remote = 'origin/' . $branch;
+    if (executeCommand('git rev-parse HEAD') !== executeCommand(sprintf('git rev-parse %s', escapeshellarg($remote)))) {
+        printf("%s is not at %s, pull or push before releasing\n", $branch, $remote);
+        exit(1);
+    }
+
+    $changes = executeCommand('git status --porcelain --untracked-files=all');
+    if ($changes !== '') {
+        printf("Release requires a clean working tree. Commit or stash these changes first:\n%s\n", $changes);
+        exit(1);
+    }
+}
+
+// Only tags of the current branch: 2.x releases must not follow on from a 3.x tag
 function getPreviousVersion(): string
 {
-    $versions = array_map(static fn (string $v) => ltrim($v, 'v'), explode("\n", `git tag -l`));
+    $versions = array_map(
+        static fn (string $v) => ltrim($v, 'v'),
+        explode("\n", executeCommand('git tag --list --merged HEAD'))
+    );
     usort($versions, static fn (string $l, string $r) => version_compare($l, $r));
 
     return end($versions);
@@ -311,7 +348,7 @@ function getCommits(string $range): array
     return $commits;
 }
 
-function buildChangelog(string $nextTag, string $previousTag, string $until = 'origin/latest'): string
+function buildChangelog(string $nextTag, string $previousTag, string $until = 'HEAD'): string
 {
     $sections = array_fill_keys(array_keys(CHANGELOG_SECTIONS), []);
 
@@ -435,20 +472,20 @@ function validatePackage(): void
     executeCommand('pecl package-validate');
 }
 
-function peclPackage(int $step, string $nextVersion): void
+function peclPackage(string $nextVersion): string
 {
     executeCommand('pecl package');
 
     $archive = 'amqp-' . $nextVersion . '.tgz';
     if (!file_exists(BASE_DIR . $archive)) {
-        echo "Could find {$archive}\n";
+        echo "Could not find {$archive}\n";
         exit(1);
     }
 
-    printf("%d) Upload %s to PECL\n", $step, $archive);
+    return $archive;
 }
 
-function gitCommit(int $step, string $nextVersion, string $message): void
+function gitCommit(string $nextVersion, string $message): void
 {
     executeCommand(
         sprintf(
@@ -460,15 +497,13 @@ function gitCommit(int $step, string $nextVersion, string $message): void
             CHANGELOG_MD
         )
     );
-
-    printf("%d) Run \"git push origin latest\"\n", $step);
 }
 
-function gitTag(int $step, string $nextVersion): void
+function gitTag(string $nextVersion): string
 {
     $nextTag = versionToTag($nextVersion);
 
     executeCommand(sprintf("git tag %s -m '[RM] release %s'", $nextTag, $nextVersion));
 
-    printf("%d) Run \"git push origin %s\"\n", $step, $nextTag);
+    return $nextTag;
 }

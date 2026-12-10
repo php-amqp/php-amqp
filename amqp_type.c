@@ -71,29 +71,6 @@ amqp_bytes_t php_amqp_type_char_to_amqp_long(char const *cstr, size_t len)
     return result;
 }
 
-char *php_amqp_type_amqp_bytes_to_char(amqp_bytes_t bytes)
-{
-    /* We will need up to 4 chars per byte, plus the terminating 0 */
-    char *res = emalloc(bytes.len * 4 + 1);
-    uint8_t *data = bytes.bytes;
-    char *p = res;
-    size_t i;
-
-    for (i = 0; i < bytes.len; i++) {
-        if (data[i] >= 32 && data[i] != 127) {
-            *p++ = data[i];
-        } else {
-            *p++ = '\\';
-            *p++ = '0' + (data[i] >> 6);
-            *p++ = '0' + (data[i] >> 3 & 0x7);
-            *p++ = '0' + (data[i] & 0x7);
-        }
-    }
-
-    *p = 0;
-    return res;
-}
-
 void php_amqp_type_zval_to_amqp_container_internal(zval *array, amqp_field_value_t **field_ptr, zend_ulong depth)
 {
     HashTable *ht;

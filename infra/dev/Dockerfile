@@ -29,7 +29,13 @@ RUN apt-get install -yqq clang-format-23
 FROM debianish AS ubuntu-php
 RUN apt-get install -yqq software-properties-common
 RUN add-apt-repository ppa:ondrej/php
-RUN sed -e "s:main:main main/debug:" -i /etc/apt/sources.list.d/ondrej-*.list
+# Noble writes the PPA as a deb822 .sources file, older releases as a one-line .list file
+RUN for f in /etc/apt/sources.list.d/ondrej-*; do \
+      case "$f" in \
+        *.list) sed -e "s:main:main main/debug:" -i "$f" ;; \
+        *.sources) sed -e "s:^Components\: main$:Components\: main main/debug:" -i "$f" ;; \
+      esac; \
+    done
 RUN apt-get update -yqq
 ARG php_version
 RUN apt-get install -yqq php${php_version}-dev php${php_version}-common-dbgsym php${php_version}-cli-dbgsym

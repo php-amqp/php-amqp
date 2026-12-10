@@ -964,7 +964,7 @@ static PHP_METHOD(amqp_channel_class, commitTransaction)
     PHP_AMQP_NOPARAMS()
 
     channel_resource = PHP_AMQP_GET_CHANNEL_RESOURCE(getThis());
-    PHP_AMQP_VERIFY_CHANNEL_RESOURCE(channel_resource, "Could not start the transaction.");
+    PHP_AMQP_VERIFY_CHANNEL_RESOURCE(channel_resource, "Could not commit the transaction.");
 
     amqp_tx_commit(channel_resource->connection_resource->connection_state, channel_resource->channel_id);
 

@@ -17,7 +17,8 @@ function sortByName(array $array): array
     return $array;
 }
 
-function getTypeMetadata(?ReflectionType $type): ?array
+// PHP 8.5 reports self in user classes as the class name, internal classes keep self
+function getTypeMetadata(?ReflectionType $type, string $class): ?array
 {
     if ($type == null) {
         return [
@@ -29,7 +30,7 @@ function getTypeMetadata(?ReflectionType $type): ?array
 
     if ($type instanceof ReflectionNamedType) {
         return [
-            'name' => $type->getName(),
+            'name' => strcasecmp($type->getName(), 'self') === 0 ? $class : $type->getName(),
             'nullable' => $type->allowsNull(),
             'builtin' => $type->isBuiltin(),
         ];
@@ -38,7 +39,7 @@ function getTypeMetadata(?ReflectionType $type): ?array
     if ($type instanceof ReflectionUnionType || $type instanceof ReflectionIntersectionType) {
         return [
             'type' => $type instanceof ReflectionUnionType ? 'union' : 'intersection',
-            'types' => array_map('getTypeMetadata', $type->getTypes()),
+            'types' => array_map(static fn (ReflectionType $t) => getTypeMetadata($t, $class), $type->getTypes()),
         ];
     }
 
@@ -114,7 +115,7 @@ function getClassMetadata(string $class): array
             'static' => $method->isStatic(),
             'parameterCount' => $method->getNumberOfParameters(),
             'requiredParameterCount' => $method->getNumberOfRequiredParameters(),
-            'return' => getTypeMetadata($method->getReturnType()),
+            'return' => getTypeMetadata($method->getReturnType(), $refl->getName()),
             'parameters' => [],
         ];
 
@@ -196,7 +197,7 @@ function getClassMetadata(string $class): array
                 'method' => $class . '::' . $method->getName(),
                 'name' => sprintf('$%s', $parameter->getName()),
                 'default' => $default,
-                'type' => getTypeMetadata($parameter->getType()),
+                'type' => getTypeMetadata($parameter->getType(), $refl->getName()),
                 'byRef' => $parameter->isPassedByReference(),
             ];
         }
@@ -212,7 +213,7 @@ function getClassMetadata(string $class): array
             error('Property %s::%s contains underscore', $class, $property->getName());
         }
         $default = $property->isDefault() ? normalizeValue($property->getDefaultValue()) : 'none';
-        $propertyTypeMetadata = getTypeMetadata($property->getType());
+        $propertyTypeMetadata = getTypeMetadata($property->getType(), $refl->getName());
         if ($propertyTypeMetadata === null) {
             error('Property %s::%s has no type declared', $class, $property->getName());
         }

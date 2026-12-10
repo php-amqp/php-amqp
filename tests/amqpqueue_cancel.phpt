@@ -8,6 +8,11 @@ elseif (getenv("SKIP_SLOW_TESTS")) print "skip slow test and SKIP_SLOW_TESTS is 
 ?>
 --FILE--
 <?php
+// Unique names so that parallel runs against the same broker do not consume each other's messages
+$suffix = bin2hex(random_bytes(8));
+define('TEST_CANCEL_EXCHANGE', 'test_cancel_exchange_' . $suffix);
+define('TEST_CANCEL_QUEUE', 'test_cancel_queue_' . $suffix);
+
 function create_connection() {
 	$cnn = new AMQPConnection();
 	$cnn->setHost(getenv('PHP_AMQP_HOST'));
@@ -23,7 +28,7 @@ function create_channel($cnn) {
 
 function create_exchange($channel) {
 	$exchange = new AMQP\Exchange($channel);
-	$exchange->setName('test_cancel_exchange');
+	$exchange->setName(TEST_CANCEL_EXCHANGE);
 	$exchange->setType(AMQP\ExchangeType::Direct);
 	$exchange->declareExchange();
 	return $exchange;
@@ -31,10 +36,10 @@ function create_exchange($channel) {
 
 function create_queue($channel) {
 	$queue = new AMQP\Queue($channel);
-	$queue->setName('test_cancel_queue');
+	$queue->setName(TEST_CANCEL_QUEUE);
 	$queue->setFlags(AMQP\Flags\None::Flag);
 	$queue->declareQueue();
-	$queue->bind('test_cancel_exchange', 'test_cancel_routing_key');
+	$queue->bind(TEST_CANCEL_EXCHANGE, 'test_cancel_routing_key');
 	return $queue;
 }
 
