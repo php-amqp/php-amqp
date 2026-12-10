@@ -9,8 +9,10 @@ if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 foreach (['true', 'OFF', 'Yes', '0', true, false] as $v) {
     var_dump((new AMQPConnection(['verify' => $v]))->getVerify());
 }
-ini_set('amqp.verify', 'on');
-var_dump((new AMQPConnection())->getVerify());
+foreach (['on', 'off', 'Yes', '0'] as $v) {
+    ini_set('amqp.verify', $v);
+    var_dump((new AMQPConnection())->getVerify(), AMQP\ConnectionInfo::create([])->tlsVerification);
+}
 var_dump(ini_set('amqp.verify', 'maybe'), ini_set('amqp.sasl_method', '7'));
 foreach ([['verify'=>'maybe'], ['sasl_method'=>7], ['sasl_method'=>'plain?'], ['read_timeout'=>INF]] as $option) {
     try { new AMQPConnection($option); } catch (AMQP\ConnectionException $e) { echo "rejected\n"; }
@@ -24,6 +26,13 @@ bool(false)
 bool(true)
 bool(false)
 bool(true)
+bool(true)
+bool(false)
+bool(false)
+bool(true)
+bool(true)
+bool(false)
+bool(false)
 bool(false)
 bool(false)
 rejected

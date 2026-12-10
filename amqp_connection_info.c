@@ -158,7 +158,11 @@ static void php_amqp_connection_info_defaults(zval *values)
         &values[PHP_AMQP_INFO_TLS_CLIENT_CERTIFICATE_KEY],
         zend_ini_string_literal("amqp.key")
     );
-    ZVAL_BOOL(&values[PHP_AMQP_INFO_TLS_VERIFICATION], zend_ini_long_literal("amqp.verify") != 0);
+    bool verify = true;
+    const char *verify_setting = zend_ini_string_literal("amqp.verify");
+    /* The INI handler has already validated this setting. */
+    php_amqp_parse_verify(verify_setting, strlen(verify_setting), &verify);
+    ZVAL_BOOL(&values[PHP_AMQP_INFO_TLS_VERIFICATION], verify);
     ZVAL_FALSE(&values[PHP_AMQP_INFO_PERSISTENT]);
 }
 
@@ -234,6 +238,14 @@ static zend_string *php_amqp_connection_info_invalid_reason(php_amqp_connection_
         case PHP_AMQP_INFO_MAXIMUM_CHANNEL_COUNT:
             if (!php_amqp_is_valid_channel_max(Z_LVAL_P(value))) {
                 return zend_strpprintf(0, "must be between 1 and %d", PHP_AMQP_DEFAULT_CHANNEL_MAX);
+            }
+            return NULL;
+        case PHP_AMQP_INFO_TLS_CA_CERTIFICATE:
+        case PHP_AMQP_INFO_TLS_CLIENT_CERTIFICATE:
+        case PHP_AMQP_INFO_TLS_CLIENT_CERTIFICATE_KEY:
+            /* An empty path would silently select a plain TCP connection */
+            if (Z_TYPE_P(value) == IS_STRING && Z_STRLEN_P(value) == 0) {
+                return zend_string_init(ZEND_STRL("must not be an empty string"), 0);
             }
             return NULL;
         default:
