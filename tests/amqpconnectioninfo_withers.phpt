@@ -88,8 +88,8 @@ NULL
 NULL
 AMQP\ConnectionInfo::host(): Argument #1 ($host) must be a non-empty string of at most 512 characters
 AMQP\ConnectionInfo::port(): Argument #1 ($port) must be between 1 and 65535
-AMQP\ConnectionInfo::vhost(): Argument #1 ($vhost) must be at most 512 characters
-AMQP\ConnectionInfo::password(): Argument #1 ($password) must be at most 1024 characters
+AMQP\ConnectionInfo::vhost(): Argument #1 ($vhost) must be a non-empty string of at most 512 characters
+AMQP\ConnectionInfo::password(): Argument #1 ($password) must be a non-empty string of at most 1024 characters
 AMQP\ConnectionInfo::readTimeout(): Argument #1 ($readTimeout) must be greater than or equal to 0
 AMQP\ConnectionInfo::heartbeatInterval(): Argument #1 ($heartbeatInterval) must be between 0 and 2147483647
 AMQP\ConnectionInfo::maximumFrameSize(): Argument #1 ($maximumFrameSize) must be between 1 and 2147483647

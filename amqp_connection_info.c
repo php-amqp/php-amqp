@@ -203,13 +203,21 @@ static zend_string *php_amqp_connection_info_invalid_reason(php_amqp_connection_
             return NULL;
         case PHP_AMQP_INFO_VHOST:
             if (!php_amqp_is_valid_identifier(Z_STR_P(value))) {
-                return zend_strpprintf(0, "must be at most %d characters", PHP_AMQP_MAX_IDENTIFIER_LENGTH);
+                return zend_strpprintf(
+                    0,
+                    "must be a non-empty string of at most %d characters",
+                    PHP_AMQP_MAX_IDENTIFIER_LENGTH
+                );
             }
             return NULL;
         case PHP_AMQP_INFO_LOGIN:
         case PHP_AMQP_INFO_PASSWORD:
             if (!php_amqp_is_valid_credential(Z_STR_P(value))) {
-                return zend_strpprintf(0, "must be at most %d characters", PHP_AMQP_MAX_CREDENTIALS_LENGTH);
+                return zend_strpprintf(
+                    0,
+                    "must be a non-empty string of at most %d characters",
+                    PHP_AMQP_MAX_CREDENTIALS_LENGTH
+                );
             }
             return NULL;
         case PHP_AMQP_INFO_PORT:
@@ -960,13 +968,14 @@ static bool php_amqp_connection_info_parse_query(zval *values, char *query)
 static bool php_amqp_connection_info_assign_url_part(
     zval *values,
     php_amqp_connection_info_field field,
-    zend_string *part,
+    const char *part,
+    size_t part_len,
     bool decode
 )
 {
     zval value;
 
-    ZVAL_STR(&value, zend_string_init(ZSTR_VAL(part), ZSTR_LEN(part), 0));
+    ZVAL_STRINGL(&value, part, part_len);
     if (decode) {
         Z_STRLEN(value) = php_raw_url_decode(Z_STRVAL(value), Z_STRLEN(value));
     }
@@ -980,93 +989,174 @@ static bool php_amqp_connection_info_assign_url_part(
     );
 }
 
+/* Parses "[user[:password]@]host[:port]" as in the RabbitMQ URI specification, absent components keep the defaults */
+static bool php_amqp_connection_info_parse_authority(zval *values, const char *authority, size_t authority_len)
+{
+    const char *end = authority + authority_len;
+    const char *host = authority;
+    const char *host_end;
+    const char *at = zend_memrchr(authority, '@', authority_len);
+
+    if (at) {
+        const char *colon = memchr(authority, ':', at - authority);
+
+        if (!php_amqp_connection_info_assign_url_part(
+                values,
+                PHP_AMQP_INFO_LOGIN,
+                authority,
+                (colon ? colon : at) - authority,
+                true
+            )) {
+            return false;
+        }
+
+        if (colon && !php_amqp_connection_info_assign_url_part(
+                         values,
+                         PHP_AMQP_INFO_PASSWORD,
+                         colon + 1,
+                         at - colon - 1,
+                         true
+                     )) {
+            return false;
+        }
+
+        host = at + 1;
+    }
+
+    if (host < end && *host == '[') {
+        /* IPv6 literal */
+        const char *bracket = memchr(host, ']', end - host);
+
+        if (!bracket || (bracket + 1 < end && bracket[1] != ':')) {
+            zend_argument_value_error(1, "must be a valid amqp:// or amqps:// URI");
+            return false;
+        }
+
+        if (!php_amqp_connection_info_assign_url_part(
+                values,
+                PHP_AMQP_INFO_HOST,
+                host + 1,
+                bracket - host - 1,
+                false
+            )) {
+            return false;
+        }
+
+        host_end = bracket + 1;
+    } else {
+        host_end = memchr(host, ':', end - host);
+        if (!host_end) {
+            host_end = end;
+        }
+
+        if (host_end > host &&
+            !php_amqp_connection_info_assign_url_part(values, PHP_AMQP_INFO_HOST, host, host_end - host, true)) {
+            return false;
+        }
+    }
+
+    /* An empty port keeps the default */
+    if (host_end + 1 < end) {
+        const char *port = host_end + 1;
+        zend_long port_value = 0;
+
+        for (const char *digit = port; digit < end; digit++) {
+            if (*digit < '0' || *digit > '9') {
+                zend_argument_value_error(1, "must be a valid amqp:// or amqps:// URI");
+                return false;
+            }
+            if (port_value <= PHP_AMQP_MAX_PORT) {
+                port_value = port_value * 10 + (*digit - '0');
+            }
+        }
+
+        zval value;
+        ZVAL_LONG(&value, port_value);
+        if (!php_amqp_connection_info_assign(values, PHP_AMQP_INFO_PORT, &value, "component", "port")) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
 /* {{{ proto AMQP\ConnectionInfo AMQP\ConnectionInfo::parse(string connectionString)
 Create connection info from an amqp:// or amqps:// URI */
 static PHP_METHOD(amqp_connection_info_class, parse)
 {
     zend_string *connection_string;
     zval values[PHP_AMQP_INFO_FIELD_COUNT];
-    php_url *url;
+    const char *uri, *end, *authority, *authority_end, *path, *query;
     bool tls;
 
     if (zend_parse_parameters(ZEND_NUM_ARGS(), "S", &connection_string) == FAILURE) {
         RETURN_THROWS();
     }
 
-    url = php_url_parse_ex(ZSTR_VAL(connection_string), ZSTR_LEN(connection_string));
-    if (!url || !url->scheme) {
-        if (url) {
-            php_url_free(url);
-        }
+    uri = ZSTR_VAL(connection_string);
+    end = uri + ZSTR_LEN(connection_string);
+
+    const char *colon = memchr(uri, ':', ZSTR_LEN(connection_string));
+    if (!colon || colon == uri) {
         zend_argument_value_error(1, "must be a valid amqp:// or amqps:// URI");
         RETURN_THROWS();
     }
 
-    if (zend_string_equals_literal_ci(url->scheme, "amqps")) {
+    if (zend_binary_strcasecmp(uri, colon - uri, ZEND_STRL("amqps")) == 0) {
         tls = true;
-    } else if (zend_string_equals_literal_ci(url->scheme, "amqp")) {
+    } else if (zend_binary_strcasecmp(uri, colon - uri, ZEND_STRL("amqp")) == 0) {
         tls = false;
     } else {
-        php_url_free(url);
         zend_argument_value_error(1, "must use the amqp or amqps scheme");
         RETURN_THROWS();
     }
+
+    if (end - colon < 3 || colon[1] != '/' || colon[2] != '/' || memchr(uri, '#', ZSTR_LEN(connection_string))) {
+        zend_argument_value_error(1, "must be a valid amqp:// or amqps:// URI");
+        RETURN_THROWS();
+    }
+
+    authority = colon + 3;
+    query = memchr(authority, '?', end - authority);
+    if (!query) {
+        query = end;
+    }
+    path = memchr(authority, '/', query - authority);
+    authority_end = path ? path : query;
 
     php_amqp_connection_info_defaults(values);
 
     if (tls) {
         zval_ptr_dtor(&values[PHP_AMQP_INFO_PORT]);
         ZVAL_LONG(&values[PHP_AMQP_INFO_PORT], 5671);
-    }
-
-    if (url->port) {
-        zval_ptr_dtor(&values[PHP_AMQP_INFO_PORT]);
-        ZVAL_LONG(&values[PHP_AMQP_INFO_PORT], url->port);
-    }
-
-    zend_string *host = url->host;
-    if (host && ZSTR_LEN(host) > 2 && ZSTR_VAL(host)[0] == '[' && ZSTR_VAL(host)[ZSTR_LEN(host) - 1] == ']') {
-        /* IPv6 literal */
-        host = zend_string_init(ZSTR_VAL(host) + 1, ZSTR_LEN(host) - 2, 0);
-        zend_string_release(url->host);
-        url->host = host;
-    }
-
-    if (url->host && !php_amqp_connection_info_assign_url_part(values, PHP_AMQP_INFO_HOST, url->host, false)) {
-        goto error;
-    }
-
-    if (url->user && !php_amqp_connection_info_assign_url_part(values, PHP_AMQP_INFO_LOGIN, url->user, true)) {
-        goto error;
-    }
-
-    if (url->pass && !php_amqp_connection_info_assign_url_part(values, PHP_AMQP_INFO_PASSWORD, url->pass, true)) {
-        goto error;
-    }
-
-    /* An empty path keeps the default vhost, "/%2F" selects the vhost named "/" */
-    if (url->path && ZSTR_LEN(url->path) > 1) {
-        if (memchr(ZSTR_VAL(url->path) + 1, '/', ZSTR_LEN(url->path) - 1)) {
-            zend_argument_value_error(1, "must encode \"/\" in the vhost as %%2F");
-            goto error;
-        }
-
-        zend_string *vhost = zend_string_init(ZSTR_VAL(url->path) + 1, ZSTR_LEN(url->path) - 1, 0);
-        bool assigned = php_amqp_connection_info_assign_url_part(values, PHP_AMQP_INFO_VHOST, vhost, true);
-        zend_string_release(vhost);
-
-        if (!assigned) {
-            goto error;
-        }
-    }
-
-    if (tls) {
         zval_ptr_dtor(&values[PHP_AMQP_INFO_TLS_DEFAULT_CA_CERTIFICATES]);
         ZVAL_TRUE(&values[PHP_AMQP_INFO_TLS_DEFAULT_CA_CERTIFICATES]);
     }
 
-    if (url->query && !php_amqp_connection_info_parse_query(values, ZSTR_VAL(url->query))) {
+    if (!php_amqp_connection_info_parse_authority(values, authority, authority_end - authority)) {
         goto error;
+    }
+
+    /* No path keeps the default vhost, "/" selects the empty vhost and "/%2F" the vhost named "/" */
+    if (path) {
+        if (memchr(path + 1, '/', query - path - 1)) {
+            zend_argument_value_error(1, "must encode \"/\" in the vhost as %%2F");
+            goto error;
+        }
+
+        if (!php_amqp_connection_info_assign_url_part(values, PHP_AMQP_INFO_VHOST, path + 1, query - path - 1, true)) {
+            goto error;
+        }
+    }
+
+    if (query < end) {
+        char *query_copy = estrndup(query + 1, end - query - 1);
+        bool parsed = php_amqp_connection_info_parse_query(values, query_copy);
+        efree(query_copy);
+
+        if (!parsed) {
+            goto error;
+        }
     }
 
     if (tls && Z_TYPE(values[PHP_AMQP_INFO_TLS_CA_CERTIFICATE]) == IS_STRING) {
@@ -1074,13 +1164,11 @@ static PHP_METHOD(amqp_connection_info_class, parse)
         ZVAL_FALSE(&values[PHP_AMQP_INFO_TLS_DEFAULT_CA_CERTIFICATES]);
     }
 
-    php_url_free(url);
     php_amqp_connection_info_build(values, return_value);
     php_amqp_connection_info_values_dtor(values);
     return;
 
 error:
-    php_url_free(url);
     php_amqp_connection_info_values_dtor(values);
     RETURN_THROWS();
 }
