@@ -38,6 +38,6 @@ try {
 ?>
 =DONE=
 --EXPECT--
-AMQP\ExchangeException
-AMQP\ChannelException
+AMQP\Exceptions\ExchangeException
+AMQP\Exceptions\ChannelException
 =DONE=

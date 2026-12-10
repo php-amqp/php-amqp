@@ -41,7 +41,7 @@ final class Consumer
     {
         try {
             $envelope = $this->queue->get();
-        } catch (\AMQP\QueueException $e) {
+        } catch (\AMQP\Exceptions\QueueException $e) {
             return null;
         }
 

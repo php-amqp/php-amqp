@@ -13,7 +13,7 @@ if (!extension_loaded("amqp")) {
         $cnn->connect();
         $ch = new AMQP\Channel($cnn);
         $ch->setGlobalPrefetchSize(123);
-    } catch (AMQP\ConnectionException $e) {
+    } catch (AMQP\Exceptions\ConnectionException $e) {
         if ($e->getCode() === 540 && strpos($e->getMessage(), "NOT_IMPLEMENTED") !== false) {
             print "skip prefetch size is not supported by the AMQP server";
         }

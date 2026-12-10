@@ -7,30 +7,30 @@ if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 --FILE--
 <?php
 
-$timestamp = new AMQP\Timestamp(100000);
+$timestamp = new AMQP\Values\Timestamp(100000);
 var_dump($timestamp->getTimestamp(), (string) $timestamp);
 var_dump($timestamp === $timestamp->toAmqpValue());
-var_dump($timestamp instanceof AMQP\Value);
+var_dump($timestamp instanceof AMQP\Values\Value);
 
-$timestamp = new AMQP\Timestamp(100000.1);
+$timestamp = new AMQP\Values\Timestamp(100000.1);
 var_dump($timestamp->getTimestamp(), (string) $timestamp);
 
 try {
-    new AMQP\Timestamp(AMQP\Timestamp::MIN - 1);
-} catch (AMQP\ValueException $e) {
+    new AMQP\Values\Timestamp(AMQP\Values\Timestamp::MIN - 1);
+} catch (AMQP\Exceptions\ValueException $e) {
     echo $e->getMessage() . "\n";
 }
 
 try {
-    new AMQP\Timestamp(INF);
-} catch (AMQP\ValueException $e) {
+    new AMQP\Values\Timestamp(INF);
+} catch (AMQP\Exceptions\ValueException $e) {
     echo $e->getMessage() . "\n";
 }
 
 var_dump((new ReflectionClass("AMQPTimestamp"))->isFinal());
 
-var_dump(number_format(AMQP\Timestamp::MAX, 0, '.', '_'));
-var_dump(AMQP\Timestamp::MIN);
+var_dump(number_format(AMQP\Values\Timestamp::MAX, 0, '.', '_'));
+var_dump(AMQP\Values\Timestamp::MIN);
 ?>
 
 ==END==

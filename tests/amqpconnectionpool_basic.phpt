@@ -36,13 +36,13 @@ echo 'after disconnect: ', $connection === $pool->connect($info) ? 'same' : 'oth
 
 try {
     new Channel($connection);
-} catch (AMQP\ConnectionException $e) {
+} catch (AMQP\Exceptions\ConnectionException $e) {
     echo get_class($e), ': ', $e->getMessage(), PHP_EOL;
 }
 
 try {
     $pool->connect($info->port(1));
-} catch (AMQP\ConnectionException $e) {
+} catch (AMQP\Exceptions\ConnectionException $e) {
     echo get_class($e), ': ', $e->getMessage(), PHP_EOL;
 }
 
@@ -79,8 +79,8 @@ int(0)
 int(10)
 bool(true)
 after disconnect: other
-AMQP\ConnectionException: Could not create channel. No connection available.
-AMQP\ConnectionException: Socket error: could not connect to host%s
+AMQP\Exceptions\ConnectionException: Could not create channel. No connection available.
+AMQP\Exceptions\ConnectionException: Socket error: could not connect to host%s
 Call to private AMQP\Connection::__construct() from global scope
 Trying to clone an uncloneable object of class AMQP\ConnectionPool
 Trying to clone an uncloneable object of class AMQP\Connection

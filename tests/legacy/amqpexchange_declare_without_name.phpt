@@ -28,4 +28,4 @@ try {
 }
 ?>
 --EXPECTF--
-AMQP\ExchangeException(0): Could not declare exchange. Exchanges must have a name.
+AMQP\Exceptions\ExchangeException(0): Could not declare exchange. Exchanges must have a name.

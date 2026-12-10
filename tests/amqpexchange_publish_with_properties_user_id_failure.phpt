@@ -24,7 +24,7 @@ echo "Connection ", $cnn->isConnected() ? 'connected' : 'disconnected', PHP_EOL;
 try {
     // NOTE: basic.publish is asynchronous, so ...
     var_dump($ex->publish('message', 'routing.key', AMQP\Flags\None::Flag, array('user_id' => 'unknown-' . bin2hex(random_bytes(32)))));
-} catch (AMQP\Exception $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), "({$e->getCode()}): ", $e->getMessage(), PHP_EOL;
 }
 
@@ -39,7 +39,7 @@ try {
     $q->declareQueue();
 
     echo "Queue declared", PHP_EOL;
-} catch (AMQP\Exception $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), "({$e->getCode()}): ", $e->getMessage(), PHP_EOL;
 }
 
@@ -53,6 +53,6 @@ Connection connected
 NULL
 Channel connected
 Connection connected
-AMQP\QueueException(406): Server channel error: 406, message: PRECONDITION_FAILED - user_id property set to 'unknown-%s' but authenticated user was 'guest'
+AMQP\Exceptions\QueueException(406): Server channel error: 406, message: PRECONDITION_FAILED - user_id property set to 'unknown-%s' but authenticated user was 'guest'
 Channel disconnected
 Connection connected

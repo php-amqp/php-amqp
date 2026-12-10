@@ -36,6 +36,6 @@ echo "Connection ", $cnn->isConnected() ? 'connected' : 'disconnected', PHP_EOL;
 --EXPECTF--
 Channel connected
 Connection connected
-AMQP\ExchangeException(%d): %s - unknown exchange type 'invalid_exchange_type'
+AMQP\Exceptions\ExchangeException(%d): %s - unknown exchange type 'invalid_exchange_type'
 Channel disconnected
 Connection connected

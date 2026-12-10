@@ -27,7 +27,7 @@ var_dump($connection->isConnected(), $connection->getUsedChannels());
 // A persistent connection is checked out by one pool at a time
 try {
     (new ConnectionPool())->connect($info);
-} catch (AMQP\ConnectionException $e) {
+} catch (AMQP\Exceptions\ConnectionException $e) {
     echo $e->getMessage(), PHP_EOL;
 }
 

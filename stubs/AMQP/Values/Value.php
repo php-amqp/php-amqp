@@ -1,6 +1,6 @@
 <?php
 
-namespace AMQP;
+namespace AMQP\Values;
 
 /**
  * Interface representing AMQP values

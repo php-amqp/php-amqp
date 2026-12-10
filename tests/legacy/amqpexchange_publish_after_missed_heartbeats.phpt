@@ -52,7 +52,7 @@ $q->delete();
 ?>
 ==DONE==
 --EXPECT--
-AMQP\ConnectionException: connection closed unexpectedly
+AMQP\Exceptions\ConnectionException: connection closed unexpectedly
 bool(false)
 message 1
 message 3

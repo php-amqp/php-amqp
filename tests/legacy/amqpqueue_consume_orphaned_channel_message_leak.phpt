@@ -91,6 +91,6 @@ unlink($proxyFile);
 ?>
 ==DONE==
 --EXPECT--
-AMQP\QueueException: Orphaned channel. Please, report a bug.
+AMQP\Exceptions\QueueException: Orphaned channel. Please, report a bug.
 bool(true)
 ==DONE==

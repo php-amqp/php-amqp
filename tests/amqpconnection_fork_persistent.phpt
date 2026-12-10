@@ -27,7 +27,7 @@ $pid = pcntl_fork();
 if ($pid === 0) {
     try {
         $ex->publish('from child inherited channel', $q->getName());
-    } catch (AMQP\Exception $e) {
+    } catch (AMQP\Exceptions\Exception $e) {
         echo 'child: inherited channel: ', get_class($e), PHP_EOL;
     }
 
@@ -56,7 +56,7 @@ $q->delete();
 $cnn->pdisconnect();
 ?>
 --EXPECT--
-child: inherited channel: AMQP\ConnectionException
+child: inherited channel: AMQP\Exceptions\ConnectionException
 child: own connected: true
 child: inherited connected: false
 child exit code: 0

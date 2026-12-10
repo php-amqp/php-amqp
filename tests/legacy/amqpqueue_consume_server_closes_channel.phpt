@@ -35,7 +35,7 @@ $sibling->qos(0, 3);
 ?>
 ==DONE==
 --EXPECTF--
-AMQP\Exception: Server channel error: 406, message: PRECONDITION_FAILED - unknown delivery tag %d
+AMQP\Exceptions\Exception: Server channel error: 406, message: PRECONDITION_FAILED - unknown delivery tag %d
 bool(false)
 bool(true)
 bool(true)

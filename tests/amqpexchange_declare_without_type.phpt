@@ -21,9 +21,9 @@ $ex->setName($exchangge_name);
 try {
     $ex->declareExchange();
     echo 'Exchange declared', PHP_EOL;
-} catch (AMQP\Exception $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), "({$e->getCode()}): ", $e->getMessage(), PHP_EOL;
 }
 ?>
 --EXPECTF--
-AMQP\ExchangeException(0): Could not declare exchange. Exchanges must have a type.
+AMQP\Exceptions\ExchangeException(0): Could not declare exchange. Exchanges must have a type.

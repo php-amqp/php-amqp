@@ -17,24 +17,24 @@ Three old classes are not aliases but separate, deprecated classes keeping their
   the [flag enums](#flags) instead. An `AMQPQueue` is not an `AMQP\Queue`, so code passing queues or exchanges
   between functions needs to move to the new names together.
 
-| Old name                  | New name                   |
-|---------------------------|----------------------------|
-| `AMQPBasicProperties`     | `AMQP\BasicProperties`     |
-| `AMQPChannel`             | `AMQP\Channel`             |
-| `AMQPChannelException`    | `AMQP\ChannelException`    |
-| `AMQPConnectionException` | `AMQP\ConnectionException` |
-| `AMQPConnectionIO`        | `AMQP\ConnectionIO`        |
-| `AMQPDecimal`             | `AMQP\Decimal`             |
-| `AMQPEnvelope`            | `AMQP\Envelope`            |
-| `AMQPEnvelopeException`   | `AMQP\EnvelopeException`   |
-| `AMQPException`           | `AMQP\Exception`           |
-| `AMQPExchange`            | `AMQP\Exchange` (separate class) |
-| `AMQPExchangeException`   | `AMQP\ExchangeException`   |
-| `AMQPQueue`               | `AMQP\Queue` (separate class)    |
-| `AMQPQueueException`      | `AMQP\QueueException`      |
-| `AMQPTimestamp`           | `AMQP\Timestamp`           |
-| `AMQPValue`               | `AMQP\Value`               |
-| `AMQPValueException`      | `AMQP\ValueException`      |
+| Old name                  | New name                              |
+|---------------------------|---------------------------------------|
+| `AMQPBasicProperties`     | `AMQP\BasicProperties`                |
+| `AMQPChannel`             | `AMQP\Channel`                        |
+| `AMQPChannelException`    | `AMQP\Exceptions\ChannelException`    |
+| `AMQPConnectionException` | `AMQP\Exceptions\ConnectionException` |
+| `AMQPConnectionIO`        | `AMQP\ConnectionIO`                   |
+| `AMQPDecimal`             | `AMQP\Values\Decimal`                 |
+| `AMQPEnvelope`            | `AMQP\Envelope`                       |
+| `AMQPEnvelopeException`   | `AMQP\Exceptions\EnvelopeException`   |
+| `AMQPException`           | `AMQP\Exceptions\Exception`           |
+| `AMQPExchange`            | `AMQP\Exchange` (separate class)      |
+| `AMQPExchangeException`   | `AMQP\Exceptions\ExchangeException`   |
+| `AMQPQueue`               | `AMQP\Queue` (separate class)         |
+| `AMQPQueueException`      | `AMQP\Exceptions\QueueException`      |
+| `AMQPTimestamp`           | `AMQP\Values\Timestamp`               |
+| `AMQPValue`               | `AMQP\Values\Value`                   |
+| `AMQPValueException`      | `AMQP\Exceptions\ValueException`      |
 
 Code using an old name raises `E_DEPRECATED` when it is compiled, e.g. "Class AMQPQueue is deprecated, use AMQP\Queue
 instead". The check covers `new`, `catch`, `instanceof`, type declarations, `extends`/`implements`, `::class`, static
@@ -72,8 +72,8 @@ everywhere the constant did. Drop `->value` where a method accepts the enum.
 ### Breaking: class names in output
 
 `get_class()`, `::class` on an instance, `var_dump()`, `var_export()`, reflection and error messages report the new
-names, e.g. `get_class($e)` returns `AMQP\QueueException` instead of `AMQPQueueException`. Code comparing class name
-strings needs to be updated, `instanceof` checks do not.
+names, e.g. `get_class($e)` returns `AMQP\Exceptions\QueueException` instead of `AMQPQueueException`. Code comparing
+class name strings needs to be updated, `instanceof` checks do not.
 
 ### Unserializing data written by 2.x
 

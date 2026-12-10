@@ -45,13 +45,13 @@ try {
         }
         closeConnectionViaManagementApi($connectionName);
     });
-} catch (AMQP\Exception $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), ": ", $e->getMessage(), "\n";
 }
 var_dump($cnn->isConnected());
 ?>
 ==DONE==
 --EXPECTF--
-AMQP\ConnectionException: Server connection error: 320, message: CONNECTION_FORCED - %s
+AMQP\Exceptions\ConnectionException: Server connection error: 320, message: CONNECTION_FORCED - %s
 bool(false)
 ==DONE==

@@ -44,7 +44,7 @@ echo 'connected: ', var_export($channel_1->isConnected(), true), PHP_EOL;
 
 try {
   $queue_1->get();
-} catch (AMQP\ChannelException $e) {
+} catch (AMQP\Exceptions\ChannelException $e) {
     echo get_class($e), "({$e->getCode()}): " . $e->getMessage(), PHP_EOL;
 }
 
@@ -56,5 +56,5 @@ echo 'connected: ', var_export($channel_1->isConnected(), true), PHP_EOL;
 test message #1
 connected: true
 connected: false
-AMQP\ChannelException(0): Could not get messages from queue. No channel available.
+AMQP\Exceptions\ChannelException(0): Could not get messages from queue. No channel available.
 connected: false

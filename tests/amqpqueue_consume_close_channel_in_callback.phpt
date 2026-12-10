@@ -30,10 +30,10 @@ try {
         return true;
     });
     echo "consume returned\n";
-} catch (AMQP\QueueException $e) {
+} catch (AMQP\Exceptions\QueueException $e) {
     echo get_class($e), ': ', $e->getMessage(), "\n";
 }
 ?>
 --EXPECT--
 received: payload
-AMQP\QueueException: Channel was disconnected during the consume callback.
+AMQP\Exceptions\QueueException: Channel was disconnected during the consume callback.

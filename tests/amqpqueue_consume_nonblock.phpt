@@ -65,7 +65,7 @@ $q2->declareQueue();
 try {
     $q2->consume(function () { return false; });
     echo "no-exception", PHP_EOL;
-} catch (AMQP\QueueException $e) {
+} catch (AMQP\Exceptions\QueueException $e) {
     echo "blocking-throws: ", $e->getMessage(), PHP_EOL;
 }
 

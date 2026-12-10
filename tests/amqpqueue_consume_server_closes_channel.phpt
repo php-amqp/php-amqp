@@ -24,7 +24,7 @@ try {
         // Acknowledging an unknown delivery tag makes the broker close the channel
         $q->ack($env->getDeliveryTag() + 1000);
     });
-} catch (AMQP\Exception $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), ": ", $e->getMessage(), "\n";
 }
 var_dump($ch->isConnected(), $cnn->isConnected(), $sibling->isConnected());
@@ -32,7 +32,7 @@ $sibling->qos(0, 3);
 ?>
 ==DONE==
 --EXPECTF--
-AMQP\Exception: Server channel error: 406, message: PRECONDITION_FAILED - unknown delivery tag %d
+AMQP\Exceptions\Exception: Server channel error: 406, message: PRECONDITION_FAILED - unknown delivery tag %d
 bool(false)
 bool(true)
 bool(true)

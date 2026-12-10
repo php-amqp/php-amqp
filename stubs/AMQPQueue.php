@@ -1,15 +1,15 @@
 <?php
 
 use AMQP\Channel;
-use AMQP\ChannelException;
 use AMQP\Connection;
-use AMQP\ConnectionException;
-use AMQP\Decimal;
 use AMQP\Envelope;
-use AMQP\EnvelopeException;
-use AMQP\QueueException;
-use AMQP\Timestamp;
-use AMQP\Value;
+use AMQP\Exceptions\ChannelException;
+use AMQP\Exceptions\ConnectionException;
+use AMQP\Exceptions\EnvelopeException;
+use AMQP\Exceptions\QueueException;
+use AMQP\Values\Decimal;
+use AMQP\Values\Timestamp;
+use AMQP\Values\Value;
 
 /**
  * stub class representing AMQPQueue from pecl-amqp

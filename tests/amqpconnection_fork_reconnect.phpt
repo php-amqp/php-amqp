@@ -38,7 +38,7 @@ if ($pid === 0) {
 
     try {
         $ex->publish('from child old channel', $q->getName());
-    } catch (AMQP\Exception $e) {
+    } catch (AMQP\Exceptions\Exception $e) {
         echo 'child: old channel: ', get_class($e), ': ', $e->getMessage(), PHP_EOL;
     }
 
@@ -60,7 +60,7 @@ $cnn->disconnect();
 ?>
 --EXPECT--
 child: connected: true
-child: old channel: AMQP\ChannelException: Could not publish to exchange. No channel available.
+child: old channel: AMQP\Exceptions\ChannelException: Could not publish to exchange. No channel available.
 child exit code: 0
 parent: got before fork
 parent: got from child own connection

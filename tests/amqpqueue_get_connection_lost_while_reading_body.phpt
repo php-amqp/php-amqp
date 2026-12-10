@@ -72,7 +72,7 @@ $proxiedQ->setName($queueName);
 
 try {
     $proxiedQ->get();
-} catch (AMQP\Exception $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), "\n";
 }
 var_dump($proxiedCnn->isConnected());
@@ -83,6 +83,6 @@ unlink($proxyFile);
 ?>
 ==DONE==
 --EXPECT--
-AMQP\ConnectionException
+AMQP\Exceptions\ConnectionException
 bool(false)
 ==DONE==

@@ -89,7 +89,7 @@ NULL
 NULL
 Unhandled basic.return method from server received. Use AMQP\Channel::setReturnCallback() to process it.
 Unhandled basic.ack method from server received. Use AMQP\Channel::setConfirmCallback() to process it.
-AMQP\QueueException(0): Consumer timeout exceed
+AMQP\Exceptions\QueueException(0): Consumer timeout exceed
 NULL
 Message returned: NO_ROUTE, message body:message 2
 Message acked
@@ -99,4 +99,4 @@ array(2) {
   [1]=>
   bool(false)
 }
-AMQP\QueueException(0): Consumer timeout exceed
+AMQP\Exceptions\QueueException(0): Consumer timeout exceed

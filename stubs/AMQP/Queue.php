@@ -2,6 +2,10 @@
 
 namespace AMQP;
 
+use AMQP\Exceptions\ChannelException;
+use AMQP\Exceptions\ConnectionException;
+use AMQP\Exceptions\EnvelopeException;
+use AMQP\Exceptions\QueueException;
 use AMQP\Flags\AckFlags;
 use AMQP\Flags\ConsumeFlags;
 use AMQP\Flags\GetFlags;
@@ -10,6 +14,9 @@ use AMQP\Flags\None;
 use AMQP\Flags\QueueDeleteFlags;
 use AMQP\Flags\QueueFlags;
 use AMQP\Flags\RejectFlags;
+use AMQP\Values\Decimal;
+use AMQP\Values\Timestamp;
+use AMQP\Values\Value;
 use AMQPConnection;
 
 /**

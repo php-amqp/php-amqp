@@ -50,7 +50,7 @@ $wait = function (AMQP\Channel $channel, string $method) use ($parent) {
     try {
         $channel->{$method}(2);
         echo getmypid() === $parent ? 'parent: ' : 'child: ', "{$method} returned", PHP_EOL;
-    } catch (AMQP\Exception $e) {
+    } catch (AMQP\Exceptions\Exception $e) {
         echo getmypid() === $parent ? 'parent: ' : 'child: ', get_class($e), ': ', $e->getMessage(), PHP_EOL;
     }
 
@@ -90,11 +90,11 @@ $cnn->disconnect();
 ?>
 --EXPECTF--
 parent: ack callback
-child: AMQP\ConnectionException: Could not wait for confirm methods. Connection was opened in process %d and cannot be used in forked process %d.
+child: AMQP\Exceptions\ConnectionException: Could not wait for confirm methods. Connection was opened in process %d and cannot be used in forked process %d.
 child exit code: 0
 parent: waitForConfirm returned
 parent: return callback
-child: AMQP\ConnectionException: Could not wait for basic.return method. Connection was opened in process %d and cannot be used in forked process %d.
+child: AMQP\Exceptions\ConnectionException: Could not wait for basic.return method. Connection was opened in process %d and cannot be used in forked process %d.
 child exit code: 0
 parent: waitForBasicReturn returned
 parent: ack callback

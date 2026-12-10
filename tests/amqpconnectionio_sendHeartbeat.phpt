@@ -13,7 +13,7 @@ $io = $cnn->io();
 
 try {
     $io->sendHeartbeat();
-} catch (AMQP\ConnectionException $e) {
+} catch (AMQP\Exceptions\ConnectionException $e) {
     echo get_class($e), ": ", $e->getMessage(), "\n";
 }
 
@@ -34,6 +34,6 @@ var_dump($cnn->isConnected());
 ?>
 ==DONE==
 --EXPECT--
-AMQP\ConnectionException: Could not send heartbeat. No connection available.
+AMQP\Exceptions\ConnectionException: Could not send heartbeat. No connection available.
 bool(true)
 ==DONE==

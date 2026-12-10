@@ -22,9 +22,9 @@ $cnn->disconnect();
 try {
     $exchange->publish('body', 'rk', AMQP\Flags\None::Flag, ['headers' => ['x-foo' => str_repeat('A', 4096)]]);
     echo "no exception\n";
-} catch (AMQP\ChannelException $e) {
+} catch (AMQP\Exceptions\ChannelException $e) {
     echo get_class($e), ': ', $e->getMessage(), "\n";
 }
 ?>
 --EXPECT--
-AMQP\ChannelException: Could not publish to exchange. No channel available.
+AMQP\Exceptions\ChannelException: Could not publish to exchange. No channel available.

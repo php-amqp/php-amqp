@@ -114,15 +114,15 @@ object(AMQPQueue)#%d (%d) {
       string(3) "bar"
     }
     ["x-timestamp"]=>
-    object(AMQP\Timestamp)#%d (%d) {
-      ["timestamp":"AMQP\Timestamp":private]=>
+    object(AMQP\Values\Timestamp)#%d (%d) {
+      ["timestamp":"AMQP\Values\Timestamp":private]=>
       float(404)
     }
     ["x-decimal"]=>
-    object(AMQP\Decimal)#%d (%d) {
-      ["exponent":"AMQP\Decimal":private]=>
+    object(AMQP\Values\Decimal)#%d (%d) {
+      ["exponent":"AMQP\Values\Decimal":private]=>
       int(1)
-      ["significand":"AMQP\Decimal":private]=>
+      ["significand":"AMQP\Values\Decimal":private]=>
       int(2)
     }
     ["x-custom-value"]=>
@@ -168,15 +168,15 @@ object(AMQPQueue)#%d (%d) {
       string(3) "bar"
     }
     ["x-timestamp"]=>
-    object(AMQP\Timestamp)#%d (%d) {
-      ["timestamp":"AMQP\Timestamp":private]=>
+    object(AMQP\Values\Timestamp)#%d (%d) {
+      ["timestamp":"AMQP\Values\Timestamp":private]=>
       float(404)
     }
     ["x-decimal"]=>
-    object(AMQP\Decimal)#%d (%d) {
-      ["exponent":"AMQP\Decimal":private]=>
+    object(AMQP\Values\Decimal)#%d (%d) {
+      ["exponent":"AMQP\Values\Decimal":private]=>
       int(1)
-      ["significand":"AMQP\Decimal":private]=>
+      ["significand":"AMQP\Values\Decimal":private]=>
       int(2)
     }
     ["x-custom-value"]=>

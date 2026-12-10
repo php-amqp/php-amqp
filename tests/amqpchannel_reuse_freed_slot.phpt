@@ -25,7 +25,7 @@ var_dump($cnn->getUsedChannels());
 
 try {
     new AMQP\Channel($cnn);
-} catch (AMQP\ChannelException $e) {
+} catch (AMQP\Exceptions\ChannelException $e) {
     echo $e->getMessage(), "\n";
 }
 ?>

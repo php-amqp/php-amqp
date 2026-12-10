@@ -43,7 +43,7 @@ inspectMessage($q);
 
 try {
     $q->recover(false);
-} catch (AMQP\ConnectionException $e) {
+} catch (AMQP\Exceptions\ConnectionException $e) {
     echo $e->getMessage(), PHP_EOL;
 }
 --EXPECT--

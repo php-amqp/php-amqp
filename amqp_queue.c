@@ -357,8 +357,8 @@ static PHP_METHOD(amqp_queue_class, setArgument)
         err:
             zend_throw_exception(
                 amqp_queue_exception_class_entry,
-                "The value parameter must be of type bool, int, double, string, null, array, AMQP\\Timestamp, "
-                "AMQP\\Decimal, or an implementation of AMQP\\Value.",
+                "The value parameter must be of type bool, int, double, string, null, array, AMQP\\Values\\Timestamp, "
+                "AMQP\\Values\\Decimal, or an implementation of AMQP\\Values\\Value.",
                 0
             );
             return;

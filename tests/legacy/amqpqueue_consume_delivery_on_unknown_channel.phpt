@@ -89,5 +89,5 @@ unlink($proxyFile);
 ?>
 ==DONE==
 --EXPECTREGEX--
-(AMQP\\QueueException: Received delivery on invalid channel 5|AMQP\\Exception: invalid AMQP data)
+(AMQP\\Exceptions\\QueueException: Received delivery on invalid channel 5|AMQP\\Exceptions\\Exception: invalid AMQP data)
 ==DONE==

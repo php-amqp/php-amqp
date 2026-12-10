@@ -18,14 +18,14 @@ $ex->setName('ex-' . bin2hex(random_bytes(32)));
 $ex->setType(AMQP\ExchangeType::Fanout);
 $ex->declare();
 
-class RecursiveValue implements AMQP\Value {
+class RecursiveValue implements AMQP\Values\Value {
     public function toAmqpValue()
     {
         return $this;
     }
 }
 
-class NestedValue implements AMQP\Value {
+class NestedValue implements AMQP\Values\Value {
     private $v;
 
     public function __construct($v)
@@ -41,7 +41,7 @@ class NestedValue implements AMQP\Value {
 
 try {
     $ex->publish('msg', null, AMQP\Flags\None::Flag, ['headers' => ['x-val' => new RecursiveValue()]]);
-} catch (AMQP\Exception $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     var_dump($e->getMessage());
 }
 $ex->publish('msg', null, AMQP\Flags\None::Flag, ['headers' => ['x-val' => new NestedValue(new stdClass())]]);

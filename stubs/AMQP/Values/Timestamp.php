@@ -1,9 +1,11 @@
 <?php
 
-namespace AMQP;
+namespace AMQP\Values;
+
+use AMQP\Exceptions\ValueException;
 
 /**
- * stub class representing AMQP\Timestamp from pecl-amqp
+ * stub class representing AMQP\Values\Timestamp from pecl-amqp
  */
 final readonly class Timestamp implements Value
 {

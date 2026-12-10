@@ -69,7 +69,7 @@ var_dump(drainUntil($q, AMQP\Flags\JustConsume::Flag | AMQP\Flags\NonBlocking::F
 $cnn->setReadTimeout(.1);
 try {
     drain($q, AMQP\Flags\JustConsume::Flag);
-} catch (AMQP\QueueException $e) {
+} catch (AMQP\Exceptions\QueueException $e) {
     echo get_class($e), ': ', $e->getMessage(), PHP_EOL;
 }
 
@@ -95,5 +95,5 @@ array(1) {
   [0]=>
   string(4) "five"
 }
-AMQP\QueueException: Consumer timeout exceed
+AMQP\Exceptions\QueueException: Consumer timeout exceed
 connected: yes

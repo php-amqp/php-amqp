@@ -15,7 +15,7 @@ foreach (['on', 'off', 'Yes', '0'] as $v) {
 }
 var_dump(ini_set('amqp.verify', 'maybe'), ini_set('amqp.sasl_method', '7'));
 foreach ([['verify'=>'maybe'], ['sasl_method'=>7], ['sasl_method'=>'plain?'], ['read_timeout'=>INF]] as $option) {
-    try { new AMQPConnection($option); } catch (AMQP\ConnectionException $e) { echo "rejected\n"; }
+    try { new AMQPConnection($option); } catch (AMQP\Exceptions\ConnectionException $e) { echo "rejected\n"; }
 }
 ?>
 --EXPECT--

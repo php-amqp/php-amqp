@@ -337,27 +337,27 @@ static PHP_MINIT_FUNCTION(amqp) /* {{{ */
     PHP_MINIT(amqp_deprecated_aliases)(INIT_FUNC_ARGS_PASSTHRU);
 
     /* Exceptions */
-    INIT_NS_CLASS_ENTRY(ce, "AMQP", "Exception", NULL);
+    INIT_NS_CLASS_ENTRY(ce, "AMQP\\Exceptions", "Exception", NULL);
     amqp_exception_class_entry = zend_register_internal_class_ex(&ce, zend_ce_exception);
     php_amqp_register_deprecated_alias("AMQPException", amqp_exception_class_entry);
 
-    INIT_NS_CLASS_ENTRY(ce, "AMQP", "ConnectionException", NULL);
+    INIT_NS_CLASS_ENTRY(ce, "AMQP\\Exceptions", "ConnectionException", NULL);
     amqp_connection_exception_class_entry = zend_register_internal_class_ex(&ce, amqp_exception_class_entry);
     php_amqp_register_deprecated_alias("AMQPConnectionException", amqp_connection_exception_class_entry);
 
-    INIT_NS_CLASS_ENTRY(ce, "AMQP", "ChannelException", NULL);
+    INIT_NS_CLASS_ENTRY(ce, "AMQP\\Exceptions", "ChannelException", NULL);
     amqp_channel_exception_class_entry = zend_register_internal_class_ex(&ce, amqp_exception_class_entry);
     php_amqp_register_deprecated_alias("AMQPChannelException", amqp_channel_exception_class_entry);
 
-    INIT_NS_CLASS_ENTRY(ce, "AMQP", "QueueException", NULL);
+    INIT_NS_CLASS_ENTRY(ce, "AMQP\\Exceptions", "QueueException", NULL);
     amqp_queue_exception_class_entry = zend_register_internal_class_ex(&ce, amqp_exception_class_entry);
     php_amqp_register_deprecated_alias("AMQPQueueException", amqp_queue_exception_class_entry);
 
-    INIT_NS_CLASS_ENTRY(ce, "AMQP", "ExchangeException", NULL);
+    INIT_NS_CLASS_ENTRY(ce, "AMQP\\Exceptions", "ExchangeException", NULL);
     amqp_exchange_exception_class_entry = zend_register_internal_class_ex(&ce, amqp_exception_class_entry);
     php_amqp_register_deprecated_alias("AMQPExchangeException", amqp_exchange_exception_class_entry);
 
-    INIT_NS_CLASS_ENTRY(ce, "AMQP", "ValueException", NULL);
+    INIT_NS_CLASS_ENTRY(ce, "AMQP\\Exceptions", "ValueException", NULL);
     amqp_value_exception_class_entry = zend_register_internal_class_ex(&ce, amqp_exception_class_entry);
     php_amqp_register_deprecated_alias("AMQPValueException", amqp_value_exception_class_entry);
 

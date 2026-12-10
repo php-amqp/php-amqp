@@ -37,6 +37,6 @@ var_dump($cnn->isConnected());
 ?>
 ==DONE==
 --EXPECT--
-AMQP\ConnectionException: Could not send heartbeat. No connection available.
+AMQP\Exceptions\ConnectionException: Could not send heartbeat. No connection available.
 bool(true)
 ==DONE==

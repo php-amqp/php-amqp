@@ -30,4 +30,4 @@ try {
 }
 ?>
 --EXPECT--
-AMQP\ChannelException: Could not publish to exchange. No channel available.
+AMQP\Exceptions\ChannelException: Could not publish to exchange. No channel available.

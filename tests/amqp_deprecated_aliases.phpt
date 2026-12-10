@@ -16,7 +16,7 @@ use Vendor\AMQPExchange;
 function consume(AMQPChannel $channel, ?AMQPQueue $queue): AMQPEnvelope|false {
     try {
         return $queue instanceof \AMQPQueue ? $queue->get() : false;
-    } catch (AMQPQueueException|AMQP\QueueException $e) {
+    } catch (AMQPQueueException|AMQP\Exceptions\QueueException $e) {
         return false;
     }
 }
@@ -58,19 +58,19 @@ Deprecated: Class AMQPEnvelope is deprecated, use AMQP\Envelope instead in %s : 
 
 Deprecated: Class AMQPQueue is deprecated, use AMQP\Queue instead in %s : eval()'d code on line 7
 
-Deprecated: Class AMQPQueueException is deprecated, use AMQP\QueueException instead in %s : eval()'d code on line 8
+Deprecated: Class AMQPQueueException is deprecated, use AMQP\Exceptions\QueueException instead in %s : eval()'d code on line 8
 
-Deprecated: Class AMQPDecimal is deprecated, use AMQP\Decimal instead in %s : eval()'d code on line 13
+Deprecated: Class AMQPDecimal is deprecated, use AMQP\Values\Decimal instead in %s : eval()'d code on line 13
 
-Deprecated: Class AMQPTimestamp is deprecated, use AMQP\Timestamp instead in %s : eval()'d code on line 14
+Deprecated: Class AMQPTimestamp is deprecated, use AMQP\Values\Timestamp instead in %s : eval()'d code on line 14
 
-Deprecated: Class AMQPValue is deprecated, use AMQP\Value instead in %s : eval()'d code on line 15
+Deprecated: Class AMQPValue is deprecated, use AMQP\Values\Value instead in %s : eval()'d code on line 15
 ---
 
-Deprecated: Class AMQPEnvelopeException is deprecated, use AMQP\EnvelopeException instead in %s : eval()'d code on line 3
+Deprecated: Class AMQPEnvelopeException is deprecated, use AMQP\Exceptions\EnvelopeException instead in %s : eval()'d code on line 3
 
-Deprecated: Class AMQPChannelException is deprecated, use AMQP\ChannelException instead in %s : eval()'d code on line 5
+Deprecated: Class AMQPChannelException is deprecated, use AMQP\Exceptions\ChannelException instead in %s : eval()'d code on line 5
 
-Deprecated: Class AMQPException is deprecated, use AMQP\Exception instead in %s : eval()'d code on line 7
+Deprecated: Class AMQPException is deprecated, use AMQP\Exceptions\Exception instead in %s : eval()'d code on line 7
 ---
 done

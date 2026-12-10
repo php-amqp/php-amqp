@@ -191,7 +191,13 @@ function updateFiles(): void
     assert($xml !== null);
     $sourceExpression = '*.[ch]';
     $testsExpression = '*.phpt';
-    $stubExpressions = ['stubs/*.php', 'stubs/AMQP/*.php', 'stubs/AMQP/Flags/*.php'];
+    $stubExpressions = [
+        'stubs/*.php',
+        'stubs/AMQP/*.php',
+        'stubs/AMQP/Exceptions/*.php',
+        'stubs/AMQP/Flags/*.php',
+        'stubs/AMQP/Values/*.php',
+    ];
 
     removeFromPackageXmlNodes($xml->contents->dir, $sourceExpression);
     removeFromPackageXmlNodes($xml->contents->dir, $testsExpression);

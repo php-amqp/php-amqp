@@ -83,7 +83,7 @@ $ex->delete();
 NULL
 NULL
 Unhandled basic.return method from server received. Use AMQP\Channel::setReturnCallback() to process it.
-AMQP\QueueException(0): Consumer timeout exceed
+AMQP\Exceptions\QueueException(0): Consumer timeout exceed
 NULL
 Message returned
 array(6) {
@@ -130,4 +130,4 @@ array(6) {
   [5]=>
   string(9) "message 2"
 }
-AMQP\QueueException(0): Consumer timeout exceed
+AMQP\Exceptions\QueueException(0): Consumer timeout exceed

@@ -76,7 +76,7 @@ try {
         echo "callback must not be called\n";
         return false;
     });
-} catch (AMQP\Exception $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), ": ", $e->getMessage(), "\n";
 }
 unset($e);
@@ -88,6 +88,6 @@ unlink($proxyFile);
 ?>
 ==DONE==
 --EXPECT--
-AMQP\QueueException: Orphaned channel. Please, report a bug.
+AMQP\Exceptions\QueueException: Orphaned channel. Please, report a bug.
 bool(true)
 ==DONE==

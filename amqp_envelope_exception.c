@@ -64,7 +64,7 @@ PHP_MINIT_FUNCTION(amqp_envelope_exception)
 {
     zend_class_entry ce;
 
-    INIT_NS_CLASS_ENTRY(ce, "AMQP", "EnvelopeException", amqp_envelope_exception_class_functions);
+    INIT_NS_CLASS_ENTRY(ce, "AMQP\\Exceptions", "EnvelopeException", amqp_envelope_exception_class_functions);
     amqp_envelope_exception_class_entry = zend_register_internal_class_ex(&ce, amqp_exception_class_entry);
     php_amqp_register_deprecated_alias("AMQPEnvelopeException", amqp_envelope_exception_class_entry);
 

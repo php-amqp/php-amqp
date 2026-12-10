@@ -21,5 +21,5 @@ try {
 }
 ?>
 --EXPECT--
-AMQP\ConnectionException
+AMQP\Exceptions\ConnectionException
 Parameter 'writeTimeout' must be greater than or equal to zero.

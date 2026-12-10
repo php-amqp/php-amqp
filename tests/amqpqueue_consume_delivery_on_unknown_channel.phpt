@@ -76,7 +76,7 @@ try {
         echo "callback must not be called\n";
         return false;
     });
-} catch (AMQP\Exception $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), ": ", $e->getMessage(), "\n";
 }
 
@@ -86,5 +86,5 @@ unlink($proxyFile);
 ?>
 ==DONE==
 --EXPECTREGEX--
-(AMQP\\QueueException: Received delivery on invalid channel 5|AMQP\\Exception: invalid AMQP data)
+(AMQP\\Exceptions\\QueueException: Received delivery on invalid channel 5|AMQP\\Exceptions\\Exception: invalid AMQP data)
 ==DONE==

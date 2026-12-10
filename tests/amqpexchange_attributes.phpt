@@ -27,7 +27,7 @@ foreach (array('existent', 'false', 'null', 'nonexistent') as $key) {
     echo ', ';
     try {
         var_export($ex->getArgument($key));
-    } catch (AMQP\ExchangeException $e) {
+    } catch (AMQP\Exceptions\ExchangeException $e) {
         echo "Ex: " . $e->getMessage();
     }
     echo PHP_EOL;

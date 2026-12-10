@@ -13,9 +13,9 @@ $cnn = new AMQPConnection(['host' => getenv('PHP_AMQP_HOST'), 'default_ca' => tr
 try {
     $cnn->connect();
     echo "connected", PHP_EOL;
-} catch (AMQP\ConnectionException $e) {
+} catch (AMQP\Exceptions\ConnectionException $e) {
     echo get_class($e), ': ', $e->getMessage(), PHP_EOL;
 }
 ?>
 --EXPECT--
-AMQP\ConnectionException: Socket error: using the default CA certificates requires librabbitmq 0.14.0 or later.
+AMQP\Exceptions\ConnectionException: Socket error: using the default CA certificates requires librabbitmq 0.14.0 or later.

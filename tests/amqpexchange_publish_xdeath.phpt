@@ -78,7 +78,7 @@ function assert_xdeath(AMQP\Envelope $envelope, $exchangeName, $queueName) {
         return 'unexpected-reason: ' . json_encode($header);
     }
 
-    if (!isset($header[0]['time']) || !$header[0]['time'] instanceof AMQP\Timestamp || $header[0]['time']->getTimestamp() < 1690465578) {
+    if (!isset($header[0]['time']) || !$header[0]['time'] instanceof AMQP\Values\Timestamp || $header[0]['time']->getTimestamp() < 1690465578) {
         return 'unexpected-time: ' . json_encode($header);
     }
 

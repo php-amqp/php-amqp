@@ -21,4 +21,4 @@ try {
 }
 ?>
 --EXPECT--
-AMQP\ConnectionException(0): Socket error: could not connect to host, hostname lookup failed
+AMQP\Exceptions\ConnectionException(0): Socket error: could not connect to host, hostname lookup failed

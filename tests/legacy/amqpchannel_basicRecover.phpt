@@ -106,11 +106,11 @@ consumed test message #2 (original)
 consumed test message #8 (original)
 consumed test message #9 (original)
 consumed test message #10 (original)
-AMQP\QueueException(0): Consumer timeout exceed
+AMQP\Exceptions\QueueException(0): Consumer timeout exceed
 redelivered
 consumed test message #3 (redelivered)
 consumed test message #4 (redelivered)
 consumed test message #5 (redelivered)
 consumed test message #6 (redelivered)
 consumed test message #7 (redelivered)
-AMQP\QueueException(0): Consumer timeout exceed
+AMQP\Exceptions\QueueException(0): Consumer timeout exceed

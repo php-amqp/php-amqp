@@ -46,7 +46,7 @@ $copy = unserialize(serialize($dynamic));
 $copy->first = 2;
 var_dump($copy->second);
 
-var_dump(unserialize(serialize(new AMQP\Timestamp(1700000000)))->getTimestamp());
+var_dump(unserialize(serialize(new AMQP\Values\Timestamp(1700000000)))->getTimestamp());
 ?>
 --EXPECT--
 bool(true)

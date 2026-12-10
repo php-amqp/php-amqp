@@ -30,7 +30,7 @@ sleep($heartbeat * 5);
 try {
     $ex->publish('message 2', $queueName);
     echo 'message 2 published', PHP_EOL;
-} catch (AMQP\Exception $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), ': ', $e->getMessage(), PHP_EOL;
 }
 var_dump($cnn->isConnected());
@@ -49,7 +49,7 @@ $q->delete();
 ?>
 ==DONE==
 --EXPECT--
-AMQP\ConnectionException: connection closed unexpectedly
+AMQP\Exceptions\ConnectionException: connection closed unexpectedly
 bool(false)
 message 1
 message 3

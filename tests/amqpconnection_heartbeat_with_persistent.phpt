@@ -31,7 +31,7 @@ sleep($heartbeat*5);
 try {
     $ch = new AMQP\Channel($cnn);
     echo 'channel created', PHP_EOL;
-} catch (AMQP\Exception $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), "({$e->getCode()}): ", $e->getMessage(), PHP_EOL;
 }
 
@@ -76,7 +76,7 @@ heartbeat: 2
 connected: true
 persistent: true
 
-AMQP\\ConnectionException\(0\): (a socket error occurred|connection closed unexpectedly)
+AMQP\\Exceptions\\ConnectionException\(0\): (a socket error occurred|connection closed unexpectedly)
 
 heartbeat: 2
 connected: false

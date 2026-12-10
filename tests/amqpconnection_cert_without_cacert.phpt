@@ -15,9 +15,9 @@ $cnn->setKey('/nonexistent/client.key');
 try {
     $cnn->connect();
     echo "no exception\n";
-} catch (AMQP\ConnectionException $e) {
+} catch (AMQP\Exceptions\ConnectionException $e) {
     echo get_class($e), ': ', $e->getMessage(), "\n";
 }
 ?>
 --EXPECT--
-AMQP\ConnectionException: Socket error: a TLS client certificate or key was configured without a CA certificate (cacert or default_ca); refusing to fall back to an unencrypted connection.
+AMQP\Exceptions\ConnectionException: Socket error: a TLS client certificate or key was configured without a CA certificate (cacert or default_ca); refusing to fall back to an unencrypted connection.

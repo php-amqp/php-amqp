@@ -79,7 +79,7 @@ $q->delete();
 $ex->delete();
 ?>
 --EXPECTF--
-AMQP\QueueException(0): Wait timeout exceed
+AMQP\Exceptions\QueueException(0): Wait timeout exceed
 NULL
 NULL
 NULL

@@ -23,7 +23,7 @@ $q->setName('queue-' . bin2hex(random_bytes(32)));
 $q->declareQueue();
 $q->bind($ex->getName());
 
-$headers = ['headerName' => new AMQP\Decimal(123, 456)];
+$headers = ['headerName' => new AMQP\Values\Decimal(123, 456)];
 
 $ex->publish('message', 'routing.key', AMQP\Flags\None::Flag, array('headers' => $headers));
 
@@ -38,19 +38,19 @@ echo $message->getHeaders() == $headers ? 'same' : 'differs';
 --EXPECTF--
 array(1) {
   ["headerName"]=>
-  object(AMQP\Decimal)#10 (2) {
-    ["exponent":"AMQP\Decimal":private]=>
+  object(AMQP\Values\Decimal)#10 (2) {
+    ["exponent":"AMQP\Values\Decimal":private]=>
     int(123)
-    ["significand":"AMQP\Decimal":private]=>
+    ["significand":"AMQP\Values\Decimal":private]=>
     int(456)
   }
 }
 array(1) {
   ["headerName"]=>
-  object(AMQP\Decimal)#6 (2) {
-    ["exponent":"AMQP\Decimal":private]=>
+  object(AMQP\Values\Decimal)#6 (2) {
+    ["exponent":"AMQP\Values\Decimal":private]=>
     int(123)
-    ["significand":"AMQP\Decimal":private]=>
+    ["significand":"AMQP\Values\Decimal":private]=>
     int(456)
   }
 }

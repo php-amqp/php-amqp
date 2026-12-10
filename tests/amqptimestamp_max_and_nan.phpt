@@ -8,8 +8,8 @@ elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable
 --FILE--
 <?php
 try {
-    new AMQP\Timestamp(NAN);
-} catch (AMQP\ValueException $e) {
+    new AMQP\Values\Timestamp(NAN);
+} catch (AMQP\Exceptions\ValueException $e) {
     echo get_class($e), ": ", $e->getMessage(), "\n";
 }
 
@@ -23,12 +23,12 @@ $q->setName('test.queue.' . bin2hex(random_bytes(32)));
 $q->setFlags(AMQP\Flags\AutoDelete::Flag);
 $q->declareQueue();
 
-(new AMQP\Exchange($ch))->publish('message', $q->getName(), AMQP\Flags\None::Flag, ['headers' => ['max' => new AMQP\Timestamp(AMQP\Timestamp::MAX)]]);
+(new AMQP\Exchange($ch))->publish('message', $q->getName(), AMQP\Flags\None::Flag, ['headers' => ['max' => new AMQP\Values\Timestamp(AMQP\Values\Timestamp::MAX)]]);
 usleep(100000);
-var_dump($q->get(AMQP\Flags\AutoAck::Flag)->getHeader('max')->getTimestamp() === (float) AMQP\Timestamp::MAX);
+var_dump($q->get(AMQP\Flags\AutoAck::Flag)->getHeader('max')->getTimestamp() === (float) AMQP\Values\Timestamp::MAX);
 ?>
 ==DONE==
 --EXPECT--
-AMQP\ValueException: The timestamp parameter must be a number.
+AMQP\Exceptions\ValueException: The timestamp parameter must be a number.
 bool(true)
 ==DONE==

@@ -16,9 +16,9 @@ $exchange = new AMQP\Exchange($channel);
 
 try {
 	$exchange->setName(str_repeat('a', 256));
-} catch (AMQP\ExchangeException $e) {
+} catch (AMQP\Exceptions\ExchangeException $e) {
 	echo get_class($e), "({$e->getCode()}): ", $e->getMessage(), PHP_EOL;
 }
 ?>
 --EXPECT--
-AMQP\ExchangeException(0): Invalid exchange name given, must be less than 255 characters long.
+AMQP\Exceptions\ExchangeException(0): Invalid exchange name given, must be less than 255 characters long.

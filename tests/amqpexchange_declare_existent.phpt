@@ -28,7 +28,7 @@ try {
     $ex->setType(AMQP\ExchangeType::Topic);
     $ex->declareExchange();
     echo 'exchange ', $ex->getName(), ' declared', PHP_EOL;
-} catch (AMQP\Exception $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), "({$e->getCode()}): ", $e->getMessage(), PHP_EOL;
 }
 
@@ -38,14 +38,14 @@ echo "Connection connected: ", $cnn->isConnected() ? "true" : "false", PHP_EOL;
 try {
     $ex = new AMQP\Exchange($ch);
     echo "New exchange class created", PHP_EOL;
-} catch (AMQP\Exception $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), "({$e->getCode()}): ", $e->getMessage(), PHP_EOL;
 }
 ?>
 --EXPECTF--
 Channel id: 1
 Exchange declared: NULL
-AMQP\ExchangeException(406): Server channel error: 406, message: PRECONDITION_FAILED - %s exchange 'exchange-%s' in vhost '/'%s
+AMQP\Exceptions\ExchangeException(406): Server channel error: 406, message: PRECONDITION_FAILED - %s exchange 'exchange-%s' in vhost '/'%s
 Channel connected: false
 Connection connected: true
-AMQP\ChannelException(0): Could not create exchange. No channel available.
+AMQP\Exceptions\ChannelException(0): Could not create exchange. No channel available.

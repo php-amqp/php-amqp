@@ -55,7 +55,7 @@ try {
 
         return $received < 3;
     });
-} catch (AMQP\Exception $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo getmypid() === $parent ? 'parent: ' : 'child: ', get_class($e), ': ', $e->getMessage(), PHP_EOL;
 
     if (getmypid() !== $parent) {
@@ -75,7 +75,7 @@ $cnn->disconnect();
 ?>
 --EXPECTF--
 parent: got m1
-child: AMQP\ConnectionException: Could not consume messages from queue. Connection was opened in process %d and cannot be used in forked process %d.
+child: AMQP\Exceptions\ConnectionException: Could not consume messages from queue. Connection was opened in process %d and cannot be used in forked process %d.
 child exit code: 0
 parent: got m2
 parent: got m3

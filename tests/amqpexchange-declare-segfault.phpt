@@ -24,17 +24,17 @@ $ex2->setType(AMQP\ExchangeType::Direct);
 
 try {
     $ex2->declareExchange();
-} catch (AMQP\ExchangeException $e) {
+} catch (AMQP\Exceptions\ExchangeException $e) {
     echo get_class($e) . "\n";
     try {
         $ex2->delete();
-    } catch (AMQP\ChannelException $e) {
+    } catch (AMQP\Exceptions\ChannelException $e) {
         echo get_class($e) . "\n";
     }
 }
 ?>
 =DONE=
 --EXPECT--
-AMQP\ExchangeException
-AMQP\ChannelException
+AMQP\Exceptions\ExchangeException
+AMQP\Exceptions\ChannelException
 =DONE=

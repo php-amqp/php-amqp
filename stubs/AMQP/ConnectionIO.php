@@ -2,6 +2,7 @@
 
 namespace AMQP;
 
+use AMQP\Exceptions\ConnectionException;
 use AMQPConnection;
 
 /**

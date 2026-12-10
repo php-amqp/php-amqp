@@ -38,4 +38,4 @@ try {
 
 ?>
 --EXPECTF--
-AMQP\QueueException(404): Server channel error: 404, message: NOT_FOUND - no queue 'nonexistent-%s' in vhost '/'
+AMQP\Exceptions\QueueException(404): Server channel error: 404, message: NOT_FOUND - no queue 'nonexistent-%s' in vhost '/'

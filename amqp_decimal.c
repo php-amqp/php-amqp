@@ -120,7 +120,7 @@ static PHP_METHOD(amqp_decimal_class, toAmqpValue)
 /* }}} */
 
 
-/* {{{ proto void AMQP\\Decimal::__unserialize(array data)
+/* {{{ proto void AMQP\\Values\\Decimal::__unserialize(array data)
 Accepts data serialized by 2.x under the deprecated class name as well */
 static PHP_METHOD(amqp_decimal_class, __unserialize)
 {
@@ -167,7 +167,7 @@ PHP_MINIT_FUNCTION(amqp_decimal)
 {
     zend_class_entry ce;
 
-    INIT_NS_CLASS_ENTRY(ce, "AMQP", "Decimal", amqp_decimal_class_functions);
+    INIT_NS_CLASS_ENTRY(ce, "AMQP\\Values", "Decimal", amqp_decimal_class_functions);
     this_ce = zend_register_internal_class(&ce);
     php_amqp_register_deprecated_alias("AMQPDecimal", this_ce);
     zend_class_implements(this_ce, 1, amqp_value_class_entry);

@@ -23,7 +23,7 @@ $q->setName('queue-' . bin2hex(random_bytes(32)));
 $q->declareQueue();
 $q->bind($ex->getName());
 
-$headers = ['headerName' => new AMQP\Timestamp(1488578462)];
+$headers = ['headerName' => new AMQP\Values\Timestamp(1488578462)];
 
 $ex->publish('message', 'routing.key', AMQP\Flags\None::Flag, array('headers' => $headers));
 
@@ -38,15 +38,15 @@ echo $message->getHeaders() == $headers ? 'same' : 'differs';
 --EXPECTF--
 array(1) {
   ["headerName"]=>
-  object(AMQP\Timestamp)#%d (1) {
-    ["timestamp":"AMQP\Timestamp":private]=>
+  object(AMQP\Values\Timestamp)#%d (1) {
+    ["timestamp":"AMQP\Values\Timestamp":private]=>
     float(1488578462)
   }
 }
 array(1) {
   ["headerName"]=>
-  object(AMQP\Timestamp)#%d (1) {
-    ["timestamp":"AMQP\Timestamp":private]=>
+  object(AMQP\Values\Timestamp)#%d (1) {
+    ["timestamp":"AMQP\Values\Timestamp":private]=>
     float(1488578462)
   }
 }

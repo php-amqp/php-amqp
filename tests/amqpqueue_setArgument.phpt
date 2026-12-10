@@ -26,7 +26,7 @@ $q->declareQueue();
 
 var_dump($q);
 
-class MyValue implements AMQP\Value {
+class MyValue implements AMQP\Values\Value {
     public function toAmqpValue() { return "foo"; }
 }
 
@@ -38,8 +38,8 @@ $q_dead->setArgument('x-message-ttl', $heartbeat * 10 * 1000);
 $q_dead->setArgument('x-null', null);
 $q_dead->setArgument('x-array', [0, 3]);
 $q_dead->setArgument('x-hash', ['foo' => 'bar']);
-$q_dead->setArgument('x-timestamp', new AMQP\Timestamp(404));
-$q_dead->setArgument('x-decimal', new AMQP\Decimal(1, 2));
+$q_dead->setArgument('x-timestamp', new AMQP\Values\Timestamp(404));
+$q_dead->setArgument('x-decimal', new AMQP\Values\Decimal(1, 2));
 $q_dead->setArgument('x-custom-value', new MyValue());
 $q_dead->setFlags(AMQP\Flags\AutoDelete::Flag);
 $q_dead->declareQueue();
@@ -111,15 +111,15 @@ object(AMQP\Queue)#%d (%d) {
       string(3) "bar"
     }
     ["x-timestamp"]=>
-    object(AMQP\Timestamp)#%d (%d) {
-      ["timestamp":"AMQP\Timestamp":private]=>
+    object(AMQP\Values\Timestamp)#%d (%d) {
+      ["timestamp":"AMQP\Values\Timestamp":private]=>
       float(404)
     }
     ["x-decimal"]=>
-    object(AMQP\Decimal)#%d (%d) {
-      ["exponent":"AMQP\Decimal":private]=>
+    object(AMQP\Values\Decimal)#%d (%d) {
+      ["exponent":"AMQP\Values\Decimal":private]=>
       int(1)
-      ["significand":"AMQP\Decimal":private]=>
+      ["significand":"AMQP\Values\Decimal":private]=>
       int(2)
     }
     ["x-custom-value"]=>
@@ -165,15 +165,15 @@ object(AMQP\Queue)#%d (%d) {
       string(3) "bar"
     }
     ["x-timestamp"]=>
-    object(AMQP\Timestamp)#%d (%d) {
-      ["timestamp":"AMQP\Timestamp":private]=>
+    object(AMQP\Values\Timestamp)#%d (%d) {
+      ["timestamp":"AMQP\Values\Timestamp":private]=>
       float(404)
     }
     ["x-decimal"]=>
-    object(AMQP\Decimal)#%d (%d) {
-      ["exponent":"AMQP\Decimal":private]=>
+    object(AMQP\Values\Decimal)#%d (%d) {
+      ["exponent":"AMQP\Values\Decimal":private]=>
       int(1)
-      ["significand":"AMQP\Decimal":private]=>
+      ["significand":"AMQP\Values\Decimal":private]=>
       int(2)
     }
     ["x-custom-value"]=>

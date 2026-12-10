@@ -41,15 +41,15 @@ echo $message->getHeaders() == $headers ? 'same' : 'differs';
 --EXPECTF--
 array(1) {
   ["headerName"]=>
-  object(AMQP\Timestamp)#%d (1) {
-    ["timestamp":"AMQP\Timestamp":private]=>
+  object(AMQP\Values\Timestamp)#%d (1) {
+    ["timestamp":"AMQP\Values\Timestamp":private]=>
     float(1488578462)
   }
 }
 array(1) {
   ["headerName"]=>
-  object(AMQP\Timestamp)#%d (1) {
-    ["timestamp":"AMQP\Timestamp":private]=>
+  object(AMQP\Values\Timestamp)#%d (1) {
+    ["timestamp":"AMQP\Values\Timestamp":private]=>
     float(1488578462)
   }
 }

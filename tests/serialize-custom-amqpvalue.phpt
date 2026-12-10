@@ -23,14 +23,14 @@ $q->setName('q-' . bin2hex(random_bytes(32)));
 $q->declare();
 $q->bind($ex->getName());
 
-class MyAmqpValue implements AMQP\Value {
+class MyAmqpValue implements AMQP\Values\Value {
     public function toAmqpValue()
     {
         return 'foo';
     }
 }
 
-class MyNestedAmqpValue implements AMQP\Value {
+class MyNestedAmqpValue implements AMQP\Values\Value {
     private $val;
     public function __construct($val) {
         $this->val = $val;
@@ -46,8 +46,8 @@ $ex->publish('msg', null, AMQP\Flags\None::Flag, ['headers' => [
     'x-nested' => new MyNestedAmqpValue(new MyAmqpValue()),
     'x-array' => [new MyNestedAmqpValue(new MyAmqpValue())],
     'x-array-nested' => new MyNestedAmqpValue([new MyNestedAmqpValue(1), 2]),
-    'x-nested-decimal' => new MyNestedAmqpValue(new AMQP\Decimal(1, 2345)),
-    'x-nested-timestamp' => new MyNestedAmqpValue(new AMQP\Timestamp(987))
+    'x-nested-decimal' => new MyNestedAmqpValue(new AMQP\Values\Decimal(1, 2345)),
+    'x-nested-timestamp' => new MyNestedAmqpValue(new AMQP\Values\Timestamp(987))
 ]]);
 
 $msg = $q->get(AMQP\Flags\AutoAck::Flag);

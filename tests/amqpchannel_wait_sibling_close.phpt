@@ -14,7 +14,7 @@ $sibling = new AMQP\Channel($cnn);
 $ex = new AMQP\Exchange($sibling);
 $ex->setName('missing.' . bin2hex(random_bytes(16)));
 $ex->publish('body');
-try { $ch->waitForConfirm(2); } catch (AMQP\Exception $e) { echo $e->getCode(), PHP_EOL; }
+try { $ch->waitForConfirm(2); } catch (AMQP\Exceptions\Exception $e) { echo $e->getCode(), PHP_EOL; }
 var_dump($sibling->isConnected(), $ch->isConnected());
 $ch->qos(0, 3);
 ?>

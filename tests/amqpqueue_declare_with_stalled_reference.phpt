@@ -39,4 +39,4 @@ try {
 
 ?>
 --EXPECT--
-AMQP\ChannelException(0): Could not declare queue. Stale reference to the channel object.
+AMQP\Exceptions\ChannelException(0): Could not declare queue. Stale reference to the channel object.

@@ -57,7 +57,7 @@ try {
 
 ?>
 --EXPECTF--
-AMQP\EnvelopeException: Orphaned envelope:
+AMQP\Exceptions\EnvelopeException: Orphaned envelope:
 
 object(AMQP\Envelope)#6 (20) {
   ["contentType":"AMQP\BasicProperties":private]=>

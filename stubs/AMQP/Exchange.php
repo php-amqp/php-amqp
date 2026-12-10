@@ -2,6 +2,9 @@
 
 namespace AMQP;
 
+use AMQP\Exceptions\ChannelException;
+use AMQP\Exceptions\ConnectionException;
+use AMQP\Exceptions\ExchangeException;
 use AMQP\Flags\ExchangeDeleteFlags;
 use AMQP\Flags\ExchangeFlags;
 use AMQP\Flags\None;

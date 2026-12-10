@@ -1,12 +1,12 @@
 <?php
 
 use AMQP\Channel;
-use AMQP\ChannelException;
 use AMQP\Connection;
-use AMQP\ConnectionException;
-use AMQP\ExchangeException;
+use AMQP\Exceptions\ChannelException;
+use AMQP\Exceptions\ConnectionException;
+use AMQP\Exceptions\ExchangeException;
 use AMQP\ExchangeType;
-use AMQP\Value;
+use AMQP\Values\Value;
 
 /**
  * stub class representing AMQPExchange from pecl-amqp

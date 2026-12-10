@@ -61,7 +61,7 @@ foreach ($publishers as $name => $publisher) {
 foreach ($publishers as $name => $publisher) {
     try {
         $publisher['channel']->waitForConfirm(0.5);
-    } catch (AMQP\Exception $e) {
+    } catch (AMQP\Exceptions\Exception $e) {
         echo $name, ': ', get_class($e), ': ', $e->getMessage(), PHP_EOL;
     }
 }
@@ -69,5 +69,5 @@ foreach ($publishers as $name => $publisher) {
 --EXPECT--
 a: 50
 b: 50
-a: AMQP\QueueException: Wait timeout exceed
-b: AMQP\QueueException: Wait timeout exceed
+a: AMQP\Exceptions\QueueException: Wait timeout exceed
+b: AMQP\Exceptions\QueueException: Wait timeout exceed

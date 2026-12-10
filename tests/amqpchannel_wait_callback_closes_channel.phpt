@@ -23,7 +23,7 @@ $ch->setConfirmCallback(function () use ($ch) { $ch->close(); });
 $ex->publish('message', 'routing.key');
 try {
     $ch->waitForConfirm(1);
-} catch (AMQP\Exception $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), ": ", $e->getMessage(), "\n";
 }
 
@@ -35,7 +35,7 @@ $ch->setReturnCallback(function () use ($cnn) { $cnn->disconnect(); });
 $ex->publish('message', 'unroutable.' . bin2hex(random_bytes(16)), AMQP\Flags\Mandatory::Flag);
 try {
     $ch->waitForBasicReturn(1);
-} catch (AMQP\Exception $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), ": ", $e->getMessage(), "\n";
 }
 
@@ -43,7 +43,7 @@ try {
 ==DONE==
 --EXPECT--
 waitForConfirm, channel closed in ack callback
-AMQP\ChannelException: Could not wait for confirm methods. No channel available.
+AMQP\Exceptions\ChannelException: Could not wait for confirm methods. No channel available.
 waitForBasicReturn, connection disconnected in return callback
-AMQP\ChannelException: Could not wait for basic.return method. No channel available.
+AMQP\Exceptions\ChannelException: Could not wait for basic.return method. No channel available.
 ==DONE==

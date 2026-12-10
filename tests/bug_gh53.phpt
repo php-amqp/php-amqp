@@ -23,7 +23,7 @@ var_dump($channel->getPrefetchCount());
 try {
     $channel->setPrefetchSize(1024);
 
-} catch (AMQP\ConnectionException $e) {
+} catch (AMQP\Exceptions\ConnectionException $e) {
     echo get_class($e), "({$e->getCode()}): ", $e->getMessage(), PHP_EOL;
 }
 var_dump($channel->isConnected());
@@ -37,7 +37,7 @@ int(0)
 int(3)
 int(0)
 int(10)
-AMQP\ConnectionException(540): Server connection error: 540, message: NOT_IMPLEMENTED - prefetch_size!=0 (%d)
+AMQP\Exceptions\ConnectionException(540): Server connection error: 540, message: NOT_IMPLEMENTED - prefetch_size!=0 (%d)
 bool(false)
 bool(false)
 int(0)

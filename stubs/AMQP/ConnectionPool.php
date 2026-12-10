@@ -2,6 +2,8 @@
 
 namespace AMQP;
 
+use AMQP\Exceptions\ConnectionException;
+
 /**
  * Turns ConnectionInfo into open connections.
  *

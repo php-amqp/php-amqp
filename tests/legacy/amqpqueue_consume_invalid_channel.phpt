@@ -41,8 +41,8 @@ foreach ([0, 500] as $deliverChannel) {
 ?>
 ==DONE==
 --EXPECTREGEX--
-AMQP\\QueueException: Received delivery on invalid channel 0
+AMQP\\Exceptions\\QueueException: Received delivery on invalid channel 0
 bool\(false\)
-(AMQP\\QueueException: Received delivery on invalid channel 500|AMQP\\Exception: invalid AMQP data)
+(AMQP\\Exceptions\\QueueException: Received delivery on invalid channel 500|AMQP\\Exceptions\\Exception: invalid AMQP data)
 bool\(false\)
 ==DONE==

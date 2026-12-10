@@ -2,6 +2,9 @@
 
 namespace AMQP;
 
+use AMQP\Exceptions\ChannelException;
+use AMQP\Exceptions\ConnectionException;
+use AMQP\Exceptions\QueueException;
 use AMQPConnection;
 
 /**

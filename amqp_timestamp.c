@@ -114,7 +114,7 @@ static PHP_METHOD(amqp_timestamp_class, toAmqpValue)
 /* }}} */
 
 
-/* {{{ proto void AMQP\\Timestamp::__unserialize(array data)
+/* {{{ proto void AMQP\\Values\\Timestamp::__unserialize(array data)
 Accepts data serialized by 2.x under the deprecated class name as well */
 static PHP_METHOD(amqp_timestamp_class, __unserialize)
 {
@@ -160,7 +160,7 @@ PHP_MINIT_FUNCTION(amqp_timestamp)
 {
     zend_class_entry ce;
 
-    INIT_NS_CLASS_ENTRY(ce, "AMQP", "Timestamp", amqp_timestamp_class_functions);
+    INIT_NS_CLASS_ENTRY(ce, "AMQP\\Values", "Timestamp", amqp_timestamp_class_functions);
     this_ce = zend_register_internal_class(&ce);
     php_amqp_register_deprecated_alias("AMQPTimestamp", this_ce);
     zend_class_implements(this_ce, 1, amqp_value_class_entry);

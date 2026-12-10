@@ -25,7 +25,7 @@ echo "publish\n";
 $ex = new AMQP\Exchange($ch);
 try {
     $ex->publish('message', $q->getName(), AMQP\Flags\None::Flag, ['headers' => $tooDeep]);
-} catch (AMQP\Exception $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), ": ", $e->getMessage(), "\n";
 }
 usleep(200000);
@@ -38,7 +38,7 @@ $q2->setFlags(AMQP\Flags\AutoDelete::Flag);
 $q2->setArguments($tooDeep);
 try {
     $q2->declareQueue();
-} catch (AMQP\Exception $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), ": ", $e->getMessage(), "\n";
 }
 
@@ -48,16 +48,16 @@ $passive->setFlags(AMQP\Flags\Passive::Flag);
 try {
     $passive->declareQueue();
     echo "queue was declared\n";
-} catch (AMQP\QueueException $e) {
+} catch (AMQP\Exceptions\QueueException $e) {
     echo "queue was not declared\n";
 }
 ?>
 ==DONE==
 --EXPECT--
 publish
-AMQP\Exception: Maximum serialization depth of 2 reached while serializing value
+AMQP\Exceptions\Exception: Maximum serialization depth of 2 reached while serializing value
 NULL
 declareQueue
-AMQP\Exception: Maximum serialization depth of 2 reached while serializing value
+AMQP\Exceptions\Exception: Maximum serialization depth of 2 reached while serializing value
 queue was not declared
 ==DONE==

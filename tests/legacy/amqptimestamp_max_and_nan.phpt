@@ -32,6 +32,6 @@ var_dump($q->get(AMQP_AUTOACK)->getHeader('max')->getTimestamp() === (float) AMQ
 ?>
 ==DONE==
 --EXPECT--
-AMQP\ValueException: The timestamp parameter must be a number.
+AMQP\Exceptions\ValueException: The timestamp parameter must be a number.
 bool(true)
 ==DONE==

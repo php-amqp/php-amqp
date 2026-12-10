@@ -40,10 +40,10 @@ foreach ($fixtures as $fixture) {
             $object->getRoutingKey()
         );
     }
-    if ($object instanceof AMQP\Decimal) {
+    if ($object instanceof AMQP\Values\Decimal) {
         var_dump($object->getExponent(), $object->getSignificand());
     }
-    if ($object instanceof AMQP\Timestamp) {
+    if ($object instanceof AMQP\Values\Timestamp) {
         var_dump($object->getTimestamp());
     }
 }
@@ -51,7 +51,7 @@ foreach ($fixtures as $fixture) {
 // Data serialized by 3.0 round-trips
 $properties = unserialize(serialize(new AMQP\BasicProperties(contentType: 'application/json', deliveryMode: 2)));
 var_dump($properties->getContentType(), $properties->getDeliveryMode());
-$decimal = unserialize(serialize(new AMQP\Decimal(3, 42)));
+$decimal = unserialize(serialize(new AMQP\Values\Decimal(3, 42)));
 var_dump($decimal->getExponent(), $decimal->getSignificand());
 
 // Properties mangled with a class that is not an ancestor are rejected
@@ -99,14 +99,14 @@ int(7)
 bool(true)
 string(8) "exchange"
 string(11) "routing.key"
-AMQP\Decimal
+AMQP\Values\Decimal
 int(2)
 int(12345)
-AMQP\Timestamp
+AMQP\Values\Timestamp
 float(1700000000.5)
 string(16) "application/json"
 int(2)
 int(3)
 int(42)
-AMQP\Decimal::__unserialize(): Argument #1 ($data) contains property exponent of unrelated class stdClass
-Cannot assign string to property AMQP\Timestamp::$timestamp of type float
+AMQP\Values\Decimal::__unserialize(): Argument #1 ($data) contains property exponent of unrelated class stdClass
+Cannot assign string to property AMQP\Values\Timestamp::$timestamp of type float

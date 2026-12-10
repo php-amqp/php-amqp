@@ -57,9 +57,9 @@ try {
 ==DONE==
 --EXPECT--
 publish
-AMQP\Exception: Maximum serialization depth of 2 reached while serializing value
+AMQP\Exceptions\Exception: Maximum serialization depth of 2 reached while serializing value
 NULL
 declareQueue
-AMQP\Exception: Maximum serialization depth of 2 reached while serializing value
+AMQP\Exceptions\Exception: Maximum serialization depth of 2 reached while serializing value
 queue was not declared
 ==DONE==

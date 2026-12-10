@@ -11,18 +11,18 @@ amqp.deprecate_aliases=0
 $aliases = [
     'AMQPBasicProperties' => AMQP\BasicProperties::class,
     'AMQPChannel' => AMQP\Channel::class,
-    'AMQPChannelException' => AMQP\ChannelException::class,
-    'AMQPConnectionException' => AMQP\ConnectionException::class,
+    'AMQPChannelException' => AMQP\Exceptions\ChannelException::class,
+    'AMQPConnectionException' => AMQP\Exceptions\ConnectionException::class,
     'AMQPConnectionIO' => AMQP\ConnectionIO::class,
-    'AMQPDecimal' => AMQP\Decimal::class,
+    'AMQPDecimal' => AMQP\Values\Decimal::class,
     'AMQPEnvelope' => AMQP\Envelope::class,
-    'AMQPEnvelopeException' => AMQP\EnvelopeException::class,
-    'AMQPException' => AMQP\Exception::class,
-    'AMQPExchangeException' => AMQP\ExchangeException::class,
-    'AMQPQueueException' => AMQP\QueueException::class,
-    'AMQPTimestamp' => AMQP\Timestamp::class,
-    'AMQPValue' => AMQP\Value::class,
-    'AMQPValueException' => AMQP\ValueException::class,
+    'AMQPEnvelopeException' => AMQP\Exceptions\EnvelopeException::class,
+    'AMQPException' => AMQP\Exceptions\Exception::class,
+    'AMQPExchangeException' => AMQP\Exceptions\ExchangeException::class,
+    'AMQPQueueException' => AMQP\Exceptions\QueueException::class,
+    'AMQPTimestamp' => AMQP\Values\Timestamp::class,
+    'AMQPValue' => AMQP\Values\Value::class,
+    'AMQPValueException' => AMQP\Exceptions\ValueException::class,
 ];
 
 foreach ($aliases as $alias => $class) {
@@ -36,35 +36,35 @@ foreach (['AMQPConnection', 'AMQPQueue', 'AMQPExchange'] as $legacy) {
 var_dump(is_subclass_of(AMQPQueue::class, AMQP\Queue::class), is_subclass_of(AMQPExchange::class, AMQP\Exchange::class));
 
 $timestamp = new AMQPTimestamp(1);
-var_dump($timestamp instanceof AMQP\Timestamp, $timestamp instanceof AMQPValue, get_class($timestamp));
+var_dump($timestamp instanceof AMQP\Values\Timestamp, $timestamp instanceof AMQPValue, get_class($timestamp));
 
 try {
-    throw new AMQP\QueueException('thrown with the new name');
+    throw new AMQP\Exceptions\QueueException('thrown with the new name');
 } catch (AMQPQueueException $e) {
     echo get_class($e), ': ', $e->getMessage(), PHP_EOL;
 }
 
 try {
     throw new AMQPChannelException('thrown with the old name');
-} catch (AMQP\Exception $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), ': ', $e->getMessage(), PHP_EOL;
 }
 ?>
 --EXPECT--
 AMQPBasicProperties => AMQP\BasicProperties
 AMQPChannel => AMQP\Channel
-AMQPChannelException => AMQP\ChannelException
-AMQPConnectionException => AMQP\ConnectionException
+AMQPChannelException => AMQP\Exceptions\ChannelException
+AMQPConnectionException => AMQP\Exceptions\ConnectionException
 AMQPConnectionIO => AMQP\ConnectionIO
-AMQPDecimal => AMQP\Decimal
+AMQPDecimal => AMQP\Values\Decimal
 AMQPEnvelope => AMQP\Envelope
-AMQPEnvelopeException => AMQP\EnvelopeException
-AMQPException => AMQP\Exception
-AMQPExchangeException => AMQP\ExchangeException
-AMQPQueueException => AMQP\QueueException
-AMQPTimestamp => AMQP\Timestamp
-AMQPValue => AMQP\Value
-AMQPValueException => AMQP\ValueException
+AMQPEnvelopeException => AMQP\Exceptions\EnvelopeException
+AMQPException => AMQP\Exceptions\Exception
+AMQPExchangeException => AMQP\Exceptions\ExchangeException
+AMQPQueueException => AMQP\Exceptions\QueueException
+AMQPTimestamp => AMQP\Values\Timestamp
+AMQPValue => AMQP\Values\Value
+AMQPValueException => AMQP\Exceptions\ValueException
 AMQPConnection
 AMQPQueue
 AMQPExchange
@@ -72,6 +72,6 @@ bool(false)
 bool(false)
 bool(true)
 bool(true)
-string(14) "AMQP\Timestamp"
-AMQP\QueueException: thrown with the new name
-AMQP\ChannelException: thrown with the old name
+string(21) "AMQP\Values\Timestamp"
+AMQP\Exceptions\QueueException: thrown with the new name
+AMQP\Exceptions\ChannelException: thrown with the old name

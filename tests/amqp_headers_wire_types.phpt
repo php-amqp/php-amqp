@@ -20,7 +20,7 @@ $headers = $q->get(AMQP\Flags\AutoAck::Flag)->getHeaders();
 var_dump($headers['alias'], $headers['mixed']['-1']);
 foreach ([str_repeat('k', 256), "a\0b"] as $key) {
     try { $ex->publish('bad key', $q->getName(), AMQP\Flags\None::Flag, ['headers' => [$key => 1]]); }
-    catch (AMQP\Exception $e) { echo "rejected\n"; }
+    catch (AMQP\Exceptions\Exception $e) { echo "rejected\n"; }
 }
 var_dump($q->get(AMQP\Flags\AutoAck::Flag));
 ?>

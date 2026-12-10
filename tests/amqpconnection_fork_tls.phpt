@@ -31,7 +31,7 @@ $pid = pcntl_fork();
 if ($pid === 0) {
     try {
         $ex->publish('from child', $q->getName());
-    } catch (AMQP\Exception $e) {
+    } catch (AMQP\Exceptions\Exception $e) {
         echo 'child: ', get_class($e), PHP_EOL;
     }
 
@@ -52,7 +52,7 @@ $q->delete();
 $cnn->disconnect();
 ?>
 --EXPECT--
-child: AMQP\ConnectionException
+child: AMQP\Exceptions\ConnectionException
 child exit code: 0
 parent: got before fork
 parent: got after fork

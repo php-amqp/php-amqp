@@ -47,14 +47,14 @@ try {
         return false;
     });
 
-} catch (AMQP\EnvelopeException $e) {
+} catch (AMQP\Exceptions\EnvelopeException $e) {
     echo  get_class($e), ': ', $e->getMessage(), ':', PHP_EOL, PHP_EOL;
     var_dump($e->getEnvelope());
 }
 
 ?>
 --EXPECTF--
-AMQP\EnvelopeException: Orphaned envelope:
+AMQP\Exceptions\EnvelopeException: Orphaned envelope:
 
 object(AMQP\Envelope)#8 (20) {
   ["contentType":"AMQP\BasicProperties":private]=>

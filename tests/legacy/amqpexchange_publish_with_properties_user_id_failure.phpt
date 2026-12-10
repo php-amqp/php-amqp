@@ -56,6 +56,6 @@ Connection connected
 NULL
 Channel connected
 Connection connected
-AMQP\QueueException(406): Server channel error: 406, message: PRECONDITION_FAILED - user_id property set to 'unknown-%s' but authenticated user was 'guest'
+AMQP\Exceptions\QueueException(406): Server channel error: 406, message: PRECONDITION_FAILED - user_id property set to 'unknown-%s' but authenticated user was 'guest'
 Channel disconnected
 Connection connected

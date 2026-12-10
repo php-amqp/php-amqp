@@ -70,11 +70,11 @@ $cnn->disconnect();
 --EXPECTF--
 child: connection connected: false
 child: channel connected: false
-child: publish: AMQP\ConnectionException: Could not publish to exchange. Connection was opened in process %d and cannot be used in forked process %d.
-child: get: AMQP\ConnectionException: Could not get messages from queue. Connection was opened in process %d and cannot be used in forked process %d.
-child: declare: AMQP\ConnectionException: Could not declare queue. Connection was opened in process %d and cannot be used in forked process %d.
-child: channel: AMQP\ConnectionException: Could not create channel. Connection was opened in process %d and cannot be used in forked process %d.
-child: qos: AMQP\ConnectionException: Could not set prefetch count. Connection was opened in process %d and cannot be used in forked process %d.
+child: publish: AMQP\Exceptions\ConnectionException: Could not publish to exchange. Connection was opened in process %d and cannot be used in forked process %d.
+child: get: AMQP\Exceptions\ConnectionException: Could not get messages from queue. Connection was opened in process %d and cannot be used in forked process %d.
+child: declare: AMQP\Exceptions\ConnectionException: Could not declare queue. Connection was opened in process %d and cannot be used in forked process %d.
+child: channel: AMQP\Exceptions\ConnectionException: Could not create channel. Connection was opened in process %d and cannot be used in forked process %d.
+child: qos: AMQP\Exceptions\ConnectionException: Could not set prefetch count. Connection was opened in process %d and cannot be used in forked process %d.
 child exit code: 0
 parent: connection connected: true
 parent: channel connected: true

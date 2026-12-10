@@ -30,7 +30,7 @@ $queue->declareQueue();
 $start = microtime(true);
 try {
     $queue->consume(static fn () => false);
-} catch (AMQP\QueueException $e) {
+} catch (AMQP\Exceptions\QueueException $e) {
     echo get_class($e), ': ', $e->getMessage(), PHP_EOL;
 }
 $elapsed = microtime(true) - $start;
@@ -49,7 +49,7 @@ $pool->disconnect($connection);
 
 try {
     $connection->adjustReadTimeout(1);
-} catch (AMQP\ConnectionException $e) {
+} catch (AMQP\Exceptions\ConnectionException $e) {
     echo $e->getMessage(), PHP_EOL;
 }
 ?>
@@ -58,7 +58,7 @@ float(0.5)
 float(2)
 float(3.5)
 float(0)
-AMQP\QueueException: Consumer timeout exceed
+AMQP\Exceptions\QueueException: Consumer timeout exceed
 timed out after read timeout
 same
 AMQP\Connection::adjustReadTimeout(): Argument #1 ($timeout) must be greater than or equal to 0

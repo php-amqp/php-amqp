@@ -36,5 +36,5 @@ AMQPConnection
 true
 
 AMQPConnection
-AMQP\ConnectionException(0): There are already established persistent connection to the same resource.
+AMQP\Exceptions\ConnectionException(0): There are already established persistent connection to the same resource.
 true
