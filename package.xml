@@ -36,7 +36,7 @@
     <notes><![CDATA[ - Build(deps): update dependency composer to v2.11.4 (renovate[bot]) (https://github.com/php-amqp/php-amqp/issues/716)
 
 For a complete list of changes see:
-https://github.com/php-amqp/php-amqp/compare/v2.3.0...latest
+https://github.com/php-amqp/php-amqp/compare/v2.3.0...develop-2.x
 ]]></notes>
     <contents>
         <dir name="/">

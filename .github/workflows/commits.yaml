@@ -30,7 +30,7 @@ jobs:
           coverage: none
           tools: none
 
-      # The changelog is generated from the subjects that land on latest
+      # The changelog is generated from the subjects that land on the develop branches
       - name: Check pull request title and commits
         run: ./infra/tools/pamqp-commits-validate --title="$PR_TITLE" "$BASE_SHA..$HEAD_SHA"
         env:

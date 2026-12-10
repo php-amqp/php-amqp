@@ -10,7 +10,7 @@ $range = $_SERVER['argv'][$restIndex] ?? null;
 
 if ($range === null) {
     printf(
-        "%1\$s [--title=<pull request title>] <revision range>\ne.g. %1\$s origin/latest..HEAD\n",
+        "%1\$s [--title=<pull request title>] <revision range>\ne.g. %1\$s origin/develop-3.x..HEAD\n",
         basename($_SERVER['argv'][0])
     );
     exit(1);

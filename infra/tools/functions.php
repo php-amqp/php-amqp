@@ -240,9 +240,19 @@ function setSourceVersion(string $nextVersion): void
     );
 }
 
+// The branch a release is cut from, e.g. develop-2.x for 2.x releases and develop-3.x for 3.x releases
+function getCurrentBranch(): string
+{
+    return executeCommand('git symbolic-ref --short HEAD');
+}
+
+// Only tags of the current branch: 2.x releases must not follow on from a 3.x tag
 function getPreviousVersion(): string
 {
-    $versions = array_map(static fn (string $v) => ltrim($v, 'v'), explode("\n", `git tag -l`));
+    $versions = array_map(
+        static fn (string $v) => ltrim($v, 'v'),
+        explode("\n", executeCommand('git tag --list --merged HEAD'))
+    );
     usort($versions, static fn (string $l, string $r) => version_compare($l, $r));
 
     return end($versions);
@@ -301,8 +311,10 @@ function getCommits(string $range): array
     return $commits;
 }
 
-function buildChangelog(string $nextTag, string $previousTag, string $until = 'origin/latest'): string
+function buildChangelog(string $nextTag, string $previousTag, ?string $until = null): string
 {
+    $until ??= 'origin/' . getCurrentBranch();
+
     $sections = array_fill_keys(array_keys(CHANGELOG_SECTIONS), []);
 
     foreach (getCommits(sprintf('%s..%s', $previousTag, $until)) as $commit) {
@@ -451,7 +463,7 @@ function gitCommit(int $step, string $nextVersion, string $message): void
         )
     );
 
-    printf("%d) Run \"git push origin latest\"\n", $step);
+    printf("%d) Run \"git push origin %s\"\n", $step, getCurrentBranch());
 }
 
 function gitTag(int $step, string $nextVersion): void

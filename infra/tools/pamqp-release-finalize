@@ -16,7 +16,7 @@ setPackageVersion($nextVersion);
 setSourceVersion($nextVersion);
 setStability($nextVersion);
 setDate(new DateTimeImmutable('NOW'));
-setChangelog(buildChangelog('latest', versionToTag(getPreviousVersion())));
+setChangelog(buildChangelog(getCurrentBranch(), versionToTag(getPreviousVersion())));
 savePackageXml();
 validatePackage();
 gitCommit(1, $nextVersion, 'back to dev');
