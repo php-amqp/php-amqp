@@ -13,42 +13,34 @@ use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Name\FullyQualified;
-use PHPStan\Type\ObjectType;
 use Rector\Rector\AbstractRector;
 use Symplify\RuleDocGenerator\ValueObject\CodeSample\CodeSample;
 use Symplify\RuleDocGenerator\ValueObject\RuleDefinition;
 
 /**
- * Replaces the global AMQP_* constants deprecated in php-amqp 3.0 with the flag classes and enums.
+ * Replaces the global AMQP_* constants deprecated in php-amqp 3.0 with the flag enums and enums.
  */
 final class MigrateGlobalConstantsRector extends AbstractRector
 {
     /**
-     * Flags with exactly one replacement
+     * Flag constants and their AMQP\Flags enum
      */
     private const FLAGS = [
-        'AMQP_JUST_CONSUME' => ['AMQP\\ConsumeFlags', 'JUST_CONSUME'],
-        'AMQP_NOLOCAL' => ['AMQP\\ConsumeFlags', 'NOLOCAL'],
-        'AMQP_AUTOACK' => ['AMQP\\ConsumeFlags', 'AUTOACK'],
-        'AMQP_NB_CONSUME' => ['AMQP\\ConsumeFlags', 'NB_CONSUME'],
-        'AMQP_EXCLUSIVE' => ['AMQP\\QueueFlags', 'EXCLUSIVE'],
-        'AMQP_INTERNAL' => ['AMQP\\ExchangeFlags', 'INTERNAL'],
-        'AMQP_IFEMPTY' => ['AMQP\\DeleteFlags', 'IFEMPTY'],
-        'AMQP_IFUNUSED' => ['AMQP\\DeleteFlags', 'IFUNUSED'],
-        'AMQP_MANDATORY' => ['AMQP\\PublishFlags', 'MANDATORY'],
-        'AMQP_IMMEDIATE' => ['AMQP\\PublishFlags', 'IMMEDIATE'],
-        'AMQP_MULTIPLE' => ['AMQP\\AckFlags', 'MULTIPLE'],
-        'AMQP_REQUEUE' => ['AMQP\\AckFlags', 'REQUEUE'],
-    ];
-
-    /**
-     * Flags of several flag classes, replaced where the method call tells which one
-     */
-    private const SHARED_FLAGS = [
-        'AMQP_NOPARAM' => 'NOPARAM',
-        'AMQP_DURABLE' => 'DURABLE',
-        'AMQP_PASSIVE' => 'PASSIVE',
-        'AMQP_AUTODELETE' => 'AUTODELETE',
+        'AMQP_NOPARAM' => 'None',
+        'AMQP_JUST_CONSUME' => 'JustConsume',
+        'AMQP_DURABLE' => 'Durable',
+        'AMQP_PASSIVE' => 'Passive',
+        'AMQP_EXCLUSIVE' => 'Exclusive',
+        'AMQP_AUTODELETE' => 'AutoDelete',
+        'AMQP_INTERNAL' => 'Internal',
+        'AMQP_NOLOCAL' => 'NoLocal',
+        'AMQP_AUTOACK' => 'AutoAck',
+        'AMQP_IFEMPTY' => 'IfEmpty',
+        'AMQP_IFUNUSED' => 'IfUnused',
+        'AMQP_MANDATORY' => 'Mandatory',
+        'AMQP_MULTIPLE' => 'Multiple',
+        'AMQP_REQUEUE' => 'Requeue',
+        'AMQP_NB_CONSUME' => 'NonBlocking',
     ];
 
     /**
@@ -65,26 +57,24 @@ final class MigrateGlobalConstantsRector extends AbstractRector
         'AMQP_DELIVERY_MODE_PERSISTENT' => ['AMQP\\DeliveryMode', 'Persistent'],
     ];
 
-    private const METHOD_FLAGS = [
-        'publish' => 'AMQP\\PublishFlags',
-        'consume' => 'AMQP\\ConsumeFlags',
-        'get' => 'AMQP\\ConsumeFlags',
-        'ack' => 'AMQP\\AckFlags',
-        'nack' => 'AMQP\\AckFlags',
-        'reject' => 'AMQP\\AckFlags',
-        'delete' => 'AMQP\\DeleteFlags',
-    ];
-
-    private const SET_FLAGS_RECEIVERS = [
-        'AMQP\\Queue' => 'AMQP\\QueueFlags',
-        'AMQPQueue' => 'AMQP\\QueueFlags',
-        'AMQP\\Exchange' => 'AMQP\\ExchangeFlags',
-        'AMQPExchange' => 'AMQP\\ExchangeFlags',
+    /**
+     * Methods of AMQP\Queue and AMQP\Exchange taking flags, with the position of the flags where it is unambiguous
+     */
+    private const FLAG_METHODS = [
+        'setflags' => 0,
+        'get' => 0,
+        'consume' => 1,
+        'ack' => 1,
+        'nack' => 1,
+        'reject' => 1,
+        'publish' => 2,
+        // Queue::delete($flags) and Exchange::delete($name, $flags)
+        'delete' => null,
     ];
 
     public function getRuleDefinition(): RuleDefinition
     {
-        return new RuleDefinition('Replace the global AMQP_* constants with flag classes and enums', [
+        return new RuleDefinition('Replace the global AMQP_* constants with the flag enums and enums', [
             new CodeSample(
                 <<<'CODE_SAMPLE'
 $queue->setFlags(AMQP_DURABLE | AMQP_EXCLUSIVE);
@@ -93,8 +83,8 @@ $exchange->setType(AMQP_EX_TYPE_TOPIC);
 CODE_SAMPLE
                 ,
                 <<<'CODE_SAMPLE'
-$queue->setFlags(\AMQP\QueueFlags::DURABLE | \AMQP\QueueFlags::EXCLUSIVE);
-$queue->consume($callback, \AMQP\ConsumeFlags::AUTOACK);
+$queue->setFlags(\AMQP\Flags\Durable::Flag | \AMQP\Flags\Exclusive::Flag);
+$queue->consume($callback, \AMQP\Flags\AutoAck::Flag);
 $exchange->setType(\AMQP\ExchangeType::Topic->value);
 CODE_SAMPLE
             ),
@@ -115,23 +105,27 @@ CODE_SAMPLE
     public function refactor(Node $node): ?Node
     {
         if ($node instanceof ConstFetch) {
-            return $this->replaceConstant($node, null);
+            return $this->replaceEnumConstant($node);
         }
 
-        $flagsClass = $this->resolveFlagsClass($node);
-        if ($flagsClass === null) {
+        $method = $this->getName($node->name);
+        if ($method === null || !array_key_exists(strtolower($method), self::FLAG_METHODS)) {
             return null;
         }
 
+        $flagsPosition = self::FLAG_METHODS[strtolower($method)];
         $changed = false;
-        foreach ($node->args as $arg) {
-            if (!$arg instanceof Arg) {
+        foreach ($node->args as $position => $arg) {
+            if (!$arg instanceof Arg || $arg->unpack || $arg->name !== null) {
                 continue;
             }
 
-            $value = $this->replaceFlags($arg->value, $flagsClass);
-            if ($value !== null) {
-                $arg->value = $value;
+            $flags = $flagsPosition === $position && $this->isNull($arg->value)
+                ? $this->createFlag('None')
+                : $this->replaceFlags($arg->value);
+
+            if ($flags !== null) {
+                $arg->value = $flags;
                 $changed = true;
             }
         }
@@ -139,65 +133,47 @@ CODE_SAMPLE
         return $changed ? $node : null;
     }
 
-    private function resolveFlagsClass(MethodCall $methodCall): ?string
+    /**
+     * Only expressions made of flag constants alone, a partially replaced expression would mix ints and flags
+     */
+    private function replaceFlags(Expr $expr): ?Expr
     {
-        $method = $this->getName($methodCall->name);
-        if ($method === null) {
+        if ($expr instanceof BitwiseOr) {
+            $left = $this->replaceFlags($expr->left);
+            $right = $this->replaceFlags($expr->right);
+
+            return $left !== null && $right !== null ? new BitwiseOr($left, $right) : null;
+        }
+
+        if (!$expr instanceof ConstFetch) {
             return null;
         }
 
-        $method = strtolower($method);
-        if ($method !== 'setflags') {
-            return self::METHOD_FLAGS[$method] ?? null;
-        }
+        $name = ltrim($expr->name->toString(), '\\');
 
-        foreach (self::SET_FLAGS_RECEIVERS as $class => $flagsClass) {
-            if ($this->isObjectType($methodCall->var, new ObjectType($class))) {
-                return $flagsClass;
-            }
-        }
-
-        return null;
+        return isset(self::FLAGS[$name]) ? $this->createFlag(self::FLAGS[$name]) : null;
     }
 
-    private function replaceFlags(Expr $expr, string $flagsClass): ?Expr
+    private function isNull(Expr $expr): bool
     {
-        if ($expr instanceof BitwiseOr) {
-            $left = $this->replaceFlags($expr->left, $flagsClass);
-            $right = $this->replaceFlags($expr->right, $flagsClass);
-            if ($left === null && $right === null) {
-                return null;
-            }
-
-            $expr->left = $left ?? $expr->left;
-            $expr->right = $right ?? $expr->right;
-
-            return $expr;
-        }
-
-        return $expr instanceof ConstFetch ? $this->replaceConstant($expr, $flagsClass) : null;
+        return $expr instanceof ConstFetch && strtolower($expr->name->toString()) === 'null';
     }
 
-    private function replaceConstant(ConstFetch $constFetch, ?string $flagsClass): ?Expr
+    private function createFlag(string $enum): ClassConstFetch
+    {
+        return new ClassConstFetch(new FullyQualified('AMQP\\Flags\\' . $enum), 'Flag');
+    }
+
+    private function replaceEnumConstant(ConstFetch $constFetch): ?Expr
     {
         $name = ltrim($constFetch->name->toString(), '\\');
 
-        if (isset(self::FLAGS[$name])) {
-            [$class, $constant] = self::FLAGS[$name];
-
-            return new ClassConstFetch(new FullyQualified($class), $constant);
+        if (!isset(self::ENUM_CASES[$name])) {
+            return null;
         }
 
-        if (isset(self::SHARED_FLAGS[$name]) && $flagsClass !== null) {
-            return new ClassConstFetch(new FullyQualified($flagsClass), self::SHARED_FLAGS[$name]);
-        }
+        [$enum, $case] = self::ENUM_CASES[$name];
 
-        if (isset(self::ENUM_CASES[$name])) {
-            [$enum, $case] = self::ENUM_CASES[$name];
-
-            return new PropertyFetch(new ClassConstFetch(new FullyQualified($enum), $case), 'value');
-        }
-
-        return null;
+        return new PropertyFetch(new ClassConstFetch(new FullyQualified($enum), $case), 'value');
     }
 }

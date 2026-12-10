@@ -19,7 +19,7 @@ namespace App;
 function migrate(\AMQP\Exchange $exchange, \AMQPConnection $connection): bool
 {
     $exchange->setType(\AMQP\ExchangeType::Direct->value);
-    $exchange->publish('body', null, \AMQP\PublishFlags::NOPARAM, ['delivery_mode' => \AMQP\DeliveryMode::Persistent->value]);
+    $exchange->publish('body', null, \AMQP\Flags\None::Flag, ['delivery_mode' => \AMQP\DeliveryMode::Persistent->value]);
     $connection->setSaslMethod(\AMQP\SaslMethod::External->value);
 
     return in_array($exchange->getType(), [\AMQP\ExchangeType::Fanout->value, \AMQP\ExchangeType::Topic->value, \AMQP\ExchangeType::Headers->value], true)
