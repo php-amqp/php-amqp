@@ -53,7 +53,7 @@ function error(string $message, ...$args): void
     $error = true;
 }
 
-const MAGIC_METHODS = ['__construct', '__toString', '__wakeup', '__clone'];
+const MAGIC_METHODS = ['__construct', '__toString', '__wakeup', '__unserialize', '__clone'];
 
 function getParents(ReflectionClass $r): array
 {

@@ -37,4 +37,11 @@ final readonly class Timestamp implements Value
     public function toAmqpValue()
     {
     }
+
+    /**
+     * Restores an unserialized object, also from data serialized by 2.x under the deprecated class name.
+     */
+    public function __unserialize(array $data): void
+    {
+    }
 }

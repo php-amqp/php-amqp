@@ -333,6 +333,51 @@ static void php_amqp_ast_process(zend_ast *ast)
     zend_hash_destroy(&walker.imports);
 }
 
+void php_amqp_unserialize_properties(zend_object *object, HashTable *data)
+{
+    zend_string *key;
+    zval *value;
+
+    ZEND_HASH_FOREACH_STR_KEY_VAL(data, key, value)
+        const char *class_name, *property_name;
+        size_t property_name_len;
+        zend_class_entry *scope = object->ce;
+
+        if (!key) {
+            zend_value_error(
+                "%s::__unserialize(): Argument #1 ($data) must only have string keys",
+                ZSTR_VAL(object->ce->name)
+            );
+            return;
+        }
+
+        zend_unmangle_property_name_ex(key, &class_name, &property_name, &property_name_len);
+
+        /* Private properties are mangled with the declaring class, which resolves the 2.x alias as well */
+        if (class_name && class_name[0] != '*') {
+            zend_string *declaring_class = zend_string_init(class_name, strlen(class_name), 0);
+            scope = zend_lookup_class_ex(declaring_class, NULL, ZEND_FETCH_CLASS_NO_AUTOLOAD);
+            zend_string_release(declaring_class);
+
+            if (!scope || !instanceof_function(object->ce, scope)) {
+                zend_value_error(
+                    "%s::__unserialize(): Argument #1 ($data) contains property %s of unrelated class %s",
+                    ZSTR_VAL(object->ce->name),
+                    property_name,
+                    class_name
+                );
+                return;
+            }
+        }
+
+        ZVAL_DEREF(value);
+        zend_update_property(scope, object, property_name, property_name_len, value);
+        if (EG(exception)) {
+            return;
+        }
+    ZEND_HASH_FOREACH_END();
+}
+
 PHP_MINIT_FUNCTION(amqp_deprecated_aliases)
 {
     php_amqp_previous_ast_process = zend_ast_process;

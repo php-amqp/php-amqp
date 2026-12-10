@@ -390,6 +390,30 @@ static PHP_METHOD(AMQPBasicProperties, getClusterId)
 }
 /* }}} */
 
+/* {{{ proto void AMQP\\BasicProperties::__unserialize(array data)
+Accepts data serialized by 2.x under the deprecated class name as well */
+static PHP_METHOD(AMQPBasicProperties, __unserialize)
+{
+    HashTable *data;
+
+    if (zend_parse_parameters(ZEND_NUM_ARGS(), "h", &data) == FAILURE) {
+        RETURN_THROWS();
+    }
+
+    php_amqp_unserialize_properties(Z_OBJ_P(getThis()), data);
+}
+/* }}} */
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(
+    arginfo_amqp_basic_properties_class_unserialize,
+    ZEND_SEND_BY_VAL,
+    1,
+    IS_VOID,
+    0
+)
+    ZEND_ARG_TYPE_INFO(0, data, IS_ARRAY, 0)
+ZEND_END_ARG_INFO()
+
 ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_basic_properties_class__construct, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 0)
     ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, contentType, IS_STRING, 1, "null")
     ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, contentEncoding, IS_STRING, 1, "null")
@@ -544,6 +568,8 @@ zend_function_entry amqp_basic_properties_class_functions[] = {
         PHP_ME(AMQPBasicProperties, getUserId, arginfo_amqp_basic_properties_class_getUserId, ZEND_ACC_PUBLIC)
         PHP_ME(AMQPBasicProperties, getAppId, arginfo_amqp_basic_properties_class_getAppId, ZEND_ACC_PUBLIC)
         PHP_ME(AMQPBasicProperties, getClusterId, arginfo_amqp_basic_properties_class_getClusterId, ZEND_ACC_PUBLIC)
+
+        PHP_ME(AMQPBasicProperties, __unserialize, arginfo_amqp_basic_properties_class_unserialize, ZEND_ACC_PUBLIC)
 
     {NULL, NULL, NULL}
 };

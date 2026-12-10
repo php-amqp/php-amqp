@@ -120,6 +120,24 @@ static PHP_METHOD(amqp_decimal_class, toAmqpValue)
 /* }}} */
 
 
+/* {{{ proto void AMQP\\Decimal::__unserialize(array data)
+Accepts data serialized by 2.x under the deprecated class name as well */
+static PHP_METHOD(amqp_decimal_class, __unserialize)
+{
+    HashTable *data;
+
+    if (zend_parse_parameters(ZEND_NUM_ARGS(), "h", &data) == FAILURE) {
+        RETURN_THROWS();
+    }
+
+    php_amqp_unserialize_properties(Z_OBJ_P(getThis()), data);
+}
+/* }}} */
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_decimal_class_unserialize, ZEND_SEND_BY_VAL, 1, IS_VOID, 0)
+    ZEND_ARG_TYPE_INFO(0, data, IS_ARRAY, 0)
+ZEND_END_ARG_INFO()
+
 ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_decimal_class_construct, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 2)
     ZEND_ARG_TYPE_INFO(0, exponent, IS_LONG, 0)
     ZEND_ARG_TYPE_INFO(0, significand, IS_LONG, 0)
@@ -139,6 +157,7 @@ zend_function_entry amqp_decimal_class_functions[] = {
 	PHP_ME(amqp_decimal_class, getExponent, 	arginfo_amqp_decimal_class_getExponent,	ZEND_ACC_PUBLIC)
 	PHP_ME(amqp_decimal_class, getSignificand, 	arginfo_amqp_decimal_class_getSignificand,	ZEND_ACC_PUBLIC)
 	PHP_ME(amqp_decimal_class, toAmqpValue, arginfo_amqp_decimal_class_toAmqpValue, ZEND_ACC_PUBLIC)
+	PHP_ME(amqp_decimal_class, __unserialize, arginfo_amqp_decimal_class_unserialize, ZEND_ACC_PUBLIC)
 
     {NULL, NULL, NULL}
 };
