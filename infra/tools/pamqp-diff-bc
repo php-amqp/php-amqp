@@ -190,7 +190,7 @@ const TYPE_REGEX = BASE_TYPE_REGEX . '(?:\s*\|\s*(' . BASE_TYPE_REGEX . '))*';
 
 function getParamTypeFromDocBlock(string $docComment, string $parameter): ?string
 {
-    if (!preg_match('/@param\s+(?<type>' . TYPE_REGEX . ')\s+' . '\$' . $parameter . '/', $docComment, $matches)) {
+    if (!preg_match('/@param\s+(?<type>' . TYPE_REGEX . ')\s+\$' . $parameter . '/', $docComment, $matches)) {
         return null;
     }
 
