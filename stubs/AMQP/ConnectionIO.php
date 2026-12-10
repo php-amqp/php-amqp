@@ -52,7 +52,7 @@ final class ConnectionIO
      *
      * @return resource|null The socket stream, or null when not connected
      */
-    public function getStream()
+    public function getStream(): mixed
     {
     }
 

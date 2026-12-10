@@ -1170,16 +1170,16 @@ error:
 ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_connection_info_class___construct, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 0)
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_connection_info_class_create, 0, 0, IS_STATIC, 0)
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_amqp_connection_info_class_create, 0, 0, self, 0)
     ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, parameters, IS_ARRAY, 0, "[]")
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_connection_info_class_parse, 0, 1, IS_STATIC, 0)
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_amqp_connection_info_class_parse, 0, 1, self, 0)
     ZEND_ARG_TYPE_INFO(0, connectionString, IS_STRING, 0)
 ZEND_END_ARG_INFO()
 
 #define PHP_AMQP_CONNECTION_INFO_WITHER_ARGINFO(method, type, nullable)                                                \
-    ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_connection_info_class_##method, 0, 1, IS_STATIC, 0)           \
+    ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_amqp_connection_info_class_##method, 0, 1, self, 0)                 \
         ZEND_ARG_TYPE_INFO(0, method, type, nullable)                                                                  \
     ZEND_END_ARG_INFO()
 
@@ -1203,7 +1203,7 @@ PHP_AMQP_CONNECTION_INFO_WITHER_ARGINFO(tlsClientCertificateKey, IS_STRING, 1)
 PHP_AMQP_CONNECTION_INFO_WITHER_ARGINFO(tlsVerification, _IS_BOOL, 0)
 PHP_AMQP_CONNECTION_INFO_WITHER_ARGINFO(persistent, _IS_BOOL, 0)
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_connection_info_class_saslMethod, 0, 1, IS_STATIC, 0)
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_amqp_connection_info_class_saslMethod, 0, 1, self, 0)
     ZEND_ARG_OBJ_INFO(0, saslMethod, AMQP\\SaslMethod, 0)
 ZEND_END_ARG_INFO()
 

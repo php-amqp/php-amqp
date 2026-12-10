@@ -6,6 +6,8 @@ use AMQP\Exceptions\ValueException;
 
 /**
  * stub class representing AMQP\Values\Timestamp from pecl-amqp
+ *
+ * @implements Value<self>
  */
 final readonly class Timestamp implements Value
 {

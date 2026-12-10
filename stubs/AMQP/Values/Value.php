@@ -4,11 +4,13 @@ namespace AMQP\Values;
 
 /**
  * Interface representing AMQP values
+ *
+ * @template-covariant T of bool|int|float|string|null|array<array-key, mixed>|Value
  */
 interface Value
 {
     /**
-     * @return bool|int|float|string|null|array|Value|Decimal|Timestamp
+     * @return T
      */
     public function toAmqpValue();
 }

@@ -73,7 +73,7 @@ final readonly class ConnectionInfo
      * @throws ValueError If a key is unknown or a value is out of range.
      * @throws TypeError If a value has the wrong type.
      */
-    public static function create(#[SensitiveParameter] array $parameters = []): static
+    public static function create(#[SensitiveParameter] array $parameters = []): self
     {
     }
 
@@ -92,42 +92,42 @@ final readonly class ConnectionInfo
      *
      * @throws ValueError If the URI is invalid, a parameter is unknown or a value is out of range.
      */
-    public static function parse(#[SensitiveParameter] string $connectionString): static
+    public static function parse(#[SensitiveParameter] string $connectionString): self
     {
     }
 
     /**
      * @throws ValueError If the host is empty or longer than 512 characters.
      */
-    public function host(string $host): static
+    public function host(string $host): self
     {
     }
 
     /**
      * @throws ValueError If the port is not between 1 and 65535.
      */
-    public function port(int $port): static
+    public function port(int $port): self
     {
     }
 
     /**
      * @throws ValueError If the vhost is longer than 512 characters.
      */
-    public function vhost(string $vhost): static
+    public function vhost(string $vhost): self
     {
     }
 
     /**
      * @throws ValueError If the login is longer than 1024 characters.
      */
-    public function login(string $login): static
+    public function login(string $login): self
     {
     }
 
     /**
      * @throws ValueError If the password is longer than 1024 characters.
      */
-    public function password(#[SensitiveParameter] string $password): static
+    public function password(#[SensitiveParameter] string $password): self
     {
     }
 
@@ -136,7 +136,7 @@ final readonly class ConnectionInfo
      *
      * @throws ValueError If the timeout is negative.
      */
-    public function connectTimeout(float $connectTimeout): static
+    public function connectTimeout(float $connectTimeout): self
     {
     }
 
@@ -145,7 +145,7 @@ final readonly class ConnectionInfo
      *
      * @throws ValueError If the timeout is negative.
      */
-    public function readTimeout(float $readTimeout): static
+    public function readTimeout(float $readTimeout): self
     {
     }
 
@@ -154,7 +154,7 @@ final readonly class ConnectionInfo
      *
      * @throws ValueError If the timeout is negative.
      */
-    public function writeTimeout(float $writeTimeout): static
+    public function writeTimeout(float $writeTimeout): self
     {
     }
 
@@ -163,7 +163,7 @@ final readonly class ConnectionInfo
      *
      * @throws ValueError If the timeout is negative.
      */
-    public function rpcTimeout(float $rpcTimeout): static
+    public function rpcTimeout(float $rpcTimeout): self
     {
     }
 
@@ -172,7 +172,7 @@ final readonly class ConnectionInfo
      *
      * @throws ValueError If the interval is out of range.
      */
-    public function heartbeatInterval(int $heartbeatInterval): static
+    public function heartbeatInterval(int $heartbeatInterval): self
     {
     }
 
@@ -181,7 +181,7 @@ final readonly class ConnectionInfo
      *
      * @throws ValueError If the size is out of range.
      */
-    public function maximumFrameSize(int $maximumFrameSize): static
+    public function maximumFrameSize(int $maximumFrameSize): self
     {
     }
 
@@ -190,25 +190,25 @@ final readonly class ConnectionInfo
      *
      * @throws ValueError If the count is not between 1 and PHP_AMQP_MAX_CHANNELS.
      */
-    public function maximumChannelCount(int $maximumChannelCount): static
+    public function maximumChannelCount(int $maximumChannelCount): self
     {
     }
 
     /**
      * @param string|null $connectionName Shown in the management UI of the broker.
      */
-    public function connectionName(?string $connectionName): static
+    public function connectionName(?string $connectionName): self
     {
     }
 
-    public function saslMethod(SaslMethod $saslMethod): static
+    public function saslMethod(SaslMethod $saslMethod): self
     {
     }
 
     /**
      * @param string|null $tlsCaCertificate Path to the CA certificate in PEM format, enables TLS.
      */
-    public function tlsCaCertificate(?string $tlsCaCertificate): static
+    public function tlsCaCertificate(?string $tlsCaCertificate): self
     {
     }
 
@@ -216,35 +216,35 @@ final readonly class ConnectionInfo
      * @param bool $tlsDefaultCaCertificates Verify the broker with the CA certificates of the system, enables TLS.
      *                                       Requires librabbitmq 0.14.0 or later.
      */
-    public function tlsDefaultCaCertificates(bool $tlsDefaultCaCertificates): static
+    public function tlsDefaultCaCertificates(bool $tlsDefaultCaCertificates): self
     {
     }
 
     /**
      * @param string|null $tlsClientCertificate Path to the client certificate in PEM format.
      */
-    public function tlsClientCertificate(?string $tlsClientCertificate): static
+    public function tlsClientCertificate(?string $tlsClientCertificate): self
     {
     }
 
     /**
      * @param string|null $tlsClientCertificateKey Path to the client key in PEM format.
      */
-    public function tlsClientCertificateKey(?string $tlsClientCertificateKey): static
+    public function tlsClientCertificateKey(?string $tlsClientCertificateKey): self
     {
     }
 
     /**
      * @param bool $tlsVerification Verify the certificate and host name of the broker.
      */
-    public function tlsVerification(bool $tlsVerification): static
+    public function tlsVerification(bool $tlsVerification): self
     {
     }
 
     /**
      * @param bool $persistent Keep the connection open after the request, for reuse by later requests of the same process.
      */
-    public function persistent(bool $persistent): static
+    public function persistent(bool $persistent): self
     {
     }
 }
