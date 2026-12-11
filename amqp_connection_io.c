@@ -60,12 +60,45 @@ Only AMQPConnection::io() creates instances */
 static PHP_METHOD(amqp_connection_io_class, __construct) { PHP_AMQP_NOPARAMS() }
 /* }}} */
 
+/* Shared by a connection resource and the streams created for it. Invalidated when the connection object releases
+ * the resource, before librabbitmq closes the descriptor and the OS can hand it out again */
+struct _amqp_stream_lifetime {
+    uint32_t refcount;
+    bool is_valid;
+};
+
+/* The socket ops expect php_netstream_data_t first */
+typedef struct {
+    php_netstream_data_t sock;
+    amqp_stream_lifetime *lifetime;
+} php_amqp_socket_stream_data;
+
+#define PHP_AMQP_SOCKET_STREAM_IS_VALID(stream)                                                                        \
+    (((php_amqp_socket_stream_data *) (stream)->abstract)->lifetime->is_valid)
+
+static void php_amqp_stream_lifetime_release(amqp_stream_lifetime *lifetime)
+{
+    if (--lifetime->refcount == 0) {
+        pefree(lifetime, 1);
+    }
+}
+
+void php_amqp_invalidate_streams(amqp_connection_resource *resource)
+{
+    if (resource->stream_lifetime == NULL) {
+        return;
+    }
+
+    resource->stream_lifetime->is_valid = false;
+    php_amqp_stream_lifetime_release(resource->stream_lifetime);
+    resource->stream_lifetime = NULL;
+}
+
 /* Socket stream ops for a descriptor librabbitmq owns: selecting works, but reading, writing, shutting down,
  * changing the blocking mode or handing out the descriptor would corrupt the connection, and closing leaves the
- * descriptor open. This guards against accidents only: socket_import_stream() and php://fd/ can still bypass it */
+ * descriptor open. This guards against accidents only: socket_import_stream() and php://fd/ can still bypass it.
+ * Once the connection is released, the descriptor may belong to another socket, so every op except closing fails */
 static php_stream_ops php_amqp_socket_stream_ops;
-static int (*php_amqp_socket_stream_set_option_parent)(php_stream *stream, int option, int value, void *ptrparam);
-static int (*php_amqp_socket_stream_cast_parent)(php_stream *stream, int castas, void **ret);
 
 static ssize_t php_amqp_socket_stream_read(php_stream *stream, char *buf, size_t count)
 {
@@ -81,6 +114,11 @@ static ssize_t php_amqp_socket_stream_write(php_stream *stream, const char *buf,
 
 static int php_amqp_socket_stream_set_option(php_stream *stream, int option, int value, void *ptrparam)
 {
+    /* Reports a stale stream as EOF, as PHP_STREAM_OPTION_CHECK_LIVENESS would peek at the reused descriptor */
+    if (!PHP_AMQP_SOCKET_STREAM_IS_VALID(stream)) {
+        return PHP_STREAM_OPTION_RETURN_ERR;
+    }
+
     if (option == PHP_STREAM_OPTION_BLOCKING) {
         php_error_docref(NULL, E_WARNING, "Changing the blocking mode of the AMQP connection stream is not allowed");
         return PHP_STREAM_OPTION_RETURN_ERR;
@@ -96,7 +134,7 @@ static int php_amqp_socket_stream_set_option(php_stream *stream, int option, int
         }
     }
 
-    return php_amqp_socket_stream_set_option_parent(stream, option, value, ptrparam);
+    return php_stream_socket_ops.set_option(stream, option, value, ptrparam);
 }
 
 /* Only stream_select() and socket_import_stream() get the descriptor. Others, like proc_open() or curl's file
@@ -107,12 +145,29 @@ static int php_amqp_socket_stream_cast(php_stream *stream, int castas, void **re
         return FAILURE;
     }
 
-    return php_amqp_socket_stream_cast_parent(stream, castas, ret);
+    if (!PHP_AMQP_SOCKET_STREAM_IS_VALID(stream)) {
+        php_error_docref(NULL, E_WARNING, "The AMQP connection of this stream is closed, get a new stream");
+        return FAILURE;
+    }
+
+    return php_stream_socket_ops.cast(stream, castas, ret);
+}
+
+static int php_amqp_socket_stream_stat(php_stream *stream, php_stream_statbuf *ssb)
+{
+    if (!PHP_AMQP_SOCKET_STREAM_IS_VALID(stream)) {
+        return -1;
+    }
+
+    return php_stream_socket_ops.stat(stream, ssb);
 }
 
 static int php_amqp_socket_stream_close(php_stream *stream, int close_handle)
 {
-    pefree(stream->abstract, stream->is_persistent);
+    php_amqp_socket_stream_data *data = (php_amqp_socket_stream_data *) stream->abstract;
+
+    php_amqp_stream_lifetime_release(data->lifetime);
+    pefree(data, stream->is_persistent);
     return 0;
 }
 
@@ -121,18 +176,22 @@ static PHP_METHOD(amqp_connection_io_class, getStream)
 {
     zval rv;
     amqp_connection_object *connection;
+    amqp_connection_resource *resource;
     amqp_socket_t *socket;
     php_stream *stream;
+    php_amqp_socket_stream_data *data;
 
     PHP_AMQP_NOPARAMS()
 
     connection = PHP_AMQP_GET_CONNECTION(PHP_AMQP_READ_THIS_PROP("connection"));
+    resource = connection->connection_resource;
 
-    if (connection->connection_resource == NULL || !connection->connection_resource->is_connected) {
+    /* A connection inherited from the parent process reports as not connected, see AMQPConnection::isConnected() */
+    if (resource == NULL || !resource->is_connected || php_amqp_connection_resource_is_foreign(resource)) {
         RETURN_NULL();
     }
 
-    socket = amqp_get_socket(connection->connection_resource->connection_state);
+    socket = amqp_get_socket(resource->connection_state);
     if (socket == NULL || amqp_socket_get_sockfd(socket) < 0) {
         RETURN_NULL();
     }
@@ -142,18 +201,19 @@ static PHP_METHOD(amqp_connection_io_class, getStream)
         RETURN_NULL();
     }
 
-    /* php_stream_generic_socket_ops is not exported, so derive ours from the stream */
-    if (php_amqp_socket_stream_ops.close != php_amqp_socket_stream_close) {
-        php_amqp_socket_stream_set_option_parent = stream->ops->set_option;
-        php_amqp_socket_stream_cast_parent = stream->ops->cast;
-        php_amqp_socket_stream_ops = *stream->ops;
-        php_amqp_socket_stream_ops.cast = php_amqp_socket_stream_cast;
-        php_amqp_socket_stream_ops.read = php_amqp_socket_stream_read;
-        php_amqp_socket_stream_ops.write = php_amqp_socket_stream_write;
-        php_amqp_socket_stream_ops.set_option = php_amqp_socket_stream_set_option;
-        php_amqp_socket_stream_ops.close = php_amqp_socket_stream_close;
-        php_amqp_socket_stream_ops.label = "amqp_socket";
+    if (resource->stream_lifetime == NULL) {
+        resource->stream_lifetime = pemalloc(sizeof(amqp_stream_lifetime), 1);
+        resource->stream_lifetime->refcount = 1;
+        resource->stream_lifetime->is_valid = true;
     }
+
+    data = pemalloc(sizeof(php_amqp_socket_stream_data), stream->is_persistent);
+    data->sock = *(php_netstream_data_t *) stream->abstract;
+    data->lifetime = resource->stream_lifetime;
+    data->lifetime->refcount++;
+    pefree(stream->abstract, stream->is_persistent);
+
+    stream->abstract = data;
     stream->ops = &php_amqp_socket_stream_ops;
 
     php_stream_to_zval(stream, return_value);
@@ -170,7 +230,8 @@ static PHP_METHOD(amqp_connection_io_class, hasBufferedInput)
 
     connection = PHP_AMQP_GET_CONNECTION(PHP_AMQP_READ_THIS_PROP("connection"));
 
-    if (connection->connection_resource == NULL || !connection->connection_resource->is_connected) {
+    if (connection->connection_resource == NULL || !connection->connection_resource->is_connected ||
+        php_amqp_connection_resource_is_foreign(connection->connection_resource)) {
         RETURN_FALSE;
     }
 
@@ -269,6 +330,17 @@ PHP_MINIT_FUNCTION(amqp_connection_io)
 #endif
 
     PHP_AMQP_DECLARE_TYPED_PROPERTY_OBJ(this_ce, "connection", ZEND_ACC_PRIVATE, AMQPConnection, 0);
+
+    /* Set up once, before requests can create streams concurrently. The socket ops share their functions with the
+     * generic socket ops php_stream_sock_open_from_socket() uses, which are not exported */
+    php_amqp_socket_stream_ops = php_stream_socket_ops;
+    php_amqp_socket_stream_ops.cast = php_amqp_socket_stream_cast;
+    php_amqp_socket_stream_ops.read = php_amqp_socket_stream_read;
+    php_amqp_socket_stream_ops.write = php_amqp_socket_stream_write;
+    php_amqp_socket_stream_ops.stat = php_amqp_socket_stream_stat;
+    php_amqp_socket_stream_ops.set_option = php_amqp_socket_stream_set_option;
+    php_amqp_socket_stream_ops.close = php_amqp_socket_stream_close;
+    php_amqp_socket_stream_ops.label = "amqp_socket";
 
     return SUCCESS;
 }

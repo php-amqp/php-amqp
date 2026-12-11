@@ -42,10 +42,19 @@ final class AMQPConnectionIO
      * This guards against accidents, not deliberate misuse: a Socket from socket_import_stream() is not
      * guarded, so only select on it.
      *
+     * The stream belongs to the current connection. Once that connection is closed, by disconnecting,
+     * reconnecting, losing the connection or destroying the AMQPConnection, the OS may reuse its descriptor
+     * for another socket. The stream then refuses stream_select() and socket_import_stream() with a warning,
+     * and reports EOF. Call getStream() again after reconnecting.
+     *
+     * A Socket from socket_import_stream() keeps the descriptor it was created with and cannot be guarded:
+     * remove it from your event loop before disconnecting, discard it when the connection is lost, and
+     * import a new one after reconnecting.
+     *
      * librabbitmq may already have read data the socket no longer reports as readable, so check
      * hasBufferedInput() before waiting on the stream.
      *
-     * @return resource|null The socket stream, or null when not connected
+     * @return resource|null The socket stream, or null when not connected or in a process forked after connecting
      */
     public function getStream()
     {
@@ -54,6 +63,7 @@ final class AMQPConnectionIO
     /**
      * Whether librabbitmq has buffered input that is not processed yet.
      * When true, consume before waiting on the stream.
+     * Always false in a process forked after connecting.
      */
     public function hasBufferedInput(): bool
     {
