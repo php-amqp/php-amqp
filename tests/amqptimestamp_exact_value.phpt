@@ -8,7 +8,7 @@ if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 <?php
 use AMQP\Values\Timestamp;
 
-foreach ([0, PHP_INT_MAX, 0.0, 1.9, 9007199254740993.0, Timestamp::MAX, '0', '007', '9007199254740993', '18446744073709551615'] as $value) {
+foreach ([0, 2147483647, 0.0, 1.9, 9007199254740993.0, Timestamp::MAX, '0', '007', '9007199254740993', '18446744073709551615'] as $value) {
     var_dump((new Timestamp($value))->getTimestamp());
 }
 
@@ -20,6 +20,8 @@ foreach ([-1, -0.5, NAN, INF, '', '-1', '+1', ' 1', '1.5', '1e3', '0x10', '18446
         echo $e->getMessage(), "\n";
     }
 }
+
+var_dump((new Timestamp(PHP_INT_MAX))->getTimestamp() === (string) PHP_INT_MAX);
 
 try {
     new Timestamp([]);
@@ -50,7 +52,7 @@ try {
 ==DONE==
 --EXPECT--
 string(1) "0"
-string(19) "9223372036854775807"
+string(10) "2147483647"
 string(1) "0"
 string(1) "1"
 string(16) "9007199254740992"
@@ -72,6 +74,7 @@ The timestamp parameter must be a string of decimal digits.
 The timestamp parameter must be a string of decimal digits.
 The timestamp parameter must be less than 18446744073709551616.
 The timestamp parameter must be less than 18446744073709551616.
+bool(true)
 TypeError: AMQP\Values\Timestamp::__construct(): Argument #1 ($timestamp) must be of type string|int|float, array given
 bool(true)
 string(20) "18446744073709551615"
