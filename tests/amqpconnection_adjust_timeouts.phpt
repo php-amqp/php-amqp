@@ -36,8 +36,11 @@ try {
 $elapsed = microtime(true) - $start;
 echo $elapsed >= 0.4 && $elapsed < 3 ? 'timed out after read timeout' : 'unexpected: ' . $elapsed, PHP_EOL;
 
-// Adjusted timeouts do not change the info the pool shares connections by
-echo $connection === $pool->connect($info) ? 'same' : 'other', PHP_EOL;
+// The pool returns the connection for its adjusted info, and another one for the info it was opened with
+echo $connection === $pool->connect($adjusted) ? 'same' : 'other', PHP_EOL;
+$original = $pool->connect($info);
+echo $connection === $original ? 'same' : 'other', PHP_EOL;
+var_dump($original->getConnectionInfo()->readTimeout);
 
 try {
     $connection->adjustReadTimeout(-1);
@@ -61,5 +64,7 @@ float(0)
 AMQP\Exceptions\QueueException: Consumer timeout exceed
 timed out after read timeout
 same
+other
+float(0)
 AMQP\Connection::adjustReadTimeout(): Argument #1 ($timeout) must be greater than or equal to 0
 Could not adjust read timeout. No connection available.
