@@ -90,7 +90,7 @@ array(1) {
     ["time"]=>
     object(AMQP\Values\Timestamp)#%d (1) {
       ["timestamp":"AMQP\Values\Timestamp":private]=>
-      float(%d)
+      string(%d) "%d"
     }
     ["exchange"]=>
     string(%d) "exchange-%s"

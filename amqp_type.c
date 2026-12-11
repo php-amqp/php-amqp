@@ -276,22 +276,11 @@ bool php_amqp_type_zval_to_amqp_value_internal(zval *value, amqp_field_value_t *
             break;
         case IS_OBJECT:
             if (instanceof_function(Z_OBJCE_P(value), amqp_timestamp_class_entry)) {
-                zval result_zv;
-
-                zend_call_method_with_0_params(
-                    Z_OBJ_P(value),
-                    amqp_timestamp_class_entry,
-                    NULL,
-                    "gettimestamp",
-                    &result_zv
-                );
+                if (!php_amqp_timestamp_get(Z_OBJ_P(value), &field->value.u64)) {
+                    return false;
+                }
 
                 field->kind = AMQP_FIELD_KIND_TIMESTAMP;
-                /* AMQPTimestamp::MAX is 2^64, which is out of range for uint64_t and converts differently per platform */
-                field->value.u64 =
-                    Z_DVAL(result_zv) >= 18446744073709551616.0 ? UINT64_MAX : (uint64_t) Z_DVAL(result_zv);
-
-                zval_ptr_dtor(&result_zv);
 
                 break;
             } else if (instanceof_function(Z_OBJCE_P(value), amqp_decimal_class_entry)) {

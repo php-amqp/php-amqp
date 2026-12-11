@@ -96,6 +96,30 @@ e.g. `$body`, makes `serialize()` throw an `Error`.
 - Dynamic properties throw an `Error`.
 - Calling `__construct()` on an already constructed object throws an `Error`.
 
+### Breaking: exact timestamps
+
+`AMQP\Values\Timestamp` holds the exact unsigned 64-bit wire value. Before, it held a float, which rounds values above
+2^53, so forwarding a received timestamp header could change it, e.g. from `9007199254740993` to `9007199254740992`.
+
+```diff
+- __construct(float $timestamp)
++ __construct(int|float|string $timestamp)
+```
+
+```diff
+- getTimestamp(): float
++ getTimestamp(): string
+```
+
+- `getTimestamp()` and `__toString()` return the value as a string of decimal digits. Cast it with `(int)` where it
+  fits into an int, or use it as a string, e.g. with BCMath or GMP.
+- The constructor accepts a string of decimal digits, which keeps values above 2^53 exact. Signs, whitespace, decimal
+  points and exponents are rejected with an `AMQP\Exceptions\ValueException`, as are values above
+  `18446744073709551615`.
+- A float is rounded down as before. `Timestamp::MAX`, which is 2^64 as a float, is stored as `18446744073709551615`,
+  the value it has always been sent as.
+- Serialized objects hold the string. Objects serialized by 2.x unserialize with their float converted and rounded down.
+
 ## New connection API
 
 `AMQPConnection` mixes configuration and the connection itself, and its setters only take effect when reconnecting.

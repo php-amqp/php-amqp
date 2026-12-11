@@ -63,7 +63,7 @@ $messageHeaders = $message->getHeaders();
 ksort($messageHeaders);
 var_dump($originalHeaders);
 var_dump($messageHeaders);
-echo $messageHeaders['x-death'][0]['time']->getTimestamp() === (float) $originalHeaders['x-death'][0]['time'] ? "timestamp matches\n" : "timestamp differs\n";
+echo $messageHeaders['x-death'][0]['time']->getTimestamp() === (string) $originalHeaders['x-death'][0]['time'] ? "timestamp matches\n" : "timestamp differs\n";
 unset($messageHeaders['x-death'][0]['time'], $originalHeaders['x-death'][0]['time']);
 echo $messageHeaders === $originalHeaders ? "headers (except timestamp) identical\n" : "headers (except timestamp) also differ\n";
 echo PHP_EOL, PHP_EOL;
@@ -141,7 +141,7 @@ array(1) {
       ["time"]=>
       object(AMQP\Values\Timestamp)#10 (1) {
         ["timestamp":"AMQP\Values\Timestamp":private]=>
-        float(1410527691)
+        string(10) "1410527691"
       }
       ["exchange"]=>
       string(11) "my_exchange"

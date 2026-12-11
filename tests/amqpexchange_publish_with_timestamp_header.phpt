@@ -40,14 +40,14 @@ array(1) {
   ["headerName"]=>
   object(AMQP\Values\Timestamp)#%d (1) {
     ["timestamp":"AMQP\Values\Timestamp":private]=>
-    float(1488578462)
+    string(10) "1488578462"
   }
 }
 array(1) {
   ["headerName"]=>
   object(AMQP\Values\Timestamp)#%d (1) {
     ["timestamp":"AMQP\Values\Timestamp":private]=>
-    float(1488578462)
+    string(10) "1488578462"
   }
 }
 same

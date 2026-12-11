@@ -35,11 +35,11 @@ var_dump(AMQP\Values\Timestamp::MIN);
 
 ==END==
 --EXPECTF--
-float(100000)
+string(6) "100000"
 string(6) "100000"
 bool(true)
 bool(true)
-float(100000)
+string(6) "100000"
 string(6) "100000"
 The timestamp parameter must be greater than 0.
 The timestamp parameter must be less than 18446744073709551616.

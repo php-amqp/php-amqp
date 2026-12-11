@@ -28,7 +28,7 @@ $q->declareQueue();
 
 (new AMQPExchange($ch))->publish('message', $q->getName(), null, ['headers' => ['max' => new AMQPTimestamp(AMQPTimestamp::MAX)]]);
 usleep(100000);
-var_dump($q->get(AMQP_AUTOACK)->getHeader('max')->getTimestamp() === (float) AMQPTimestamp::MAX);
+var_dump($q->get(AMQP_AUTOACK)->getHeader('max')->getTimestamp() === '18446744073709551615');
 ?>
 ==DONE==
 --EXPECT--

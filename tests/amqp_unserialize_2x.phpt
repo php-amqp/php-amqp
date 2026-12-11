@@ -61,10 +61,10 @@ try {
     echo $e->getMessage(), PHP_EOL;
 }
 
-// Types of the declared properties are enforced
+// Values of the declared properties are validated
 try {
     unserialize(str_replace('\0', "\0", 'O:13:"AMQPTimestamp":1:{s:24:"\0AMQPTimestamp\0timestamp";s:3:"now";}'));
-} catch (TypeError $e) {
+} catch (AMQP\Exceptions\ValueException $e) {
     echo $e->getMessage(), PHP_EOL;
 }
 ?>
@@ -103,10 +103,10 @@ AMQP\Values\Decimal
 int(2)
 int(12345)
 AMQP\Values\Timestamp
-float(1700000000.5)
+string(10) "1700000000"
 string(16) "application/json"
 int(2)
 int(3)
 int(42)
 AMQP\Values\Decimal::__unserialize(): Argument #1 ($data) contains property exponent of unrelated class stdClass
-Cannot assign string to property AMQP\Values\Timestamp::$timestamp of type float
+The timestamp parameter must be a string of decimal digits.

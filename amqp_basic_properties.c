@@ -702,23 +702,9 @@ bool php_amqp_basic_properties_value_to_zval_internal(amqp_field_value_t *value,
             php_amqp_basic_properties_table_to_zval_internal(&(value->value.table), result, depth);
             break;
 
-        case AMQP_FIELD_KIND_TIMESTAMP: {
-            zval timestamp;
-            ZVAL_UNDEF(&timestamp);
-
-            ZVAL_DOUBLE(&timestamp, value->value.u64);
-            object_init_ex(result, amqp_timestamp_class_entry);
-
-            zend_call_method_with_1_params(
-                Z_OBJ_P(result),
-                amqp_timestamp_class_entry,
-                NULL,
-                "__construct",
-                NULL,
-                &timestamp
-            );
+        case AMQP_FIELD_KIND_TIMESTAMP:
+            php_amqp_timestamp_init(result, value->value.u64);
             break;
-        }
 
         case AMQP_FIELD_KIND_DECIMAL: {
             zval e;

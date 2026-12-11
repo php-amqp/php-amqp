@@ -190,6 +190,7 @@ function fastParametersToString(string $source): string
         'Z_PARAM_ARRAY_HT' => 'a',
         'Z_PARAM_OBJ_OF_CLASS_OR_STR_OR_NULL' => 'z',
         'Z_PARAM_OBJ_OF_CLASS' => 'O',
+        'Z_PARAM_NUMBER_OR_STR' => 'z',
         'Z_PARAM_ZVAL' => 'z',
     ];
 
