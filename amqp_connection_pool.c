@@ -128,6 +128,18 @@ static PHP_METHOD(amqp_pooled_connection_class, isConnected)
 }
 /* }}} */
 
+/* Releases a connection the pool no longer indexes */
+static void php_amqp_connection_pool_forget(amqp_connection_pool_object *pool, zend_string *key)
+{
+    zval *connection = zend_hash_find(&pool->connections, key);
+
+    if (connection && PHP_AMQP_GET_CONNECTION(connection)->pool == &pool->zo) {
+        PHP_AMQP_GET_CONNECTION(connection)->pool = NULL;
+    }
+
+    zend_hash_del(&pool->connections, key);
+}
+
 typedef int (*php_amqp_timeout_setter)(amqp_connection_resource *resource, double timeout);
 
 static void php_amqp_pooled_connection_adjust_timeout(
@@ -139,6 +151,11 @@ static void php_amqp_pooled_connection_adjust_timeout(
 )
 {
     amqp_connection_object *connection;
+    amqp_connection_pool_object *pool = NULL;
+    zend_object *current;
+    zend_string *current_key = NULL;
+    zend_string *key = NULL;
+    zval *existing;
     zval value;
     zval info;
 
@@ -150,14 +167,62 @@ static void php_amqp_pooled_connection_adjust_timeout(
     connection = PHP_AMQP_GET_CONNECTION(this_zv);
     PHP_AMQP_VERIFY_CONNECTION(connection, error);
 
-    if (!setter(connection->connection_resource, timeout)) {
-        php_amqp_disconnect_force(connection->connection_resource);
+    current = php_amqp_pooled_connection_info(Z_OBJ_P(this_zv));
+    if (zval_get_double(PHP_AMQP_CONNECTION_INFO_PROP(current, field)) == timeout) {
         return;
     }
 
     ZVAL_DOUBLE(&value, timeout);
-    php_amqp_connection_info_with(php_amqp_pooled_connection_info(Z_OBJ_P(this_zv)), field, &value, &info);
+    php_amqp_connection_info_with(current, field, &value, &info);
+
+    if (connection->pool) {
+        /* The pool hands out connections by their effective connection info, so the adjusted one moves to its new key */
+        pool = php_amqp_connection_pool_object_fetch(connection->pool);
+        current_key = php_amqp_connection_info_key(current);
+        key = php_amqp_connection_info_key(Z_OBJ(info));
+
+        existing = zend_hash_find(&pool->connections, key);
+        if (existing && Z_OBJ_P(existing) != Z_OBJ_P(this_zv)) {
+            if (PHP_AMQP_POOLED_CONNECTION_IS_CONNECTED(PHP_AMQP_GET_CONNECTION(existing))) {
+                zend_throw_exception_ex(
+                    amqp_connection_exception_class_entry,
+                    0,
+                    "%s The pool already holds another connection for the adjusted connection info.",
+                    error
+                );
+                goto cleanup;
+            }
+
+            /* Lost or inherited from a parent process, replace it */
+            php_amqp_pooled_connection_close(PHP_AMQP_GET_CONNECTION(existing));
+            php_amqp_connection_pool_forget(pool, key);
+        }
+    }
+
+    if (!setter(connection->connection_resource, timeout)) {
+        php_amqp_disconnect_force(connection->connection_resource);
+        goto cleanup;
+    }
+
     zend_update_property(amqp_pooled_connection_class_entry, Z_OBJ_P(this_zv), ZEND_STRL("connectionInfo"), &info);
+
+    if (pool) {
+        existing = zend_hash_find(&pool->connections, current_key);
+        if (existing && Z_OBJ_P(existing) == Z_OBJ_P(this_zv)) {
+            zend_hash_del(&pool->connections, current_key);
+        }
+
+        Z_ADDREF_P(this_zv);
+        zend_hash_add_new(&pool->connections, key, this_zv);
+    }
+
+cleanup:
+    if (current_key) {
+        zend_string_release(current_key);
+    }
+    if (key) {
+        zend_string_release(key);
+    }
     zval_ptr_dtor(&info);
 }
 
@@ -382,6 +447,13 @@ static zend_object *amqp_connection_pool_ctor(zend_class_entry *ce)
 static void amqp_connection_pool_free(zend_object *object)
 {
     amqp_connection_pool_object *pool = php_amqp_connection_pool_object_fetch(object);
+    zval *connection;
+
+    ZEND_HASH_FOREACH_VAL(&pool->connections, connection)
+        if (PHP_AMQP_GET_CONNECTION(connection)->pool == object) {
+            PHP_AMQP_GET_CONNECTION(connection)->pool = NULL;
+        }
+    ZEND_HASH_FOREACH_END();
 
     /* Connections nobody else holds are released: transient ones close, persistent ones stay open for reuse */
     zend_hash_destroy(&pool->connections);
@@ -436,7 +508,7 @@ static PHP_METHOD(amqp_connection_pool_class, connect)
 
         /* Lost or inherited from a parent process, replace it */
         php_amqp_pooled_connection_close(PHP_AMQP_GET_CONNECTION(existing));
-        zend_hash_del(&pool->connections, key);
+        php_amqp_connection_pool_forget(pool, key);
     }
 
     object_init_ex(return_value, amqp_pooled_connection_class_entry);
@@ -464,6 +536,7 @@ static PHP_METHOD(amqp_connection_pool_class, connect)
         RETURN_THROWS();
     }
 
+    connection->pool = Z_OBJ_P(ZEND_THIS);
     Z_ADDREF_P(return_value);
     zend_hash_add_new(&pool->connections, key, return_value);
     zend_string_release(key);
@@ -499,7 +572,7 @@ static PHP_METHOD(amqp_connection_pool_class, disconnect)
     php_amqp_pooled_connection_close(PHP_AMQP_FETCH_CONNECTION(connection_obj));
 
     if (found) {
-        zend_hash_del(&pool->connections, found);
+        php_amqp_connection_pool_forget(pool, found);
     }
 }
 /* }}} */

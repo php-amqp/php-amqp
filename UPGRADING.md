@@ -106,7 +106,8 @@ It is deprecated in favor of three classes:
   properties and changed with methods of the same name, which return a copy.
 - `AMQP\ConnectionPool`: turns `ConnectionInfo` into connections. Connecting again with equal info returns the open
   connection. Persistent connections are requested with `ConnectionInfo::persistent(true)` instead of `pconnect()`.
-- `AMQP\Connection`: an open connection. Only its timeouts can be adjusted.
+- `AMQP\Connection`: an open connection. Only its timeouts can be adjusted. The pool then returns it for the adjusted
+  info.
 
 ```php
 use AMQP\Channel;

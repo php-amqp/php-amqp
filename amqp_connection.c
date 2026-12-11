@@ -128,6 +128,139 @@ static size_t php_amqp_get_connection_hash(amqp_connection_params *params, char 
 
 #undef PHP_AMQP_HASH_STR
 
+/* Persistent connection resources for the same parameters are stored under their hash, every resource after the first
+ * one with a slot number appended. The hash leaves out timeouts: they are applied whenever a resource is checked out
+ * and can be adjusted while it is in use, so resources with different timeouts can be in use at the same time. */
+#define PHP_AMQP_PERSISTENT_SLOT "_slot:"
+
+static bool php_amqp_is_persistent_slot(zend_string *key, const char *hash, size_t hash_len)
+{
+    if (!key || ZSTR_LEN(key) < hash_len || memcmp(ZSTR_VAL(key), hash, hash_len) != 0) {
+        return false;
+    }
+
+    /* The hash ends with a length-prefixed value, so no other hash starts with it */
+    return ZSTR_LEN(key) == hash_len ||
+           (ZSTR_LEN(key) > hash_len + strlen(PHP_AMQP_PERSISTENT_SLOT) &&
+            memcmp(ZSTR_VAL(key) + hash_len, PHP_AMQP_PERSISTENT_SLOT, strlen(PHP_AMQP_PERSISTENT_SLOT)) == 0);
+}
+
+static bool php_amqp_has_timeouts(amqp_connection_resource *resource, amqp_connection_params *params)
+{
+    return resource->read_timeout == params->read_timeout && resource->write_timeout == params->write_timeout &&
+           resource->rpc_timeout == params->rpc_timeout;
+}
+
+/* Finds an idle persistent connection resource for the given parameters, if any. Fails if one with the same timeouts
+ * is already in use. */
+static bool php_amqp_find_idle_persistent_resource(amqp_connection_params *params, zend_resource **idle)
+{
+    zend_resource *le;
+    zend_string *key;
+    char *hash = NULL;
+    size_t hash_len;
+    bool ok = true;
+    zval slots;
+    zval *slot;
+
+    *idle = NULL;
+
+    hash_len = php_amqp_get_connection_hash(params, &hash);
+
+    /* Collected first, as dropping resources inherited from a parent process modifies the persistent list */
+    array_init(&slots);
+    ZEND_HASH_FOREACH_STR_KEY(&EG(persistent_list), key)
+        if (php_amqp_is_persistent_slot(key, hash, hash_len)) {
+            add_next_index_str(&slots, zend_string_init(ZSTR_VAL(key), ZSTR_LEN(key), 0));
+        }
+    ZEND_HASH_FOREACH_END();
+
+    efree(hash);
+
+    ZEND_HASH_FOREACH_VAL(Z_ARRVAL(slots), slot)
+        key = Z_STR_P(slot);
+        le = zend_hash_find_ptr(&EG(persistent_list), key);
+
+        if (le == NULL) {
+            continue;
+        }
+
+        if (le->type != le_amqp_connection_resource_persistent) {
+            /* hash conflict, given name associate with non-amqp persistent connection resource */
+            zend_throw_exception(
+                amqp_connection_exception_class_entry,
+                "Connection hash conflict detected. Persistent connection found that does not belong to AMQP.",
+                0
+            );
+            ok = false;
+            break;
+        }
+
+        if (php_amqp_connection_resource_is_foreign(le->ptr)) {
+            /* Persistent connection inherited from parent process must not be reused: drop it locally */
+            if (((amqp_connection_resource *) le->ptr)->resource != NULL) {
+                php_amqp_disconnect_force(le->ptr);
+            } else {
+                zend_hash_del(&EG(persistent_list), key);
+            }
+
+            continue;
+        }
+
+        if (((amqp_connection_resource *) le->ptr)->resource != NULL) {
+            if (php_amqp_has_timeouts(le->ptr, params)) {
+                zend_throw_exception(
+                    amqp_connection_exception_class_entry,
+                    "There are already established persistent connection to the same resource.",
+                    0
+                );
+                ok = false;
+                break;
+            }
+
+            continue;
+        }
+
+        if (*idle == NULL) {
+            *idle = le;
+        }
+    ZEND_HASH_FOREACH_END();
+
+    zval_ptr_dtor(&slots);
+
+    if (!ok) {
+        *idle = NULL;
+    }
+
+    return ok;
+}
+
+/* The first key under which no persistent connection resource for the given parameters is stored */
+static size_t php_amqp_get_free_persistent_slot(amqp_connection_params *params, char **key)
+{
+    char *hash = NULL;
+    size_t hash_len = php_amqp_get_connection_hash(params, &hash);
+    size_t key_len;
+
+    *key = hash;
+    key_len = hash_len;
+
+    for (unsigned int slot = 1; zend_hash_str_exists(&EG(persistent_list), *key, key_len); slot++) {
+        if (*key != hash) {
+            efree(*key);
+        }
+        key_len = spprintf(key, 0, "%s" PHP_AMQP_PERSISTENT_SLOT "%u", hash, slot);
+    }
+
+    if (*key != hash) {
+        efree(hash);
+    }
+
+    return key_len;
+}
+
+#undef PHP_AMQP_PERSISTENT_SLOT
+
 static void php_amqp_cleanup_connection_resource(amqp_connection_resource *connection_resource)
 {
     if (!connection_resource) {
@@ -201,51 +334,13 @@ int php_amqp_connect_with_params(
     if (persistent) {
         zend_resource *le = NULL;
 
-        /* Look for an established resource */
-        key_len = php_amqp_get_connection_hash(connection_params, &key);
-
-        le = zend_hash_str_find_ptr(&EG(persistent_list), key, key_len);
-
-        if (le != NULL && le->type == le_amqp_connection_resource_persistent &&
-            php_amqp_connection_resource_is_foreign(le->ptr)) {
-            /* Persistent connection inherited from parent process must not be reused: drop it locally */
-            if (((amqp_connection_resource *) le->ptr)->resource != NULL) {
-                php_amqp_disconnect_force(le->ptr);
-            } else {
-                zend_hash_str_del(&EG(persistent_list), key, key_len);
-            }
-
-            le = NULL;
+        if (!php_amqp_find_idle_persistent_resource(connection_params, &le)) {
+            return 0;
         }
 
         if (le != NULL) {
-            efree(key);
-
-            if (le->type != le_amqp_connection_resource_persistent) {
-                /* hash conflict, given name associate with non-amqp persistent connection resource */
-                zend_throw_exception(
-                    amqp_connection_exception_class_entry,
-                    "Connection hash conflict detected. Persistent connection found that does not belong to AMQP.",
-                    0
-                );
-                return 0;
-            }
-
-            /* An entry for this connection resource already exists */
-            /* Stash the connection resource in the connection */
+            /* Stash the idle connection resource in the connection */
             connection->connection_resource = le->ptr;
-
-            if (connection->connection_resource->resource != NULL) {
-                /*  resource in use! */
-                connection->connection_resource = NULL;
-
-                zend_throw_exception(
-                    amqp_connection_exception_class_entry,
-                    "There are already established persistent connection to the same resource.",
-                    0
-                );
-                return 0;
-            }
 
             connection->connection_resource->resource = zend_register_resource(
                 connection->connection_resource,
@@ -273,8 +368,6 @@ int php_amqp_connect_with_params(
 
             return 1;
         }
-
-        efree(key);
     }
 
     connection->connection_resource = connection_resource_constructor(connection_params, persistent);
@@ -295,7 +388,7 @@ int php_amqp_connect_with_params(
     if (persistent) {
         connection->connection_resource->is_persistent = persistent;
 
-        key_len = php_amqp_get_connection_hash(connection_params, &key);
+        key_len = php_amqp_get_free_persistent_slot(connection_params, &key);
 
         zend_resource new_le;
 

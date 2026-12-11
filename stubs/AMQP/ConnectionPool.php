@@ -7,7 +7,8 @@ use AMQP\Exceptions\ConnectionException;
 /**
  * Turns ConnectionInfo into open connections.
  *
- * Connecting again with equal connection info returns the open connection instead of opening another one.
+ * Connecting again with equal connection info returns the open connection instead of opening another one. A
+ * connection with adjusted timeouts is returned for its adjusted connection info.
  * Persistent connections stay open after the request and are reused by later requests of the same process.
  *
  *     $pool = new ConnectionPool();

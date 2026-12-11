@@ -419,6 +419,8 @@ int php_amqp_set_resource_rpc_timeout(amqp_connection_resource *resource, double
     }
 #endif
 
+    resource->rpc_timeout = timeout;
+
     return 1;
 }
 
@@ -450,6 +452,8 @@ int php_amqp_set_resource_write_timeout(amqp_connection_resource *resource, doub
         zend_throw_exception(amqp_connection_exception_class_entry, "Socket error: cannot setsockopt SO_SNDTIMEO", 0);
         return 0;
     }
+
+    resource->write_timeout = timeout;
 
     return 1;
 }
