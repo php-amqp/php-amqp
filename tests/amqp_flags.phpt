@@ -51,6 +51,8 @@ $errors = [
     'serialize set' => fn () => serialize($flags),
     'clone set' => fn () => clone $flags,
     'new set' => fn () => new AMQP\Flags\QueueFlagSet(),
+    'dynamic property on set' => function () use ($flags) { $flags->metadata = 'leaked'; },
+    'dynamic property on complement' => function () { $complement = ~Durable::Flag; $complement->metadata = 'leaked'; },
 ];
 foreach ($errors as $case => $callback) {
     try {
@@ -59,6 +61,7 @@ foreach ($errors as $case => $callback) {
         echo $case, ': ', get_class($e), ': ', $e->getMessage(), PHP_EOL;
     }
 }
+var_dump(property_exists(Exclusive::Flag | Durable::Flag, 'metadata'), property_exists(~Durable::Flag, 'metadata'));
 $unchanged = $flags;
 try {
     $unchanged |= AutoAck::Flag;
@@ -154,6 +157,10 @@ int(1)
 serialize set: Exception: Serialization of 'AMQP\Flags\QueueFlagSet' is not allowed
 clone set: Error: Trying to clone an uncloneable object of class AMQP\Flags\QueueFlagSet
 new set: Error: Call to private AMQP\Flags\QueueFlagSet::__construct() from global scope
+dynamic property on set: Error: Cannot create dynamic property AMQP\Flags\QueueFlagSet::$metadata
+dynamic property on complement: Error: Cannot create dynamic property AMQP\Flags\Complement::$metadata
+bool(false)
+bool(false)
 bool(true)
 --- every pair of flags implements exactly the interfaces both accept
 14 flags, 10 interfaces
