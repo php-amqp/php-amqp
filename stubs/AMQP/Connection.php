@@ -31,30 +31,42 @@ final class Connection
     }
 
     /**
+     * The pool returns the connection for its adjusted connection info from now on, and opens another connection for
+     * the previous one.
+     *
      * @param float $timeout In seconds, 0 for no timeout.
      *
      * @throws ValueError If the timeout is negative.
-     * @throws ConnectionException If the connection is closed.
+     * @throws ConnectionException If the connection is closed or its pool already holds another open connection for
+     *                             the adjusted connection info.
      */
     public function adjustReadTimeout(float $timeout): void
     {
     }
 
     /**
+     * The pool returns the connection for its adjusted connection info from now on, and opens another connection for
+     * the previous one.
+     *
      * @param float $timeout In seconds, 0 for no timeout.
      *
      * @throws ValueError If the timeout is negative.
-     * @throws ConnectionException If the connection is closed.
+     * @throws ConnectionException If the connection is closed or its pool already holds another open connection for
+     *                             the adjusted connection info.
      */
     public function adjustWriteTimeout(float $timeout): void
     {
     }
 
     /**
+     * The pool returns the connection for its adjusted connection info from now on, and opens another connection for
+     * the previous one.
+     *
      * @param float $timeout In seconds, 0 for no timeout.
      *
      * @throws ValueError If the timeout is negative.
-     * @throws ConnectionException If the connection is closed.
+     * @throws ConnectionException If the connection is closed or its pool already holds another open connection for
+     *                             the adjusted connection info.
      */
     public function adjustRpcTimeout(float $timeout): void
     {

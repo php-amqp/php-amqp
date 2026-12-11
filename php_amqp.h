@@ -265,7 +265,9 @@ struct _amqp_connection_resource {
     amqp_channel_resource **slots;
     amqp_connection_state_t connection_state;
     amqp_socket_t *socket;
-    double read_timeout; /* last value applied with php_amqp_set_resource_read_timeout() */
+    double read_timeout;  /* last value applied with php_amqp_set_resource_read_timeout() */
+    double write_timeout; /* last value applied with php_amqp_set_resource_write_timeout() */
+    double rpc_timeout;   /* last value applied with php_amqp_set_resource_rpc_timeout() */
 #ifndef PHP_WIN32
     pid_t owner_pid; /* process which opened the connection, see php_amqp_connection_resource_is_foreign() */
 #endif
@@ -273,6 +275,7 @@ struct _amqp_connection_resource {
 
 struct _amqp_connection_object {
     amqp_connection_resource *connection_resource;
+    zend_object *pool; /* AMQP\ConnectionPool indexing this AMQP\Connection, not owned */
     zend_object zo;
 };
 
