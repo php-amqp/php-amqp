@@ -81,6 +81,18 @@ readonly class BasicProperties
     }
 
     /**
+     * Get the headers of the message with their AMQP types.
+     *
+     * Received headers keep the types and exact values they arrived with, so publishing the table forwards them
+     * unchanged. Otherwise the types are inferred from getHeaders() like publishing them would.
+     *
+     * @throws Exceptions\ValueException If a received value cannot be represented, e.g. a decimal on 32-bit PHP.
+     */
+    public function getHeaderTable(): Values\HeaderTable
+    {
+    }
+
+    /**
      * Get the delivery mode of the message.
      *
      * @return int The delivery mode of the message.

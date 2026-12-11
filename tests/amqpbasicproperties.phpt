@@ -75,6 +75,12 @@ AMQP\BasicProperties
     getHeaders():
         array(0) {
 }
+    getHeaderTable():
+        object(AMQP\Values\HeaderTable)#2 (1) {
+  ["fields":"AMQP\Values\HeaderTable":private]=>
+  array(0) {
+  }
+}
     getDeliveryMode():
         int(1)
     getPriority():
@@ -140,6 +146,17 @@ AMQP\BasicProperties
         array(1) {
   ["test"]=>
   string(7) "headers"
+}
+    getHeaderTable():
+        object(AMQP\Values\HeaderTable)#3 (1) {
+  ["fields":"AMQP\Values\HeaderTable":private]=>
+  array(1) {
+    ["test"]=>
+    object(AMQP\Values\LongString)#1 (1) {
+      ["value":"AMQP\Values\LongString":private]=>
+      string(7) "headers"
+    }
+  }
 }
     getDeliveryMode():
         int(42)

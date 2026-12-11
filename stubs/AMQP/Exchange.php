@@ -195,7 +195,9 @@ class Exchange
      * @param array $headers One of content_type, content_encoding,
      *                       message_id, user_id, app_id, delivery_mode,
      *                       priority, timestamp, expiration, type
-     *                       or reply_to, headers.
+     *                       or reply_to, headers. The headers are an array
+     *                       or a Values\HeaderTable, which keeps the types
+     *                       of its fields.
      * @throws ChannelException If the channel is not open.
      * @throws ConnectionException If the connection to the broker was lost.
      * @throws ExchangeException On failure.
