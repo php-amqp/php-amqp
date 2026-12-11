@@ -30,6 +30,8 @@ $pid = pcntl_fork();
 if ($pid === 0) {
     echo 'child: connection connected: ', var_export($cnn->isConnected(), true), PHP_EOL;
     echo 'child: channel connected: ', var_export($ch->isConnected(), true), PHP_EOL;
+    echo 'child: stream: ', var_export($cnn->io()->getStream(), true), PHP_EOL;
+    echo 'child: buffered input: ', var_export($cnn->io()->hasBufferedInput(), true), PHP_EOL;
 
     $calls = [
         'publish' => function () use ($ex, $q) { $ex->publish('from child', $q->getName()); },
@@ -37,6 +39,7 @@ if ($pid === 0) {
         'declare' => function () use ($q) { $q->declareQueue(); },
         'channel' => function () use ($cnn) { new AMQPChannel($cnn); },
         'qos' => function () use ($ch) { $ch->setPrefetchCount(10); },
+        'heartbeat' => function () use ($cnn) { $cnn->io()->sendHeartbeat(); },
     ];
 
     foreach ($calls as $name => $call) {
@@ -57,6 +60,9 @@ echo 'child exit code: ', pcntl_wexitstatus($status), PHP_EOL;
 
 echo 'parent: connection connected: ', var_export($cnn->isConnected(), true), PHP_EOL;
 echo 'parent: channel connected: ', var_export($ch->isConnected(), true), PHP_EOL;
+echo 'parent: stream: ', get_resource_type($cnn->io()->getStream()), PHP_EOL;
+echo 'parent: buffered input: ', var_export($cnn->io()->hasBufferedInput(), true), PHP_EOL;
+$cnn->io()->sendHeartbeat();
 
 $ex->publish('after fork', $q->getName());
 
@@ -70,13 +76,18 @@ $cnn->disconnect();
 --EXPECTF--
 child: connection connected: false
 child: channel connected: false
+child: stream: NULL
+child: buffered input: false
 child: publish: AMQP\Exceptions\ConnectionException: Could not publish to exchange. Connection was opened in process %d and cannot be used in forked process %d.
 child: get: AMQP\Exceptions\ConnectionException: Could not get messages from queue. Connection was opened in process %d and cannot be used in forked process %d.
 child: declare: AMQP\Exceptions\ConnectionException: Could not declare queue. Connection was opened in process %d and cannot be used in forked process %d.
 child: channel: AMQP\Exceptions\ConnectionException: Could not create channel. Connection was opened in process %d and cannot be used in forked process %d.
 child: qos: AMQP\Exceptions\ConnectionException: Could not set prefetch count. Connection was opened in process %d and cannot be used in forked process %d.
+child: heartbeat: AMQP\Exceptions\ConnectionException: Could not send heartbeat. Connection was opened in process %d and cannot be used in forked process %d.
 child exit code: 0
 parent: connection connected: true
 parent: channel connected: true
+parent: stream: stream
+parent: buffered input: false
 parent: got before fork
 parent: got after fork
