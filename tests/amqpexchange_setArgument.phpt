@@ -13,25 +13,25 @@ $cnn = new AMQPConnection($credentials);
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
 $heartbeat   = 10;
 $e_name_ae   = 'test.exchange.ae.' . bin2hex(random_bytes(32));
 $e_name = 'test.exchange.' . bin2hex(random_bytes(32));
 
-$ex_ae = new AMQPExchange($ch);
+$ex_ae = new AMQP\Exchange($ch);
 $ex_ae->setName($e_name_ae);
-$ex_ae->setFlags(AMQP_AUTODELETE);
-$ex_ae->setType(AMQP_EX_TYPE_FANOUT);
+$ex_ae->setFlags(AMQP\Flags\AutoDelete::Flag);
+$ex_ae->setType(AMQP\ExchangeType::Fanout);
 $ex_ae->declareExchange();
 
 var_dump($ex_ae);
 
 
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->setName($e_name);
-$ex->setFlags(AMQP_AUTODELETE);
-$ex->setType(AMQP_EX_TYPE_FANOUT);
+$ex->setFlags(AMQP\Flags\AutoDelete::Flag);
+$ex->setType(AMQP\ExchangeType::Fanout);
 // some real keys
 $ex->setArgument("x-ha-policy", "all");
 $ex->setArgument("alternate-exchange", $e_name_ae);
@@ -48,45 +48,45 @@ $ex->removeArgument('x-does-not-exist');
 var_dump($ex);
 ?>
 --EXPECTF--
-object(AMQPExchange)#3 (9) {
-  ["connection":"AMQPExchange":private]=>
+object(AMQP\Exchange)#3 (9) {
+  ["connection":"AMQP\Exchange":private]=>
   %a
-  ["channel":"AMQPExchange":private]=>
+  ["channel":"AMQP\Exchange":private]=>
   %a
-  ["name":"AMQPExchange":private]=>
+  ["name":"AMQP\Exchange":private]=>
   string(%d) "test.exchange.ae.%s"
-  ["type":"AMQPExchange":private]=>
+  ["type":"AMQP\Exchange":private]=>
   string(6) "fanout"
-  ["passive":"AMQPExchange":private]=>
+  ["passive":"AMQP\Exchange":private]=>
   bool(false)
-  ["durable":"AMQPExchange":private]=>
+  ["durable":"AMQP\Exchange":private]=>
   bool(false)
-  ["autoDelete":"AMQPExchange":private]=>
+  ["autoDelete":"AMQP\Exchange":private]=>
   bool(true)
-  ["internal":"AMQPExchange":private]=>
+  ["internal":"AMQP\Exchange":private]=>
   bool(false)
-  ["arguments":"AMQPExchange":private]=>
+  ["arguments":"AMQP\Exchange":private]=>
   array(0) {
   }
 }
-object(AMQPExchange)#4 (9) {
-  ["connection":"AMQPExchange":private]=>
+object(AMQP\Exchange)#6 (9) {
+  ["connection":"AMQP\Exchange":private]=>
   %a
-  ["channel":"AMQPExchange":private]=>
+  ["channel":"AMQP\Exchange":private]=>
   %a
-  ["name":"AMQPExchange":private]=>
+  ["name":"AMQP\Exchange":private]=>
   string(%d) "test.exchange.%s"
-  ["type":"AMQPExchange":private]=>
+  ["type":"AMQP\Exchange":private]=>
   string(6) "fanout"
-  ["passive":"AMQPExchange":private]=>
+  ["passive":"AMQP\Exchange":private]=>
   bool(false)
-  ["durable":"AMQPExchange":private]=>
+  ["durable":"AMQP\Exchange":private]=>
   bool(false)
-  ["autoDelete":"AMQPExchange":private]=>
+  ["autoDelete":"AMQP\Exchange":private]=>
   bool(true)
-  ["internal":"AMQPExchange":private]=>
+  ["internal":"AMQP\Exchange":private]=>
   bool(false)
-  ["arguments":"AMQPExchange":private]=>
+  ["arguments":"AMQP\Exchange":private]=>
   array(6) {
     ["x-ha-policy"]=>
     string(3) "all"
@@ -102,24 +102,24 @@ object(AMQPExchange)#4 (9) {
     NULL
   }
 }
-object(AMQPExchange)#4 (9) {
-  ["connection":"AMQPExchange":private]=>
+object(AMQP\Exchange)#6 (9) {
+  ["connection":"AMQP\Exchange":private]=>
   %a
-  ["channel":"AMQPExchange":private]=>
+  ["channel":"AMQP\Exchange":private]=>
   %a
-  ["name":"AMQPExchange":private]=>
+  ["name":"AMQP\Exchange":private]=>
   string(%d) "test.exchange.%s"
-  ["type":"AMQPExchange":private]=>
+  ["type":"AMQP\Exchange":private]=>
   string(6) "fanout"
-  ["passive":"AMQPExchange":private]=>
+  ["passive":"AMQP\Exchange":private]=>
   bool(false)
-  ["durable":"AMQPExchange":private]=>
+  ["durable":"AMQP\Exchange":private]=>
   bool(false)
-  ["autoDelete":"AMQPExchange":private]=>
+  ["autoDelete":"AMQP\Exchange":private]=>
   bool(true)
-  ["internal":"AMQPExchange":private]=>
+  ["internal":"AMQP\Exchange":private]=>
   bool(false)
-  ["arguments":"AMQPExchange":private]=>
+  ["arguments":"AMQP\Exchange":private]=>
   array(5) {
     ["x-ha-policy"]=>
     string(3) "all"

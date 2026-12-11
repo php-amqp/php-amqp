@@ -17,8 +17,8 @@ foreach ([0, 500] as $deliverChannel) {
 
     $cnn = new AMQPConnection(['host' => '127.0.0.1', 'port' => $port, 'read_timeout' => 5, 'write_timeout' => 5]);
     $cnn->connect();
-    $ch = new AMQPChannel($cnn);
-    $q = new AMQPQueue($ch);
+    $ch = new AMQP\Channel($cnn);
+    $q = new AMQP\Queue($ch);
     $q->setName('test');
 
     try {
@@ -26,7 +26,7 @@ foreach ([0, 500] as $deliverChannel) {
             echo "Callback must not be called", PHP_EOL;
             return false;
         });
-    } catch (AMQPException $e) {
+    } catch (AMQP\Exceptions\Exception $e) {
         echo get_class($e), ': ', $e->getMessage(), PHP_EOL;
     }
 
@@ -38,8 +38,8 @@ foreach ([0, 500] as $deliverChannel) {
 ?>
 ==DONE==
 --EXPECTREGEX--
-AMQPQueueException: Received delivery on invalid channel 0
+AMQP\\Exceptions\\QueueException: Received delivery on invalid channel 0
 bool\(false\)
-(AMQPQueueException: Received delivery on invalid channel 500|AMQPException: invalid AMQP data)
+(AMQP\\Exceptions\\QueueException: Received delivery on invalid channel 500|AMQP\\Exceptions\\Exception: invalid AMQP data)
 bool\(false\)
 ==DONE==

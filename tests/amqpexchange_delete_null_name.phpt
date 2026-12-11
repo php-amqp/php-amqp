@@ -10,17 +10,17 @@ elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable
 $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
-$chan = new AMQPChannel($cnn);
+$chan = new AMQP\Channel($cnn);
 
-$ex = new AMQPExchange($chan);
+$ex = new AMQP\Exchange($chan);
 $ex->setName('test.queue.' . bin2hex(random_bytes(32)));
-$ex->setType(AMQP_EX_TYPE_DIRECT);
+$ex->setType(AMQP\ExchangeType::Direct);
 $ex->declareExchange();
 
-$ex->delete(null, null);
+$ex->delete(null, AMQP\Flags\None::Flag);
 
 // Deleting with explicit null deleted the current exchange, so we should be able to redeclare
-$ex->setType(AMQP_EX_TYPE_FANOUT);
+$ex->setType(AMQP\ExchangeType::Fanout);
 $ex->declare();
 $ex->delete();
 ?>

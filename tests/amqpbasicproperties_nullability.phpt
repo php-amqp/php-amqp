@@ -8,7 +8,7 @@ if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 <?php
 require '_test_helpers.php.inc';
 
-$props = new AMQPBasicProperties(
+$props = new AMQP\BasicProperties(
     null,
     null,
     array('test' => 'headers'),
@@ -30,40 +30,40 @@ dump_methods($props);
 
 ?>
 --EXPECT--
-object(AMQPBasicProperties)#1 (14) {
-  ["contentType":"AMQPBasicProperties":private]=>
+object(AMQP\BasicProperties)#1 (14) {
+  ["contentType":"AMQP\BasicProperties":private]=>
   NULL
-  ["contentEncoding":"AMQPBasicProperties":private]=>
+  ["contentEncoding":"AMQP\BasicProperties":private]=>
   NULL
-  ["headers":"AMQPBasicProperties":private]=>
+  ["headers":"AMQP\BasicProperties":private]=>
   array(1) {
     ["test"]=>
     string(7) "headers"
   }
-  ["deliveryMode":"AMQPBasicProperties":private]=>
+  ["deliveryMode":"AMQP\BasicProperties":private]=>
   int(42)
-  ["priority":"AMQPBasicProperties":private]=>
+  ["priority":"AMQP\BasicProperties":private]=>
   int(24)
-  ["correlationId":"AMQPBasicProperties":private]=>
+  ["correlationId":"AMQP\BasicProperties":private]=>
   NULL
-  ["replyTo":"AMQPBasicProperties":private]=>
+  ["replyTo":"AMQP\BasicProperties":private]=>
   NULL
-  ["expiration":"AMQPBasicProperties":private]=>
+  ["expiration":"AMQP\BasicProperties":private]=>
   NULL
-  ["messageId":"AMQPBasicProperties":private]=>
+  ["messageId":"AMQP\BasicProperties":private]=>
   NULL
-  ["timestamp":"AMQPBasicProperties":private]=>
+  ["timestamp":"AMQP\BasicProperties":private]=>
   NULL
-  ["type":"AMQPBasicProperties":private]=>
+  ["type":"AMQP\BasicProperties":private]=>
   NULL
-  ["userId":"AMQPBasicProperties":private]=>
+  ["userId":"AMQP\BasicProperties":private]=>
   NULL
-  ["appId":"AMQPBasicProperties":private]=>
+  ["appId":"AMQP\BasicProperties":private]=>
   NULL
-  ["clusterId":"AMQPBasicProperties":private]=>
+  ["clusterId":"AMQP\BasicProperties":private]=>
   NULL
 }
-AMQPBasicProperties
+AMQP\BasicProperties
     getContentType():
         NULL
     getContentEncoding():

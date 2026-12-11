@@ -11,10 +11,10 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 try {
     $ch->basicRecover(false);
-} catch (AMQPException $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), '(', $e->getCode(), '): ', $e->getMessage(), PHP_EOL;
 }
 var_dump($cnn->isConnected());

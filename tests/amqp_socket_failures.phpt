@@ -13,7 +13,7 @@ function show(string $label, callable $fn, array $sameErrors = [], array $sameCl
     try {
         $fn();
         echo $label, ': no error', PHP_EOL;
-    } catch (AMQPException $e) {
+    } catch (AMQP\Exceptions\Exception $e) {
         $class = in_array(get_class($e), $sameClasses, true) ? $sameClasses[0] : get_class($e);
         $message = in_array($e->getMessage(), $sameErrors, true) ? $sameErrors[0] : $e->getMessage();
         echo $label, ': ', $class, ': ', $message, PHP_EOL;
@@ -32,11 +32,11 @@ function prepare(int $how = 1): array
     $cnn->setHost(getenv('PHP_AMQP_HOST'));
     $cnn->connect();
 
-    $ch = new AMQPChannel($cnn);
-    $q = new AMQPQueue($ch);
-    $q->setFlags(AMQP_EXCLUSIVE);
+    $ch = new AMQP\Channel($cnn);
+    $q = new AMQP\Queue($ch);
+    $q->setFlags(AMQP\Flags\Exclusive::Flag);
     $q->declareQueue();
-    (new AMQPExchange($ch))->publish('message', $q->getName());
+    (new AMQP\Exchange($ch))->publish('message', $q->getName());
     $envelope = $q->get();
 
     socket_shutdown(socket_import_stream($cnn->io()->getStream()), $how);
@@ -57,16 +57,16 @@ show('reject', fn () => $q->reject($envelope->getDeliveryTag()), $socketErrors);
 show('sendHeartbeat', fn () => $cnn->io()->sendHeartbeat(), $socketErrors);
 
 [$cnn, $q, $envelope] = prepare();
-show('publish', fn () => (new AMQPExchange($q->getChannel()))->publish('message', $q->getName()), $socketErrors);
+show('publish', fn () => (new AMQP\Exchange($q->getChannel()))->publish('message', $q->getName()), $socketErrors);
 
 // If the broker's consume-ok is already buffered, basic.consume succeeds and reading the first delivery fails instead,
-// which throws AMQPConnectionException rather than AMQPQueueException
+// which throws AMQP\Exceptions\ConnectionException rather than AMQP\Exceptions\QueueException
 [$cnn, $q, $envelope] = prepare(0);
 show(
     'consume',
     fn () => $q->consume(fn () => false),
     $socketErrors,
-    [AMQPQueueException::class, AMQPConnectionException::class]
+    [AMQP\Exceptions\QueueException::class, AMQP\Exceptions\ConnectionException::class]
 );
 
 [$cnn, $q, $envelope] = prepare(0);
@@ -76,11 +76,11 @@ show('waitForConfirm', fn () => $q->getChannel()->waitForConfirm(1), $socketErro
 show('waitForBasicReturn', fn () => $q->getChannel()->waitForBasicReturn(1), $socketErrors);
 ?>
 --EXPECT--
-ack: AMQPConnectionException: a socket error occurred
-nack: AMQPConnectionException: a socket error occurred
-reject: AMQPConnectionException: a socket error occurred
-sendHeartbeat: AMQPConnectionException: a socket error occurred
-publish: AMQPConnectionException: a socket error occurred
-consume: AMQPQueueException: a socket error occurred
-waitForConfirm: AMQPConnectionException: a socket error occurred
-waitForBasicReturn: AMQPConnectionException: a socket error occurred
+ack: AMQP\Exceptions\ConnectionException: a socket error occurred
+nack: AMQP\Exceptions\ConnectionException: a socket error occurred
+reject: AMQP\Exceptions\ConnectionException: a socket error occurred
+sendHeartbeat: AMQP\Exceptions\ConnectionException: a socket error occurred
+publish: AMQP\Exceptions\ConnectionException: a socket error occurred
+consume: AMQP\Exceptions\QueueException: a socket error occurred
+waitForConfirm: AMQP\Exceptions\ConnectionException: a socket error occurred
+waitForBasicReturn: AMQP\Exceptions\ConnectionException: a socket error occurred

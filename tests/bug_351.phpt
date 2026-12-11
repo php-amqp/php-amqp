@@ -11,14 +11,14 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->setName('exchange' . bin2hex(random_bytes(32)));
-$ex->setType(AMQP_EX_TYPE_FANOUT);
+$ex->setType(AMQP\ExchangeType::Fanout);
 $ex->declareExchange();
 
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setName('queue1' . bin2hex(random_bytes(32)));
 $q->declareQueue();
 
@@ -26,11 +26,11 @@ $q->bind($ex->getName(), '*');
 
 $ex->publish('');
 
-$msg = $q->get(AMQP_AUTOACK);
+$msg = $q->get(AMQP\Flags\AutoAck::Flag);
 echo "MSG1\n";
 var_dump($msg->getBody(), $msg->getRoutingKey(), $msg->getConsumerTag(), $msg->getDeliveryTag(), $msg->getExchangeName());
 
-$msg2 = new AMQPEnvelope();
+$msg2 = new AMQP\Envelope();
 echo "MSG2\n";
 var_dump($msg2->getBody(), $msg2->getRoutingKey(), $msg2->getConsumerTag(), $msg2->getDeliveryTag(), $msg2->getExchangeName());
 ?>

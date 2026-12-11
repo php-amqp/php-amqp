@@ -12,17 +12,17 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
 // Declare a new exchange
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->setName('testnack' . bin2hex(random_bytes(32)));
-$ex->setType(AMQP_EX_TYPE_FANOUT);
+$ex->setType(AMQP\ExchangeType::Fanout);
 $ex->declareExchange();
 $exchangeName = $ex->getName();
 
 // Create a new queue
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setName('testnack' . bin2hex(random_bytes(32)));
 $q->declareQueue();
 $q->bind($exchangeName, '#');
@@ -31,18 +31,18 @@ $q->bind($exchangeName, '#');
 // Publish a message to the exchange with a routing key
 $ex->publish('message', 'foo');
 
-$env = $q->get(AMQP_NOPARAM);
+$env = $q->get(AMQP\Flags\None::Flag);
 echo $env->getBody() . PHP_EOL;
 echo $env->isRedelivery() ? 'true' : 'false';
 echo PHP_EOL;
 
 // send the message back to the queue
-$q->nack($env->getDeliveryTag(), AMQP_REQUEUE);
+$q->nack($env->getDeliveryTag(), AMQP\Flags\Requeue::Flag);
 
 // read again
-$env2  = $q->get(AMQP_NOPARAM);
+$env2  = $q->get(AMQP\Flags\None::Flag);
 if (false !== $env2) {
-    $q->ack($env2->getDeliveryTag(), null);
+    $q->ack($env2->getDeliveryTag(), AMQP\Flags\None::Flag);
     echo $env2->getBody() . PHP_EOL;
     echo $env2->isRedelivery() ? 'true' : 'false';
     echo PHP_EOL;

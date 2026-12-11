@@ -16,7 +16,7 @@ $credentials = array(
     'cacert' => __DIR__ . "/../infra/tls/certificates/testca/cacert.pem",
     'cert' => __DIR__ . "/../infra/tls/certificates/sasl-client/cert.pem",
     'key' => __DIR__ . "/../infra/tls/certificates/sasl-client/key.pem",
-    'sasl_method' => AMQP_SASL_METHOD_EXTERNAL,
+    'sasl_method' => AMQP\SaslMethod::External->value,
 );
 
 $cnn = new AMQPConnection($credentials);
@@ -36,7 +36,7 @@ $cnn->setPort(5671);
 $cnn->setCACert(__DIR__ . "/../infra/tls/certificates/testca/cacert.pem");
 $cnn->setCert(__DIR__ . "/../infra/tls/certificates/sasl-client/cert.pem");
 $cnn->setKey(__DIR__ . "/../infra/tls/certificates/sasl-client/key.pem");
-$cnn->setSaslMethod(AMQP_SASL_METHOD_EXTERNAL);
+$cnn->setSaslMethod(AMQP\SaslMethod::External->value);
 
 var_dump($cnn);
 
@@ -45,7 +45,7 @@ $cnn->connect();
 echo ($cnn->isConnected() ? 'connected' : 'disconnected'), PHP_EOL;
 ?>
 --EXPECTF--
-object(AMQPConnection)#1 (19) {
+object(AMQPConnection)#2 (19) {
   ["login":"AMQPConnection":private]=>
   string(5) "guest"
   ["password":"AMQPConnection":private]=>
@@ -87,7 +87,7 @@ object(AMQPConnection)#1 (19) {
 }
 connected
 
-object(AMQPConnection)#2 (19) {
+object(AMQPConnection)#3 (19) {
   ["login":"AMQPConnection":private]=>
   string(5) "guest"
   ["password":"AMQPConnection":private]=>

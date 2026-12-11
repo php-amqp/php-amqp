@@ -13,17 +13,17 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
 // Create a new queue
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setName('queue-' . bin2hex(random_bytes(32)));
 $q->declareQueue();
 
 var_dump($q->getConsumerTag());
 $q->consume();
 var_dump($tag1=$q->getConsumerTag());
-$q->consume(null, AMQP_JUST_CONSUME);
+$q->consume(null, AMQP\Flags\JustConsume::Flag);
 var_dump($tag2=$q->getConsumerTag());
 
 echo ($tag1 == $tag2 ? 'equals' : 'differs'), PHP_EOL;

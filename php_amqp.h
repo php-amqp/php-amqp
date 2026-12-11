@@ -63,27 +63,9 @@ extern zend_module_entry amqp_module_entry;
 
 #include "php_amqp_version.h"
 
-#if PHP_VERSION_ID >= 80000
-    #define PHP_AMQP_COMPAT_OBJ_P(zv) Z_OBJ_P(zv)
-    #define PHP_AMQP_DECLARE_PROPERTY_TYPE(type, nullable) (zend_type) ZEND_TYPE_INIT_CODE(type, nullable, 0)
-    #define PHP_AMQP_DECLARE_PROPERTY_OBJ_TYPE(class_name, nullable)                                                   \
-        (zend_type) ZEND_TYPE_INIT_CLASS(class_name, nullable, 0)
-#else
-    #define PHP_AMQP_COMPAT_OBJ_P(zv) (zv)
-    #define ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(pass_by_ref, name, type_hint, allow_null, default_value)             \
-        ZEND_ARG_TYPE_INFO(pass_by_ref, name, type_hint, allow_null)
-    #define PHP_AMQP_DECLARE_PROPERTY_TYPE(type, nullable) ZEND_TYPE_ENCODE(type, nullable)
-    #define PHP_AMQP_DECLARE_PROPERTY_OBJ_TYPE(class_name, nullable) ZEND_TYPE_ENCODE_CLASS(class_name, nullable)
-    #define RETURN_THROWS()                                                                                            \
-        do {                                                                                                           \
-            ZEND_ASSERT(EG(exception));                                                                                \
-            (void) return_value;                                                                                       \
-            return;                                                                                                    \
-        } while (0)
-#endif
-#if PHP_VERSION_ID < 80200
-    #define zend_ini_parse_quantity_warn(v, name) (zend_atol(ZSTR_VAL(v), ZSTR_LEN(v)))
-#endif
+#define PHP_AMQP_DECLARE_PROPERTY_TYPE(type, nullable) (zend_type) ZEND_TYPE_INIT_CODE(type, nullable, 0)
+#define PHP_AMQP_DECLARE_PROPERTY_OBJ_TYPE(class_name, nullable)                                                       \
+    (zend_type) ZEND_TYPE_INIT_CLASS(class_name, nullable, 0)
 #if PHP_VERSION_ID < 80600
     #define zend_ini_long_literal(name) zend_ini_long((name), sizeof("" name) - 1, 0)
     #define zend_ini_string_literal(name) zend_ini_string((name), sizeof("" name) - 1, 0)
@@ -113,6 +95,38 @@ extern zend_module_entry amqp_module_entry;
             __val                                                                                                      \
         )                                                                                                              \
     }
+/* Throws like PHP does when the readonly property is initialized already, e.g. when __construct() is called again.
+ * Checked before writing, a failed write of a temporary string would leak it */
+static zend_always_inline bool php_amqp_readonly_property_initialized(
+    zend_object *object,
+    zend_class_entry *scope,
+    const char *name,
+    size_t name_len
+)
+{
+    zend_property_info *info = zend_hash_str_find_ptr(&scope->properties_info, name, name_len);
+
+    if (info && !Z_ISUNDEF_P(OBJ_PROP(object, info->offset))) {
+        zend_readonly_property_modification_error(info);
+        return true;
+    }
+
+    return false;
+}
+
+/* Readonly properties have no default, every way of creating the object initializes them exactly once */
+#define PHP_AMQP_DECLARE_READONLY_PROPERTY(class_entry, name, type, nullable)                                          \
+    {                                                                                                                  \
+        zval __val;                                                                                                    \
+        ZVAL_UNDEF(&__val);                                                                                            \
+        PHP_AMQP_DECLARE_TYPED_PROPERTY_ZVAL(                                                                          \
+            class_entry,                                                                                               \
+            name,                                                                                                      \
+            ZEND_ACC_PRIVATE | ZEND_ACC_READONLY,                                                                      \
+            PHP_AMQP_DECLARE_PROPERTY_TYPE(type, nullable),                                                            \
+            __val                                                                                                      \
+        )                                                                                                              \
+    }
 #define PHP_AMQP_DECLARE_TYPED_PROPERTY_WITH_DEFAULT(class_entry, name, flags, type, nullable, init)                   \
     {                                                                                                                  \
         zval __val;                                                                                                    \
@@ -126,15 +140,38 @@ extern zend_module_entry amqp_module_entry;
             __val                                                                                                      \
         )                                                                                                              \
     }
+/* ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE() with the class name as string literal: clang lexes a namespace separator
+ * followed by N or U outside of a string literal as universal character name, e.g. AMQP\\Flags\\NackFlags */
+#define PHP_AMQP_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(pass_by_ref, name, class_name, allow_null, default_value)             \
+    {#name, ZEND_TYPE_INIT_CLASS_CONST(class_name, allow_null, _ZEND_ARG_INFO_FLAGS(pass_by_ref, 0, 0)), default_value},
+
 #define PHP_AMQP_DECLARE_TYPED_PROPERTY_OBJ(class_entry, name, flags, class_name, nullable)                            \
     {                                                                                                                  \
         PHP_AMQP_NULLABLE_DEFAULT_INIT(__val, nullable);                                                               \
-        zend_string *__class_name = zend_string_init(ZEND_STRL(#class_name), 1);                                       \
+        zend_string *__class_name = zend_string_init(ZEND_STRL(class_name), 1);                                        \
         PHP_AMQP_DECLARE_TYPED_PROPERTY_ZVAL(                                                                          \
             class_entry,                                                                                               \
             name,                                                                                                      \
             flags,                                                                                                     \
             PHP_AMQP_DECLARE_PROPERTY_OBJ_TYPE(__class_name, nullable),                                                \
+            __val                                                                                                      \
+        );                                                                                                             \
+    }
+
+/* Channels, queues, exchanges and connection IO hold either an AMQPConnection or an AMQP\Connection */
+#define PHP_AMQP_DECLARE_TYPED_PROPERTY_CONNECTION(class_entry)                                                        \
+    {                                                                                                                  \
+        zval __val;                                                                                                    \
+        ZVAL_UNDEF(&__val);                                                                                            \
+        zend_type_list *__list = malloc(ZEND_TYPE_LIST_SIZE(2));                                                       \
+        __list->num_types = 2;                                                                                         \
+        __list->types[0] = (zend_type) ZEND_TYPE_INIT_CLASS(zend_string_init(ZEND_STRL("AMQPConnection"), 1), 0, 0);   \
+        __list->types[1] = (zend_type) ZEND_TYPE_INIT_CLASS(zend_string_init(ZEND_STRL("AMQP\\Connection"), 1), 0, 0); \
+        PHP_AMQP_DECLARE_TYPED_PROPERTY_ZVAL(                                                                          \
+            class_entry,                                                                                               \
+            "connection",                                                                                              \
+            ZEND_ACC_PRIVATE,                                                                                          \
+            (zend_type) ZEND_TYPE_INIT_UNION(__list, 0),                                                               \
             __val                                                                                                      \
         );                                                                                                             \
     }
@@ -228,6 +265,7 @@ struct _amqp_connection_resource {
     amqp_channel_resource **slots;
     amqp_connection_state_t connection_state;
     amqp_socket_t *socket;
+    double read_timeout; /* last value applied with php_amqp_set_resource_read_timeout() */
 #ifndef PHP_WIN32
     pid_t owner_pid; /* process which opened the connection, see php_amqp_connection_resource_is_foreign() */
 #endif
@@ -308,17 +346,14 @@ struct _amqp_connection_object {
     }
 
 #define PHP_AMQP_RETURN_THIS_PROP(prop_name)                                                                           \
-    zval *_zv = zend_read_property(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL(prop_name), 0, &rv);           \
+    zval *_zv = zend_read_property(this_ce, Z_OBJ_P(getThis()), ZEND_STRL(prop_name), 0, &rv);                         \
     RETURN_ZVAL(_zv, 1, 0);
 
-#define PHP_AMQP_READ_OBJ_PROP(cls, obj, name)                                                                         \
-    zend_read_property((cls), PHP_AMQP_COMPAT_OBJ_P(obj), ZEND_STRL(name), 0, &rv)
+#define PHP_AMQP_READ_OBJ_PROP(cls, obj, name) zend_read_property((cls), Z_OBJ_P(obj), ZEND_STRL(name), 0, &rv)
 #define PHP_AMQP_READ_OBJ_PROP_DOUBLE(cls, obj, name) Z_DVAL_P(PHP_AMQP_READ_OBJ_PROP((cls), (obj), (name)))
 
-#define PHP_AMQP_READ_THIS_PROP_CE(name, ce)                                                                           \
-    zend_read_property((ce), PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL(name), 0, &rv)
-#define PHP_AMQP_READ_THIS_PROP(name)                                                                                  \
-    zend_read_property(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL(name), 0, &rv)
+#define PHP_AMQP_READ_THIS_PROP_CE(name, ce) zend_read_property((ce), Z_OBJ_P(getThis()), ZEND_STRL(name), 0, &rv)
+#define PHP_AMQP_READ_THIS_PROP(name) zend_read_property(this_ce, Z_OBJ_P(getThis()), ZEND_STRL(name), 0, &rv)
 #define PHP_AMQP_READ_THIS_PROP_BOOL(name) Z_TYPE_P(PHP_AMQP_READ_THIS_PROP(name)) == IS_TRUE
 #define PHP_AMQP_READ_THIS_PROP_STR(name) Z_STRVAL_P(PHP_AMQP_READ_THIS_PROP(name))
 #define PHP_AMQP_READ_THIS_PROP_STRLEN(name)                                                                           \
@@ -442,21 +477,7 @@ static inline bool php_amqp_connection_resource_is_foreign(const amqp_connection
          php_amqp_error(res, &PHP_AMQP_G(error_message), (connection_resource), (channel_resource)))
 
 
-#if ZEND_MODULE_API_NO >= 20100000
-    #define AMQP_OBJECT_PROPERTIES_INIT(obj, ce) object_properties_init(&(obj), ce);
-#else
-    #define AMQP_OBJECT_PROPERTIES_INIT(obj, ce)                                                                       \
-        do {                                                                                                           \
-            zval *tmp;                                                                                                 \
-            zend_hash_copy(                                                                                            \
-                (obj).properties,                                                                                      \
-                &(ce)->default_properties,                                                                             \
-                (copy_ctor_func_t) zval_add_ref,                                                                       \
-                (void *) &tmp,                                                                                         \
-                sizeof(zval *)                                                                                         \
-            );                                                                                                         \
-        } while (0);
-#endif
+#define AMQP_OBJECT_PROPERTIES_INIT(obj, ce) object_properties_init(&(obj), ce);
 
 
 #define AMQP_ERROR_CATEGORY_MASK (1 << 29)
@@ -475,6 +496,9 @@ zend_long error_code;
 zend_long deserialization_depth;
 zend_long serialization_depth;
 uint64_t channel_generation;
+bool deprecate_aliases;
+HashTable *flag_sets;
+HashTable *flag_complements;
 ZEND_END_MODULE_GLOBALS(amqp)
 
 ZEND_EXTERN_MODULE_GLOBALS(amqp)

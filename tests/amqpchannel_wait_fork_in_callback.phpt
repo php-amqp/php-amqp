@@ -12,15 +12,15 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 $ch->confirmSelect();
 
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setName('test_fork_wait_' . microtime(true));
-$q->setFlags(AMQP_EXCLUSIVE);
+$q->setFlags(AMQP\Flags\Exclusive::Flag);
 $q->declareQueue();
 
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 
 $parent = getmypid();
 
@@ -46,11 +46,11 @@ $forkInCallback = function (string $name) use ($parent) {
     return false;
 };
 
-$wait = function (AMQPChannel $channel, string $method) use ($parent) {
+$wait = function (AMQP\Channel $channel, string $method) use ($parent) {
     try {
         $channel->{$method}(2);
         echo getmypid() === $parent ? 'parent: ' : 'child: ', "{$method} returned", PHP_EOL;
-    } catch (AMQPException $e) {
+    } catch (AMQP\Exceptions\Exception $e) {
         echo getmypid() === $parent ? 'parent: ' : 'child: ', get_class($e), ': ', $e->getMessage(), PHP_EOL;
     }
 
@@ -66,12 +66,12 @@ $ex->publish('confirmed', $q->getName());
 $wait($ch, 'waitForConfirm');
 
 // basic.return on a channel without confirms, so no basic.ack is left unread
-$ch2 = new AMQPChannel($cnn);
+$ch2 = new AMQP\Channel($cnn);
 $ch2->setReturnCallback(function () use ($forkInCallback) {
     return $forkInCallback('return');
 });
-$ex2 = new AMQPExchange($ch2);
-$ex2->publish('unroutable', 'no_such_queue_' . microtime(true), AMQP_MANDATORY);
+$ex2 = new AMQP\Exchange($ch2);
+$ex2->publish('unroutable', 'no_such_queue_' . microtime(true), AMQP\Flags\Mandatory::Flag);
 $wait($ch2, 'waitForBasicReturn');
 
 // the parent connection is still usable
@@ -90,11 +90,11 @@ $cnn->disconnect();
 ?>
 --EXPECTF--
 parent: ack callback
-child: AMQPConnectionException: Could not wait for confirm methods. Connection was opened in process %d and cannot be used in forked process %d.
+child: AMQP\Exceptions\ConnectionException: Could not wait for confirm methods. Connection was opened in process %d and cannot be used in forked process %d.
 child exit code: 0
 parent: waitForConfirm returned
 parent: return callback
-child: AMQPConnectionException: Could not wait for basic.return method. Connection was opened in process %d and cannot be used in forked process %d.
+child: AMQP\Exceptions\ConnectionException: Could not wait for basic.return method. Connection was opened in process %d and cannot be used in forked process %d.
 child exit code: 0
 parent: waitForBasicReturn returned
 parent: ack callback

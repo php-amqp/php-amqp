@@ -13,17 +13,17 @@ $cnn->connect();
 
 $publishers = [];
 foreach (['a', 'b'] as $name) {
-    $ch = new AMQPChannel($cnn);
+    $ch = new AMQP\Channel($cnn);
     $ch->confirmSelect();
 
-    $ex = new AMQPExchange($ch);
+    $ex = new AMQP\Exchange($ch);
     $ex->setName('exchange-' . bin2hex(random_bytes(16)));
-    $ex->setType(AMQP_EX_TYPE_FANOUT);
-    $ex->setFlags(AMQP_AUTODELETE);
+    $ex->setType(AMQP\ExchangeType::Fanout);
+    $ex->setFlags(AMQP\Flags\AutoDelete::Flag);
     $ex->declareExchange();
 
-    $q = new AMQPQueue($ch);
-    $q->setFlags(AMQP_EXCLUSIVE);
+    $q = new AMQP\Queue($ch);
+    $q->setFlags(AMQP\Flags\Exclusive::Flag);
     $q->declareQueue();
     $q->bind($ex->getName());
 
@@ -61,7 +61,7 @@ foreach ($publishers as $name => $publisher) {
 foreach ($publishers as $name => $publisher) {
     try {
         $publisher['channel']->waitForConfirm(0.5);
-    } catch (AMQPException $e) {
+    } catch (AMQP\Exceptions\Exception $e) {
         echo $name, ': ', get_class($e), ': ', $e->getMessage(), PHP_EOL;
     }
 }
@@ -69,5 +69,5 @@ foreach ($publishers as $name => $publisher) {
 --EXPECT--
 a: 50
 b: 50
-a: AMQPQueueException: Wait timeout exceed
-b: AMQPQueueException: Wait timeout exceed
+a: AMQP\Exceptions\QueueException: Wait timeout exceed
+b: AMQP\Exceptions\QueueException: Wait timeout exceed

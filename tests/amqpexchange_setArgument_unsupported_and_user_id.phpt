@@ -10,22 +10,22 @@ elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable
 $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 try {
     $ex->setArgument('x-unsupported', new stdClass());
-} catch (AMQPException $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), ': ', $e->getMessage(), PHP_EOL;
 }
 
 // The broker only accepts the user_id of the connection
-$q = new AMQPQueue($ch);
-$q->setFlags(AMQP_EXCLUSIVE);
+$q = new AMQP\Queue($ch);
+$q->setFlags(AMQP\Flags\Exclusive::Flag);
 $q->declareQueue();
-$ex->publish('message', $q->getName(), AMQP_NOPARAM, ['user_id' => $cnn->getLogin()]);
-var_dump($q->get(AMQP_AUTOACK)->getUserId() === $cnn->getLogin());
+$ex->publish('message', $q->getName(), AMQP\Flags\None::Flag, ['user_id' => $cnn->getLogin()]);
+var_dump($q->get(AMQP\Flags\AutoAck::Flag)->getUserId() === $cnn->getLogin());
 ?>
 --EXPECT--
-AMQPExchangeException: The value parameter must be of type NULL, int, double or string.
+AMQP\Exceptions\ExchangeException: The value parameter must be of type NULL, int, double or string.
 bool(true)

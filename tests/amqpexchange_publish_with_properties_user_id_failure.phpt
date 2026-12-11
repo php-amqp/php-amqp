@@ -11,11 +11,11 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->setName("exchange-" . bin2hex(random_bytes(32)));
-$ex->setType(AMQP_EX_TYPE_FANOUT);
+$ex->setType(AMQP\ExchangeType::Fanout);
 $ex->declareExchange();
 
 echo "Channel ", $ch->isConnected() ? 'connected' : 'disconnected', PHP_EOL;
@@ -23,8 +23,8 @@ echo "Connection ", $cnn->isConnected() ? 'connected' : 'disconnected', PHP_EOL;
 
 try {
     // NOTE: basic.publish is asynchronous, so ...
-    var_dump($ex->publish('message', 'routing.key', AMQP_NOPARAM, array('user_id' => 'unknown-' . bin2hex(random_bytes(32)))));
-} catch (AMQPException $e) {
+    var_dump($ex->publish('message', 'routing.key', AMQP\Flags\None::Flag, array('user_id' => 'unknown-' . bin2hex(random_bytes(32)))));
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), "({$e->getCode()}): ", $e->getMessage(), PHP_EOL;
 }
 
@@ -35,11 +35,11 @@ try {
     // NOTE: ... the next socket (not only channel) operation will fail, which may lead to very strange issues
     //       if we operate here,on different entity, for example on queue.
 
-    $q = new AMQPQueue($ch);
+    $q = new AMQP\Queue($ch);
     $q->declareQueue();
 
     echo "Queue declared", PHP_EOL;
-} catch (AMQPException $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), "({$e->getCode()}): ", $e->getMessage(), PHP_EOL;
 }
 
@@ -53,6 +53,6 @@ Connection connected
 NULL
 Channel connected
 Connection connected
-AMQPQueueException(406): Server channel error: 406, message: PRECONDITION_FAILED - user_id property set to 'unknown-%s' but authenticated user was 'guest'
+AMQP\Exceptions\QueueException(406): Server channel error: 406, message: PRECONDITION_FAILED - user_id property set to 'unknown-%s' but authenticated user was 'guest'
 Channel disconnected
 Connection connected

@@ -25,7 +25,7 @@ $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
 
 try {
@@ -35,19 +35,19 @@ try {
 }
 
 
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->setName("exchange-" . bin2hex(random_bytes(32)));
-$ex->setType(AMQP_EX_TYPE_FANOUT);
-$ex->setFlags(AMQP_AUTODELETE);
+$ex->setType(AMQP\ExchangeType::Fanout);
+$ex->setFlags(AMQP\Flags\AutoDelete::Flag);
 $ex->declareExchange();
 
-var_dump($ex->publish('message 1', 'routing.key', AMQP_MANDATORY));
-var_dump($ex->publish('message 2', 'routing.key', AMQP_MANDATORY));
+var_dump($ex->publish('message 1', 'routing.key', AMQP\Flags\Mandatory::Flag));
+var_dump($ex->publish('message 2', 'routing.key', AMQP\Flags\Mandatory::Flag));
 
 // Create a new queue
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setName('queue-' . bin2hex(random_bytes(32)));
-$q->setFlags(AMQP_AUTODELETE);
+$q->setFlags(AMQP\Flags\AutoDelete::Flag);
 $q->declareQueue();
 
 $msg = $q->get();
@@ -60,7 +60,7 @@ try {
 }
 
 /* callback(int $reply_code, string $reply_text, string $exchange, string $routing_key, AMQPBasicProperties $properties, string $body); */
-$ch->setReturnCallback(function ($reply_code, $reply_text, $exchange, $routing_key, AMQPBasicProperties $properties, $body) {
+$ch->setReturnCallback(function ($reply_code, $reply_text, $exchange, $routing_key, AMQP\BasicProperties $properties, $body) {
     echo 'Message returned', PHP_EOL;
     var_dump(func_get_args());
     return false;
@@ -79,11 +79,11 @@ $q->delete();
 $ex->delete();
 ?>
 --EXPECTF--
-AMQPQueueException(0): Wait timeout exceed
+AMQP\Exceptions\QueueException(0): Wait timeout exceed
 NULL
 NULL
 NULL
-Unhandled basic.return method from server received. Use AMQPChannel::setReturnCallback() to process it.
+Unhandled basic.return method from server received. Use AMQP\Channel::setReturnCallback() to process it.
 Message returned
 array(6) {
   [0]=>
@@ -95,35 +95,35 @@ array(6) {
   [3]=>
   string(11) "routing.key"
   [4]=>
-  object(AMQPBasicProperties)#7 (14) {
-    ["contentType":"AMQPBasicProperties":private]=>
+  object(AMQP\BasicProperties)#10 (14) {
+    ["contentType":"AMQP\BasicProperties":private]=>
     string(10) "text/plain"
-    ["contentEncoding":"AMQPBasicProperties":private]=>
+    ["contentEncoding":"AMQP\BasicProperties":private]=>
     NULL
-    ["headers":"AMQPBasicProperties":private]=>
+    ["headers":"AMQP\BasicProperties":private]=>
     array(0) {
     }
-    ["deliveryMode":"AMQPBasicProperties":private]=>
+    ["deliveryMode":"AMQP\BasicProperties":private]=>
     int(1)
-    ["priority":"AMQPBasicProperties":private]=>
+    ["priority":"AMQP\BasicProperties":private]=>
     int(0)
-    ["correlationId":"AMQPBasicProperties":private]=>
+    ["correlationId":"AMQP\BasicProperties":private]=>
     NULL
-    ["replyTo":"AMQPBasicProperties":private]=>
+    ["replyTo":"AMQP\BasicProperties":private]=>
     NULL
-    ["expiration":"AMQPBasicProperties":private]=>
+    ["expiration":"AMQP\BasicProperties":private]=>
     NULL
-    ["messageId":"AMQPBasicProperties":private]=>
+    ["messageId":"AMQP\BasicProperties":private]=>
     NULL
-    ["timestamp":"AMQPBasicProperties":private]=>
+    ["timestamp":"AMQP\BasicProperties":private]=>
     int(0)
-    ["type":"AMQPBasicProperties":private]=>
+    ["type":"AMQP\BasicProperties":private]=>
     NULL
-    ["userId":"AMQPBasicProperties":private]=>
+    ["userId":"AMQP\BasicProperties":private]=>
     NULL
-    ["appId":"AMQPBasicProperties":private]=>
+    ["appId":"AMQP\BasicProperties":private]=>
     NULL
-    ["clusterId":"AMQPBasicProperties":private]=>
+    ["clusterId":"AMQP\BasicProperties":private]=>
     NULL
   }
   [5]=>

@@ -10,14 +10,14 @@ elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable
 $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->setName('exchange-' . bin2hex(random_bytes(32)));
-$ex->setType(AMQP_EX_TYPE_DIRECT);
+$ex->setType(AMQP\ExchangeType::Direct);
 $ex->declareExchange();
 
-$queue = new AMQPQueue($ch);
+$queue = new AMQP\Queue($ch);
 $queue->declareQueue();
 var_dump(substr($queue->getName(), 0, strlen('amq.gen-')));
 

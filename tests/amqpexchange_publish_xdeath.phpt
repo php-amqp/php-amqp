@@ -11,38 +11,38 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
 $suffix = sha1(microtime(true));
 
-$dlx = new AMQPExchange($ch);
+$dlx = new AMQP\Exchange($ch);
 $dlx->setName('dlx-' . $suffix);
-$dlx->setType(AMQP_EX_TYPE_TOPIC);
-$dlx->setFlags(AMQP_DURABLE);
+$dlx->setType(AMQP\ExchangeType::Topic);
+$dlx->setFlags(AMQP\Flags\Durable::Flag);
 $dlx->declareExchange();
 
-$dq = new AMQPQueue($ch);
+$dq = new AMQP\Queue($ch);
 $dq->setName('dlx-' . $suffix);
 $dq->declareQueue();
-$dq->setFlags(AMQP_DURABLE);
+$dq->setFlags(AMQP\Flags\Durable::Flag);
 $dq->bind($dlx->getName(), '#');
 
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->setName("exchange-" . $suffix);
-$ex->setType(AMQP_EX_TYPE_FANOUT);
-$ex->setFlags(AMQP_DURABLE);
+$ex->setType(AMQP\ExchangeType::Fanout);
+$ex->setFlags(AMQP\Flags\Durable::Flag);
 $ex->declareExchange();
 
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setName('dlx-test-queue-' . $suffix);
-$q->setFlags(AMQP_DURABLE);
+$q->setFlags(AMQP\Flags\Durable::Flag);
 $q->setArgument('x-dead-letter-exchange', $dlx->getName());
 $q->declareQueue();
 $q->bind($ex->getName());
 
 $ex->publish('message');
 
-function assert_xdeath(AMQPEnvelope $envelope, $exchangeName, $queueName) {
+function assert_xdeath(AMQP\Envelope $envelope, $exchangeName, $queueName) {
     if (!$envelope->hasHeader('x-death')) {
         return 'header-missing';
     }
@@ -78,7 +78,7 @@ function assert_xdeath(AMQPEnvelope $envelope, $exchangeName, $queueName) {
         return 'unexpected-reason: ' . json_encode($header);
     }
 
-    if (!isset($header[0]['time']) || !$header[0]['time'] instanceof AMQPTimestamp || $header[0]['time']->getTimestamp() < 1690465578) {
+    if (!isset($header[0]['time']) || !$header[0]['time'] instanceof AMQP\Values\Timestamp || $header[0]['time']->getTimestamp() < 1690465578) {
         return 'unexpected-time: ' . json_encode($header);
     }
 
@@ -114,7 +114,7 @@ $dq->ack($failed->getDeliveryTag());
 $ex->publish(
     $failed->getBody(),
     $failed->getRoutingKey(),
-    AMQP_NOPARAM,
+    AMQP\Flags\None::Flag,
     [
         'content_type' => $failed->getContentType(),
         'content_encoding' => $failed->getContentEncoding(),

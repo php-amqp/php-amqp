@@ -10,7 +10,7 @@ elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable
 $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
 var_dump($ch);
 $cnn->disconnect();
@@ -18,8 +18,8 @@ var_dump($ch);
 
 ?>
 --EXPECTF--
-object(AMQPChannel)#2 (6) {
-  ["connection":"AMQPChannel":private]=>
+object(AMQP\Channel)#2 (6) {
+  ["connection":"AMQP\Channel":private]=>
   object(AMQPConnection)#1 (19) {
     ["login":"AMQPConnection":private]=>
     string(5) "guest"
@@ -60,20 +60,20 @@ object(AMQPChannel)#2 (6) {
     ["connectionName":"AMQPConnection":private]=>
     NULL
   }
-  ["prefetchCount":"AMQPChannel":private]=>
+  ["prefetchCount":"AMQP\Channel":private]=>
   int(3)
-  ["prefetchSize":"AMQPChannel":private]=>
+  ["prefetchSize":"AMQP\Channel":private]=>
   int(0)
-  ["globalPrefetchCount":"AMQPChannel":private]=>
+  ["globalPrefetchCount":"AMQP\Channel":private]=>
   int(0)
-  ["globalPrefetchSize":"AMQPChannel":private]=>
+  ["globalPrefetchSize":"AMQP\Channel":private]=>
   int(0)
-  ["consumers":"AMQPChannel":private]=>
+  ["consumers":"AMQP\Channel":private]=>
   array(0) {
   }
 }
-object(AMQPChannel)#2 (6) {
-  ["connection":"AMQPChannel":private]=>
+object(AMQP\Channel)#2 (6) {
+  ["connection":"AMQP\Channel":private]=>
   object(AMQPConnection)#1 (19) {
     ["login":"AMQPConnection":private]=>
     string(5) "guest"
@@ -114,15 +114,15 @@ object(AMQPChannel)#2 (6) {
     ["connectionName":"AMQPConnection":private]=>
     NULL
   }
-  ["prefetchCount":"AMQPChannel":private]=>
+  ["prefetchCount":"AMQP\Channel":private]=>
   int(3)
-  ["prefetchSize":"AMQPChannel":private]=>
+  ["prefetchSize":"AMQP\Channel":private]=>
   int(0)
-  ["globalPrefetchCount":"AMQPChannel":private]=>
+  ["globalPrefetchCount":"AMQP\Channel":private]=>
   int(0)
-  ["globalPrefetchSize":"AMQPChannel":private]=>
+  ["globalPrefetchSize":"AMQP\Channel":private]=>
   int(0)
-  ["consumers":"AMQPChannel":private]=>
+  ["consumers":"AMQP\Channel":private]=>
   array(0) {
   }
 }

@@ -30,11 +30,7 @@
 #include "zend_exceptions.h"
 
 #ifdef PHP_WIN32
-    #if PHP_VERSION_ID >= 80000
-        #include <stdint.h>
-    #else
-        #include "win32/php_stdint.h"
-    #endif
+    #include <stdint.h>
     #include "win32/signal.h"
 #else
     #include <signal.h>
@@ -400,6 +396,8 @@ int php_amqp_set_resource_read_timeout(amqp_connection_resource *resource, doubl
         zend_throw_exception(amqp_connection_exception_class_entry, "Socket error: cannot setsockopt SO_RCVTIMEO", 0);
         return 0;
     }
+
+    resource->read_timeout = timeout;
 
     return 1;
 }

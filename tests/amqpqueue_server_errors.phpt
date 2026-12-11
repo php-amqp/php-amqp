@@ -21,47 +21,48 @@ function show(callable $fn): void
     try {
         $fn();
         echo 'No error', PHP_EOL;
-    } catch (AMQPException $e) {
+    } catch (AMQP\Exceptions\Exception $e) {
         echo get_class($e), '(', $e->getCode(), '): ', str_replace('-' . $id, '', $e->getMessage()), PHP_EOL;
     }
 }
 
-function queue(AMQPConnection $cnn): AMQPQueue
+function queue(AMQPConnection $cnn): AMQP\Queue
 {
     global $id;
     static $count = 0;
-    $q = new AMQPQueue(new AMQPChannel($cnn));
+    $q = new AMQP\Queue(new AMQP\Channel($cnn));
     $q->setName('queue' . ++$count . '-' . $id);
     return $q;
 }
 
 $q = queue($cnn);
-$q->setFlags(AMQP_EXCLUSIVE);
+$q->setFlags(AMQP\Flags\Exclusive::Flag);
 $q->declareQueue();
-$q->consume(null, AMQP_NOPARAM, 'consumer');
-show(fn () => $q->delete(AMQP_IFUNUSED));
+$q->consume(null, AMQP\Flags\None::Flag, 'consumer');
+show(fn () => $q->delete(AMQP\Flags\IfUnused::Flag));
 
 $q = queue($cnn);
 show(fn () => $q->purge());
 
 $q = queue($cnn);
-$q->setFlags(AMQP_EXCLUSIVE);
+$q->setFlags(AMQP\Flags\Exclusive::Flag);
 $q->declareQueue();
 show(fn () => $q->bind('exchange-' . $id, 'key'));
 
 $q = queue($cnn);
-$q->setFlags(AMQP_PASSIVE | AMQP_DURABLE | AMQP_EXCLUSIVE | AMQP_AUTODELETE);
-var_dump($q->getFlags() === (AMQP_PASSIVE | AMQP_DURABLE | AMQP_EXCLUSIVE | AMQP_AUTODELETE));
+$flags = AMQP\Flags\Passive::Flag | AMQP\Flags\Durable::Flag | AMQP\Flags\Exclusive::Flag | AMQP\Flags\AutoDelete::Flag;
+$q->setFlags($flags);
+var_dump($q->getFlags()->has($flags));
 
 try {
     $q->setArgument('x-unsupported', new stdClass());
-} catch (AMQPException $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), ': ', $e->getMessage(), PHP_EOL;
 }
 ?>
 --EXPECT--
-AMQPQueueException(406): Server channel error: 406, message: PRECONDITION_FAILED - queue 'queue1' in vhost '/' in use
-AMQPQueueException(404): Server channel error: 404, message: NOT_FOUND - no queue 'queue2' in vhost '/'
-AMQPQueueException(404): Server channel error: 404, message: NOT_FOUND - no exchange 'exchange' in vhost '/'
+AMQP\Exceptions\QueueException(406): Server channel error: 406, message: PRECONDITION_FAILED - queue 'queue1' in vhost '/' in use
+AMQP\Exceptions\QueueException(404): Server channel error: 404, message: NOT_FOUND - no queue 'queue2' in vhost '/'
+AMQP\Exceptions\QueueException(404): Server channel error: 404, message: NOT_FOUND - no exchange 'exchange' in vhost '/'
 bool(true)
-AMQPQueueException: The value parameter must be of type bool, int, double, string, null, array, AMQPTimestamp, AMQPDecimal, or an implementation of AMQPValue.
+AMQP\Exceptions\QueueException: The value parameter must be of type bool, int, double, string, null, array, AMQP\Values\Timestamp, AMQP\Values\Decimal, or an implementation of AMQP\Values\Value.

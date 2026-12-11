@@ -279,7 +279,7 @@ bool php_amqp_type_zval_to_amqp_value_internal(zval *value, amqp_field_value_t *
                 zval result_zv;
 
                 zend_call_method_with_0_params(
-                    PHP_AMQP_COMPAT_OBJ_P(value),
+                    Z_OBJ_P(value),
                     amqp_timestamp_class_entry,
                     NULL,
                     "gettimestamp",
@@ -299,7 +299,7 @@ bool php_amqp_type_zval_to_amqp_value_internal(zval *value, amqp_field_value_t *
                 zval result_zv;
 
                 zend_call_method_with_0_params(
-                    PHP_AMQP_COMPAT_OBJ_P(value),
+                    Z_OBJ_P(value),
                     amqp_decimal_class_entry,
                     NULL,
                     "getexponent",
@@ -309,7 +309,7 @@ bool php_amqp_type_zval_to_amqp_value_internal(zval *value, amqp_field_value_t *
                 zval_ptr_dtor(&result_zv);
 
                 zend_call_method_with_0_params(
-                    PHP_AMQP_COMPAT_OBJ_P(value),
+                    Z_OBJ_P(value),
                     amqp_decimal_class_entry,
                     NULL,
                     "getsignificand",
@@ -322,13 +322,7 @@ bool php_amqp_type_zval_to_amqp_value_internal(zval *value, amqp_field_value_t *
             } else if (instanceof_function(Z_OBJCE_P(value), amqp_value_class_entry)) {
                 zval result_zv;
                 ZVAL_UNDEF(&result_zv);
-                zend_call_method_with_0_params(
-                    PHP_AMQP_COMPAT_OBJ_P(value),
-                    Z_OBJCE_P(value),
-                    NULL,
-                    "toamqpvalue",
-                    &result_zv
-                );
+                zend_call_method_with_0_params(Z_OBJ_P(value), Z_OBJCE_P(value), NULL, "toamqpvalue", &result_zv);
                 if (EG(exception)) {
                     zval_ptr_dtor(&result_zv);
                     return false;

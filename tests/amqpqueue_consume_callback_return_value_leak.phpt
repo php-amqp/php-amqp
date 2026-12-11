@@ -10,21 +10,21 @@ elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable
 $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setName('test.queue.' . bin2hex(random_bytes(32)));
-$q->setFlags(AMQP_AUTODELETE);
+$q->setFlags(AMQP\Flags\AutoDelete::Flag);
 $q->declareQueue();
 
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 for ($i = 0; $i < 50; $i++) {
     $ex->publish('message', $q->getName());
 }
 
 $received = 0;
 $before = memory_get_usage();
-$q->consume(function (AMQPEnvelope $env, AMQPQueue $q) use (&$received) {
+$q->consume(function (AMQP\Envelope $env, AMQP\Queue $q) use (&$received) {
     $q->ack($env->getDeliveryTag());
     if (++$received === 50) {
         return false;

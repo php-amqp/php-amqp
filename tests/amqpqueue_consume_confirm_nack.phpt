@@ -13,17 +13,17 @@ $cnn->setReadTimeout(2);
 $cnn->connect();
 
 // A full queue that rejects new messages makes the broker nack every publish
-function rejectingQueue(AMQPChannel $ch): AMQPQueue
+function rejectingQueue(AMQP\Channel $ch): AMQP\Queue
 {
-    $q = new AMQPQueue($ch);
-    $q->setFlags(AMQP_EXCLUSIVE);
+    $q = new AMQP\Queue($ch);
+    $q->setFlags(AMQP\Flags\Exclusive::Flag);
     $q->setArguments(['x-max-length' => 0, 'x-overflow' => 'reject-publish']);
     $q->declareQueue();
 
     return $q;
 }
 
-$consumeChannel = new AMQPChannel($cnn);
+$consumeChannel = new AMQP\Channel($cnn);
 $consumeChannel->confirmSelect();
 $consumeChannel->setConfirmCallback(function () {
     return true;
@@ -32,30 +32,30 @@ $consumeChannel->setConfirmCallback(function () {
     return true;
 });
 $rejecting = rejectingQueue($consumeChannel);
-$queue = new AMQPQueue($consumeChannel);
-$queue->setFlags(AMQP_EXCLUSIVE);
+$queue = new AMQP\Queue($consumeChannel);
+$queue->setFlags(AMQP\Flags\Exclusive::Flag);
 $queue->declareQueue();
-$consumeExchange = new AMQPExchange($consumeChannel);
+$consumeExchange = new AMQP\Exchange($consumeChannel);
 
-$otherChannel = new AMQPChannel($cnn);
+$otherChannel = new AMQP\Channel($cnn);
 $otherChannel->confirmSelect();
 $otherChannel->setConfirmCallback(null, function (int $deliveryTag) {
     echo 'Nacked on the other channel: ', $deliveryTag, PHP_EOL;
     return false;
 });
 $otherRejecting = rejectingQueue($otherChannel);
-$otherExchange = new AMQPExchange($otherChannel);
+$otherExchange = new AMQP\Exchange($otherChannel);
 
 $consumeExchange->publish('job', $queue->getName());
 
 try {
-    $queue->consume(function (AMQPEnvelope $envelope, AMQPQueue $queue) use ($consumeExchange, $rejecting, $otherExchange, $otherRejecting) {
+    $queue->consume(function (AMQP\Envelope $envelope, AMQP\Queue $queue) use ($consumeExchange, $rejecting, $otherExchange, $otherRejecting) {
         echo 'Received ', $envelope->getBody(), PHP_EOL;
         $queue->ack($envelope->getDeliveryTag());
         $otherExchange->publish('rejected', $otherRejecting->getName());
         $consumeExchange->publish('rejected', $rejecting->getName());
     });
-} catch (AMQPQueueException $e) {
+} catch (AMQP\Exceptions\QueueException $e) {
     echo $e->getMessage(), PHP_EOL;
 }
 

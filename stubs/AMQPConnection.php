@@ -1,7 +1,11 @@
 <?php
 
+use AMQP\ConnectionIO;
+
 /**
  * stub class representing AMQPConnection from pecl-amqp
+ *
+ * @deprecated 3.0.0 Use AMQP\ConnectionInfo and AMQP\ConnectionPool instead, AMQPConnection will be removed in 4.0
  */
 class AMQPConnection
 {
@@ -39,7 +43,7 @@ class AMQPConnection
 
     private bool $defaultCa = false;
 
-    private int $saslMethod = AMQP_SASL_METHOD_PLAIN;
+    private int $saslMethod = 0;
 
     private ?string $connectionName;
 
@@ -477,7 +481,7 @@ class AMQPConnection
     /**
      * set authentication method
      *
-     * @param int $saslMethod AMQP_SASL_METHOD_PLAIN | AMQP_SASL_METHOD_EXTERNAL
+     * @param int $saslMethod AMQP\SaslMethod::Plain->value | AMQP\SaslMethod::External->value
      */
     public function setSaslMethod(int $saslMethod): void
     {
@@ -498,9 +502,9 @@ class AMQPConnection
     /**
      * Get low-level I/O access to the connection, e.g. to integrate with an event loop.
      *
-     * The returned object can break the connection when misused. See AMQPConnectionIO.
+     * The returned object can break the connection when misused. See AMQP\ConnectionIO.
      */
-    public function io(): AMQPConnectionIO
+    public function io(): ConnectionIO
     {
     }
 }

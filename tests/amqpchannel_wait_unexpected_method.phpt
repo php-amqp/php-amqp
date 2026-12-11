@@ -11,26 +11,26 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
 foreach (['waitForConfirm', 'waitForBasicReturn'] as $method) {
     try {
         $ch->$method(-1);
-    } catch (AMQPException $e) {
+    } catch (AMQP\Exceptions\Exception $e) {
         echo get_class($e), ': ', $e->getMessage(), PHP_EOL;
     }
 }
 
 // A delivery is not a confirm, the connection can not be trusted anymore
-$q = new AMQPQueue($ch);
-$q->setFlags(AMQP_EXCLUSIVE);
+$q = new AMQP\Queue($ch);
+$q->setFlags(AMQP\Flags\Exclusive::Flag);
 $q->declareQueue();
 $q->consume();
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->publish('message', $q->getName());
 try {
     $ch->waitForConfirm(5);
-} catch (AMQPException $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), ': ', $e->getMessage(), PHP_EOL;
 }
 var_dump($cnn->isConnected());
@@ -39,13 +39,13 @@ var_dump($cnn->isConnected());
 $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 $ch->confirmSelect();
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->publish('message', 'no-such-queue-' . bin2hex(random_bytes(8)));
 try {
     $ch->waitForBasicReturn(5);
-} catch (AMQPException $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), ': ', $e->getMessage(), PHP_EOL;
 }
 
@@ -53,21 +53,21 @@ try {
 $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
-$ch = new AMQPChannel($cnn);
-$ex = new AMQPExchange($ch);
+$ch = new AMQP\Channel($cnn);
+$ex = new AMQP\Exchange($ch);
 $exchangeName = 'no-such-exchange-' . bin2hex(random_bytes(8));
 $ex->setName($exchangeName);
 $ex->publish('message');
 try {
     $ch->waitForBasicReturn(5);
-} catch (AMQPException $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), '(', $e->getCode(), '): ', str_replace($exchangeName, 'no-such-exchange', $e->getMessage()), PHP_EOL;
 }
 ?>
 --EXPECT--
-AMQPChannelException: Timeout must be greater than or equal to zero.
-AMQPChannelException: Timeout must be greater than or equal to zero.
-AMQPException: unexpected method received
+AMQP\Exceptions\ChannelException: Timeout must be greater than or equal to zero.
+AMQP\Exceptions\ChannelException: Timeout must be greater than or equal to zero.
+AMQP\Exceptions\Exception: unexpected method received
 bool(false)
-AMQPException: unexpected method received
-AMQPQueueException(404): Server channel error: 404, message: NOT_FOUND - no exchange 'no-such-exchange' in vhost '/'
+AMQP\Exceptions\Exception: unexpected method received
+AMQP\Exceptions\QueueException(404): Server channel error: 404, message: NOT_FOUND - no exchange 'no-such-exchange' in vhost '/'

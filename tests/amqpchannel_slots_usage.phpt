@@ -13,10 +13,10 @@ $cnn->connect();
 
 echo 'Used channels: ', $cnn->getUsedChannels(), PHP_EOL;
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 echo 'Used channels: ', $cnn->getUsedChannels(), PHP_EOL;
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 echo 'Used channels: ', $cnn->getUsedChannels(), PHP_EOL;
 
 $ch = null;

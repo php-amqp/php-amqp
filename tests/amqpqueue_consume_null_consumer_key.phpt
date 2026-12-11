@@ -13,16 +13,16 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
 // Declare a new exchange
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->setName('exchange-' . bin2hex(random_bytes(32)));
-$ex->setType(AMQP_EX_TYPE_FANOUT);
+$ex->setType(AMQP\ExchangeType::Fanout);
 $ex->declareExchange();
 
 // Create a new queue
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setName('queue-' . bin2hex(random_bytes(32)));
 $q->declareQueue();
 
@@ -40,7 +40,7 @@ function consume($message, $queue) {
 	return false;
 }
 
-$q->consume(null, AMQP_AUTOACK, null);
+$q->consume(null, AMQP\Flags\AutoAck::Flag, null);
 
 $q->delete();
 $ex->delete();

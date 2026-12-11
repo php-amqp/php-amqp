@@ -20,8 +20,8 @@ if test "$PHP_AMQP" != "no"; then
                 PHP_REF_FOUND_VERNUM=`${PHP_CONFIG} --vernum`
         fi
 
-	if test "$PHP_REF_FOUND_VERNUM" -lt "70400"; then
-		AC_MSG_ERROR([PHP version not supported, >= 7.4 required, but $PHP_REF_FOUND_VERSION found])
+	if test "$PHP_REF_FOUND_VERNUM" -lt "80300"; then
+		AC_MSG_ERROR([PHP version not supported, >= 8.3 required, but $PHP_REF_FOUND_VERSION found])
 	else
 		AC_MSG_RESULT([supported ($PHP_REF_FOUND_VERSION)])
 	fi
@@ -139,7 +139,7 @@ if test "$PHP_AMQP" != "no"; then
 
 	PHP_SUBST(AMQP_SHARED_LIBADD)
 
-	AMQP_SOURCES="amqp.c amqp_envelope_exception.c amqp_type.c amqp_exchange.c amqp_queue.c amqp_connection.c amqp_connection_io.c amqp_connection_resource.c amqp_channel.c amqp_envelope.c amqp_basic_properties.c amqp_methods_handling.c amqp_value.c amqp_timestamp.c amqp_decimal.c"
+	AMQP_SOURCES="amqp.c amqp_envelope_exception.c amqp_type.c amqp_exchange.c amqp_queue.c amqp_connection.c amqp_connection_io.c amqp_connection_info.c amqp_connection_pool.c amqp_enums.c amqp_flags.c amqp_deprecated_aliases.c amqp_serialization.c amqp_connection_resource.c amqp_channel.c amqp_envelope.c amqp_basic_properties.c amqp_methods_handling.c amqp_value.c amqp_timestamp.c amqp_decimal.c"
 
 	PHP_NEW_EXTENSION(amqp, $AMQP_SOURCES, $ext_shared)
 fi

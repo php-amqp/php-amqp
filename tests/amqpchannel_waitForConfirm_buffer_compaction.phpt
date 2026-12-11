@@ -12,19 +12,19 @@ $cnn = new AMQPConnection(['heartbeat' => 0]);
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch1 = new AMQPChannel($cnn);
+$ch1 = new AMQP\Channel($cnn);
 $ch1->confirmSelect();
 
-$ch2 = new AMQPChannel($cnn);
+$ch2 = new AMQP\Channel($cnn);
 $ch2->confirmSelect();
-$q = new AMQPQueue($ch2);
-$q->setFlags(AMQP_EXCLUSIVE);
+$q = new AMQP\Queue($ch2);
+$q->setFlags(AMQP\Flags\Exclusive::Flag);
 $q->declareQueue();
-$ex = new AMQPExchange($ch2);
+$ex = new AMQP\Exchange($ch2);
 
 // Each confirm for channel 2 arrives before the next publish, so the broker can not combine them into one. Waiting on
 // channel 1, which has nothing to confirm, reads it and keeps it for channel 2.
-function publishAndKeep(AMQPConnection $cnn, AMQPExchange $ex, AMQPQueue $q, AMQPChannel $ch1): void
+function publishAndKeep(AMQPConnection $cnn, AMQP\Exchange $ex, AMQP\Queue $q, AMQP\Channel $ch1): void
 {
     $ex->publish('message', $q->getName());
 
@@ -36,7 +36,7 @@ function publishAndKeep(AMQPConnection $cnn, AMQPExchange $ex, AMQPQueue $q, AMQ
 
     try {
         $ch1->waitForConfirm(0.1);
-    } catch (AMQPQueueException $e) {
+    } catch (AMQP\Exceptions\QueueException $e) {
     }
 }
 

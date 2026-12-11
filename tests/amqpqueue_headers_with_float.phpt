@@ -11,13 +11,13 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->setName('exchange' . bin2hex(random_bytes(32)));
-$ex->setType(AMQP_EX_TYPE_TOPIC);
+$ex->setType(AMQP\ExchangeType::Topic);
 $ex->declareExchange();
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setName('queue1' . bin2hex(random_bytes(32)));
 $q->declareQueue();
 $q->bind($ex->getName(), '#');
@@ -25,7 +25,7 @@ $q->bind($ex->getName(), '#');
 
 // publish a message:
 $ex->publish(
-    'body', 'routing.1', AMQP_NOPARAM, array(
+    'body', 'routing.1', AMQP\Flags\None::Flag, array(
         'headers' => array(
             'foo' => 'bar',
             'positive' => 2.3,
@@ -37,7 +37,7 @@ $ex->publish(
 );
 
 // Read from the queue
-$msg = $q->get(AMQP_AUTOACK);
+$msg = $q->get(AMQP\Flags\AutoAck::Flag);
 
 $headers = $msg->getHeaders();
 ksort($headers);

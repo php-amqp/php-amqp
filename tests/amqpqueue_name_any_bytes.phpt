@@ -10,41 +10,41 @@ elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable
 $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
-$default = new AMQPExchange($ch);
+$default = new AMQP\Exchange($ch);
 
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->setName('exchange-' . bin2hex(random_bytes(8)));
-$ex->setType(AMQP_EX_TYPE_FANOUT);
+$ex->setType(AMQP\ExchangeType::Fanout->value);
 $ex->declareExchange();
 
 foreach (["\x01\x1f\x7f", "\0suffix"] as $suffix) {
     // A queue named like the name cut off at the special bytes must not receive anything
     $prefix = 'queue-' . bin2hex(random_bytes(8));
-    $decoy = new AMQPQueue($ch);
+    $decoy = new AMQP\Queue($ch);
     $decoy->setName($prefix);
-    $decoy->setFlags(AMQP_EXCLUSIVE);
+    $decoy->setFlags(AMQP\Flags\Exclusive::Flag);
     $decoy->declareQueue();
 
     // Exclusive without auto-delete, so the queue outlives its consumer
-    $q = new AMQPQueue($ch);
+    $q = new AMQP\Queue($ch);
     $q->setName($prefix . $suffix);
-    $q->setFlags(AMQP_EXCLUSIVE);
+    $q->setFlags(AMQP\Flags\Exclusive::Flag);
     $q->declareQueue();
     var_dump($q->getName() === $prefix . $suffix);
 
     // The default exchange routes by the full name
     $default->publish('direct', $q->getName());
-    echo $q->get(AMQP_AUTOACK)->getBody(), PHP_EOL;
+    echo $q->get(AMQP\Flags\AutoAck::Flag)->getBody(), PHP_EOL;
 
     $q->bind($ex->getName());
     $ex->publish('first');
     $ex->publish('second');
-    echo $q->get(AMQP_AUTOACK)->getBody(), PHP_EOL;
+    echo $q->get(AMQP\Flags\AutoAck::Flag)->getBody(), PHP_EOL;
     var_dump($q->purge());
 
-    $q->consume(null, AMQP_AUTOACK, 'consumer');
+    $q->consume(null, AMQP\Flags\AutoAck::Flag, 'consumer');
     $q->cancel('consumer');
 
     $q->unbind($ex->getName());

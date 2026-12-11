@@ -10,11 +10,11 @@ elseif (!function_exists("pcntl_sigprocmask") || !function_exists("pcntl_signal_
 <?php
 $cnn = new AMQPConnection(['host' => getenv('PHP_AMQP_HOST')]);
 $cnn->connect();
-$ch = new AMQPChannel($cnn);
-$q = new AMQPQueue($ch);
-$q->setFlags(AMQP_EXCLUSIVE | AMQP_AUTODELETE);
+$ch = new AMQP\Channel($cnn);
+$q = new AMQP\Queue($ch);
+$q->setFlags(AMQP\Flags\Exclusive::Flag | AMQP\Flags\AutoDelete::Flag);
 $q->declareQueue();
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $handler = function () {};
 pcntl_signal(SIGPIPE, $handler);
 pcntl_sigprocmask(SIG_BLOCK, [SIGPIPE], $saved);

@@ -11,18 +11,18 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
 // Declare a new exchange
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->setName('exchange-unbind-' . bin2hex(random_bytes(32)));
-$ex->setType(AMQP_EX_TYPE_FANOUT);
+$ex->setType(AMQP\ExchangeType::Fanout);
 $ex->declareExchange();
 
 // Declare a new exchange
-$ex2 = new AMQPExchange($ch);
+$ex2 = new AMQP\Exchange($ch);
 $ex2->setName('exchange2-unbind-' . bin2hex(random_bytes(32)));
-$ex2->setType(AMQP_EX_TYPE_FANOUT);
+$ex2->setType(AMQP\ExchangeType::Fanout);
 $ex2->declareExchange();
 
 var_dump($ex->bind($ex2->getName()));

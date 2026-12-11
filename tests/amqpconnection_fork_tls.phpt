@@ -16,14 +16,14 @@ $cnn = new AMQPConnection(array(
 ));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setName('test_fork_tls_' . microtime(true));
-$q->setFlags(AMQP_EXCLUSIVE);
+$q->setFlags(AMQP\Flags\Exclusive::Flag);
 $q->declareQueue();
 
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->publish('before fork', $q->getName());
 
 $pid = pcntl_fork();
@@ -31,7 +31,7 @@ $pid = pcntl_fork();
 if ($pid === 0) {
     try {
         $ex->publish('from child', $q->getName());
-    } catch (AMQPException $e) {
+    } catch (AMQP\Exceptions\Exception $e) {
         echo 'child: ', get_class($e), PHP_EOL;
     }
 
@@ -44,7 +44,7 @@ echo 'child exit code: ', pcntl_wexitstatus($status), PHP_EOL;
 
 $ex->publish('after fork', $q->getName());
 
-while ($msg = $q->get(AMQP_AUTOACK)) {
+while ($msg = $q->get(AMQP\Flags\AutoAck::Flag)) {
     echo 'parent: got ', $msg->getBody(), PHP_EOL;
 }
 
@@ -52,7 +52,7 @@ $q->delete();
 $cnn->disconnect();
 ?>
 --EXPECT--
-child: AMQPConnectionException
+child: AMQP\Exceptions\ConnectionException
 child exit code: 0
 parent: got before fork
 parent: got after fork

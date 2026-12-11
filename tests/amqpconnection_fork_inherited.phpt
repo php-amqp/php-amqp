@@ -12,14 +12,14 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setName('test_fork_' . microtime(true));
-$q->setFlags(AMQP_EXCLUSIVE);
+$q->setFlags(AMQP\Flags\Exclusive::Flag);
 $q->declareQueue();
 
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->publish('before fork', $q->getName());
 
 $pid = pcntl_fork();
@@ -32,7 +32,7 @@ if ($pid === 0) {
         'publish' => function () use ($ex, $q) { $ex->publish('from child', $q->getName()); },
         'get' => function () use ($q) { $q->get(); },
         'declare' => function () use ($q) { $q->declareQueue(); },
-        'channel' => function () use ($cnn) { new AMQPChannel($cnn); },
+        'channel' => function () use ($cnn) { new AMQP\Channel($cnn); },
         'qos' => function () use ($ch) { $ch->setPrefetchCount(10); },
     ];
 
@@ -40,7 +40,7 @@ if ($pid === 0) {
         try {
             $call();
             echo "child: {$name}: no exception", PHP_EOL;
-        } catch (AMQPException $e) {
+        } catch (AMQP\Exceptions\Exception $e) {
             echo "child: {$name}: ", get_class($e), ': ', $e->getMessage(), PHP_EOL;
         }
     }
@@ -57,7 +57,7 @@ echo 'parent: channel connected: ', var_export($ch->isConnected(), true), PHP_EO
 
 $ex->publish('after fork', $q->getName());
 
-while ($msg = $q->get(AMQP_AUTOACK)) {
+while ($msg = $q->get(AMQP\Flags\AutoAck::Flag)) {
     echo 'parent: got ', $msg->getBody(), PHP_EOL;
 }
 
@@ -67,11 +67,11 @@ $cnn->disconnect();
 --EXPECTF--
 child: connection connected: false
 child: channel connected: false
-child: publish: AMQPConnectionException: Could not publish to exchange. Connection was opened in process %d and cannot be used in forked process %d.
-child: get: AMQPConnectionException: Could not get messages from queue. Connection was opened in process %d and cannot be used in forked process %d.
-child: declare: AMQPConnectionException: Could not declare queue. Connection was opened in process %d and cannot be used in forked process %d.
-child: channel: AMQPConnectionException: Could not create channel. Connection was opened in process %d and cannot be used in forked process %d.
-child: qos: AMQPConnectionException: Could not set prefetch count. Connection was opened in process %d and cannot be used in forked process %d.
+child: publish: AMQP\Exceptions\ConnectionException: Could not publish to exchange. Connection was opened in process %d and cannot be used in forked process %d.
+child: get: AMQP\Exceptions\ConnectionException: Could not get messages from queue. Connection was opened in process %d and cannot be used in forked process %d.
+child: declare: AMQP\Exceptions\ConnectionException: Could not declare queue. Connection was opened in process %d and cannot be used in forked process %d.
+child: channel: AMQP\Exceptions\ConnectionException: Could not create channel. Connection was opened in process %d and cannot be used in forked process %d.
+child: qos: AMQP\Exceptions\ConnectionException: Could not set prefetch count. Connection was opened in process %d and cannot be used in forked process %d.
 child exit code: 0
 parent: connection connected: true
 parent: channel connected: true

@@ -14,7 +14,7 @@ $credentials = [
 ];
 try {
     (new AMQPConnection($credentials))->connect();
-} catch (AMQPException $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), ': ', $e->getMessage(), PHP_EOL;
 }
 
@@ -23,10 +23,10 @@ $credentials['cert'] = __DIR__ . '/no-such-cert.pem';
 $credentials['key'] = __DIR__ . '/no-such-key.pem';
 try {
     (new AMQPConnection($credentials))->connect();
-} catch (AMQPException $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), ': ', $e->getMessage(), PHP_EOL;
 }
 ?>
 --EXPECTF--
-AMQPConnectionException: Socket error: could not set CA certificate.
-AMQPConnectionException: Socket error: could not set client cert, %s
+AMQP\Exceptions\ConnectionException: Socket error: could not set CA certificate.
+AMQP\Exceptions\ConnectionException: Socket error: could not set client cert, %s

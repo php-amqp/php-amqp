@@ -62,13 +62,13 @@ $proxy = proc_open([PHP_BINARY, '-n', $proxyFile, getenv('PHP_AMQP_HOST'), 2], [
 
 $cnn = new AMQPConnection(['host' => $proxyHost, 'port' => (int) $proxyPort, 'channel_max' => 2]);
 $cnn->connect();
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setName('test.queue.' . bin2hex(random_bytes(32)));
-$q->setFlags(AMQP_AUTODELETE);
+$q->setFlags(AMQP\Flags\AutoDelete::Flag);
 $q->declareQueue();
-(new AMQPExchange($ch))->publish(str_repeat('x', 1000000), $q->getName());
+(new AMQP\Exchange($ch))->publish(str_repeat('x', 1000000), $q->getName());
 
 $before = memory_get_usage();
 try {
@@ -76,7 +76,7 @@ try {
         echo "callback must not be called\n";
         return false;
     });
-} catch (AMQPException $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), ": ", $e->getMessage(), "\n";
 }
 unset($e);
@@ -88,6 +88,6 @@ unlink($proxyFile);
 ?>
 ==DONE==
 --EXPECT--
-AMQPQueueException: Orphaned channel. Please, report a bug.
+AMQP\Exceptions\QueueException: Orphaned channel. Please, report a bug.
 bool(true)
 ==DONE==

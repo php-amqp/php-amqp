@@ -13,14 +13,14 @@ $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->setReadTimeout(5);
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setName('test_fork_consume_' . microtime(true));
-$q->setFlags(AMQP_EXCLUSIVE);
+$q->setFlags(AMQP\Flags\Exclusive::Flag);
 $q->declareQueue();
 
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 foreach (['m1', 'm2', 'm3'] as $body) {
     $ex->publish($body, $q->getName());
 }
@@ -29,7 +29,7 @@ $parent = getmypid();
 $received = 0;
 
 try {
-    $q->consume(function (AMQPEnvelope $envelope, AMQPQueue $queue) use ($parent, &$received) {
+    $q->consume(function (AMQP\Envelope $envelope, AMQP\Queue $queue) use ($parent, &$received) {
         if (getmypid() !== $parent) {
             echo 'child: got ', $envelope->getBody(), PHP_EOL;
 
@@ -55,7 +55,7 @@ try {
 
         return $received < 3;
     });
-} catch (AMQPException $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo getmypid() === $parent ? 'parent: ' : 'child: ', get_class($e), ': ', $e->getMessage(), PHP_EOL;
 
     if (getmypid() !== $parent) {
@@ -75,7 +75,7 @@ $cnn->disconnect();
 ?>
 --EXPECTF--
 parent: got m1
-child: AMQPConnectionException: Could not consume messages from queue. Connection was opened in process %d and cannot be used in forked process %d.
+child: AMQP\Exceptions\ConnectionException: Could not consume messages from queue. Connection was opened in process %d and cannot be used in forked process %d.
 child exit code: 0
 parent: got m2
 parent: got m3

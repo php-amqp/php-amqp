@@ -12,12 +12,9 @@ try {
     echo get_class($e), ": ", $e->getMessage(), PHP_EOL;
 }
 
-// Before PHP 8.1, only the C: format reaches the handler that throws
-$format = PHP_VERSION_ID < 80100 ? 'C' : 'O';
-
 foreach (['AMQPConnection', 'AMQPChannel'] as $class) {
     try {
-        unserialize($format . ':' . strlen($class) . ':"' . $class . '":0:{}');
+        unserialize('O:' . strlen($class) . ':"' . $class . '":0:{}');
     } catch (Exception $e) {
         echo get_class($e), ": ", $e->getMessage(), PHP_EOL;
     }
@@ -26,4 +23,4 @@ foreach (['AMQPConnection', 'AMQPChannel'] as $class) {
 --EXPECT--
 Exception: Serialization of 'AMQPConnection' is not allowed
 Exception: Unserialization of 'AMQPConnection' is not allowed
-Exception: Unserialization of 'AMQPChannel' is not allowed
+Exception: Unserialization of 'AMQP\Channel' is not allowed

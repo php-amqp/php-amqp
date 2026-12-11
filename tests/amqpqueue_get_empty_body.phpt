@@ -11,16 +11,16 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
 // Declare a new exchange
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->setName('exchange' . bin2hex(random_bytes(32)));
-$ex->setType(AMQP_EX_TYPE_FANOUT);
+$ex->setType(AMQP\ExchangeType::Fanout);
 $ex->declareExchange();
 
 // Create a new queue
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setName('queue1' . bin2hex(random_bytes(32)));
 $q->declareQueue();
 
@@ -31,10 +31,10 @@ $q->bind($ex->getName(), 'routing.*');
 $ex->publish('', 'routing.1');
 
 // Read from the queue
-$msg = $q->get(AMQP_AUTOACK);
+$msg = $q->get(AMQP\Flags\AutoAck::Flag);
 echo "'" . $msg->getBody() . "'\n";
 
-$msg = $q->get(AMQP_AUTOACK);
+$msg = $q->get(AMQP\Flags\AutoAck::Flag);
 
 if ($msg === null) {
 	echo "No more messages\n";

@@ -22,7 +22,7 @@ $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
 
-$ch1 = new AMQPChannel($cnn);
+$ch1 = new AMQP\Channel($cnn);
 
 try {
     $ch1->waitForBasicReturn(1);
@@ -30,7 +30,7 @@ try {
     echo get_class($e), "({$e->getCode()}): ", $e->getMessage() . PHP_EOL;
 }
 
-$ch2 = new AMQPChannel($cnn);
+$ch2 = new AMQP\Channel($cnn);
 
 try {
     $ch2->waitForBasicReturn(1);
@@ -41,23 +41,23 @@ try {
 
 $exchange_name = "exchange-" . bin2hex(random_bytes(32));
 
-$ex1 = new AMQPExchange($ch1);
+$ex1 = new AMQP\Exchange($ch1);
 $ex1->setName($exchange_name);
-$ex1->setType(AMQP_EX_TYPE_FANOUT);
-$ex1->setFlags(AMQP_AUTODELETE);
+$ex1->setType(AMQP\ExchangeType::Fanout);
+$ex1->setFlags(AMQP\Flags\AutoDelete::Flag);
 $ex1->declareExchange();
 
 
-$ex2 = new AMQPExchange($ch2);
+$ex2 = new AMQP\Exchange($ch2);
 $ex2->setName($exchange_name);
 
-var_dump($ex2->publish('message 1-2', 'routing.key', AMQP_MANDATORY));
-var_dump($ex2->publish('message 2-2', 'routing.key', AMQP_MANDATORY));
+var_dump($ex2->publish('message 1-2', 'routing.key', AMQP\Flags\Mandatory::Flag));
+var_dump($ex2->publish('message 2-2', 'routing.key', AMQP\Flags\Mandatory::Flag));
 
 // Create a new queue
-$q = new AMQPQueue($ch1);
+$q = new AMQP\Queue($ch1);
 $q->setName('queue-' . bin2hex(random_bytes(32)));
-$q->setFlags(AMQP_AUTODELETE);
+$q->setFlags(AMQP\Flags\AutoDelete::Flag);
 $q->declareQueue();
 
 $msg = $q->get();
@@ -79,12 +79,12 @@ echo 'Connection active: ', ($cnn->isConnected() ? 'yes' : 'no');
 
 ?>
 --EXPECTF--
-AMQPQueueException(0): Wait timeout exceed
-AMQPQueueException(0): Wait timeout exceed
+AMQP\Exceptions\QueueException(0): Wait timeout exceed
+AMQP\Exceptions\QueueException(0): Wait timeout exceed
 NULL
 NULL
 NULL
 Returned on channel 2: message 1-2
 Returned on channel 2: message 2-2
-AMQPQueueException(0): Wait timeout exceed
+AMQP\Exceptions\QueueException(0): Wait timeout exceed
 Connection active: yes

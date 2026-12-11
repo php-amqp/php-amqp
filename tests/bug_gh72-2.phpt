@@ -10,15 +10,15 @@ elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable
 $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
-$channel = new AMQPChannel($cnn);
+$channel = new AMQP\Channel($cnn);
 
-$exchange = new AMQPExchange($channel);
+$exchange = new AMQP\Exchange($channel);
 
 try {
 	$exchange->setName(str_repeat('a', 256));
-} catch (AMQPExchangeException $e) {
+} catch (AMQP\Exceptions\ExchangeException $e) {
 	echo get_class($e), "({$e->getCode()}): ", $e->getMessage(), PHP_EOL;
 }
 ?>
 --EXPECT--
-AMQPExchangeException(0): Invalid exchange name given, must be less than 255 characters long.
+AMQP\Exceptions\ExchangeException(0): Invalid exchange name given, must be less than 255 characters long.

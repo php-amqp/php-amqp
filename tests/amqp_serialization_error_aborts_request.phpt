@@ -12,52 +12,52 @@ amqp.serialization_depth=2
 $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setName('test.queue.' . bin2hex(random_bytes(32)));
-$q->setFlags(AMQP_AUTODELETE);
+$q->setFlags(AMQP\Flags\AutoDelete::Flag);
 $q->declareQueue();
 
 $tooDeep = ['a' => ['b' => ['c' => ['d' => 1]]]];
 
 echo "publish\n";
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 try {
-    $ex->publish('message', $q->getName(), null, ['headers' => $tooDeep]);
-} catch (AMQPException $e) {
+    $ex->publish('message', $q->getName(), AMQP\Flags\None::Flag, ['headers' => $tooDeep]);
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), ": ", $e->getMessage(), "\n";
 }
 usleep(200000);
-var_dump($q->get(AMQP_AUTOACK));
+var_dump($q->get(AMQP\Flags\AutoAck::Flag));
 
 echo "declareQueue\n";
-$q2 = new AMQPQueue($ch);
+$q2 = new AMQP\Queue($ch);
 $q2->setName('test.queue.' . bin2hex(random_bytes(32)));
-$q2->setFlags(AMQP_AUTODELETE);
+$q2->setFlags(AMQP\Flags\AutoDelete::Flag);
 $q2->setArguments($tooDeep);
 try {
     $q2->declareQueue();
-} catch (AMQPException $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), ": ", $e->getMessage(), "\n";
 }
 
-$passive = new AMQPQueue(new AMQPChannel($cnn));
+$passive = new AMQP\Queue(new AMQP\Channel($cnn));
 $passive->setName($q2->getName());
-$passive->setFlags(AMQP_PASSIVE);
+$passive->setFlags(AMQP\Flags\Passive::Flag);
 try {
     $passive->declareQueue();
     echo "queue was declared\n";
-} catch (AMQPQueueException $e) {
+} catch (AMQP\Exceptions\QueueException $e) {
     echo "queue was not declared\n";
 }
 ?>
 ==DONE==
 --EXPECT--
 publish
-AMQPException: Maximum serialization depth of 2 reached while serializing value
+AMQP\Exceptions\Exception: Maximum serialization depth of 2 reached while serializing value
 NULL
 declareQueue
-AMQPException: Maximum serialization depth of 2 reached while serializing value
+AMQP\Exceptions\Exception: Maximum serialization depth of 2 reached while serializing value
 queue was not declared
 ==DONE==

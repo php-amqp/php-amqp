@@ -11,9 +11,9 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->setName("exchange-" . bin2hex(random_bytes(32)));
 $ex->setType("invalid_exchange_type");
 
@@ -22,7 +22,7 @@ echo "Connection ", $cnn->isConnected() ? 'connected' : 'disconnected', PHP_EOL;
 
 try {
 	$ex->declareExchange();
-} catch (AMQPException $e) {
+} catch (AMQP\Exceptions\Exception $e) {
 	echo get_class($e), "({$e->getCode()}): ", $e->getMessage(), PHP_EOL;
 }
 
@@ -33,6 +33,6 @@ echo "Connection ", $cnn->isConnected() ? 'connected' : 'disconnected', PHP_EOL;
 --EXPECTF--
 Channel connected
 Connection connected
-AMQPExchangeException(%d): %s - unknown exchange type 'invalid_exchange_type'
+AMQP\Exceptions\ExchangeException(%d): %s - unknown exchange type 'invalid_exchange_type'
 Channel disconnected
 Connection connected

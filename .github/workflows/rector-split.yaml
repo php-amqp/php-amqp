@@ -1,0 +1,58 @@
+name: Split Rector package
+
+# Mirrors rector/ to php-amqp/rector-amqp, the repository Packagist publishes php-amqp/rector-amqp from
+on:
+  push:
+    branches:
+      - develop-3.x
+    paths:
+      - rector/**
+    tags:
+      - v3.*
+      - v4.*
+
+permissions:
+  contents: read
+
+# One group per ref: a pending run of a release tag must not be replaced by a later push to develop-3.x
+concurrency:
+  group: rector-split-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  split:
+    name: Split
+    runs-on: ubuntu-26.04
+    if: github.repository == 'php-amqp/php-amqp'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Split rector/
+        run: git subtree split --prefix=rector --branch=rector-split
+
+      # A deploy key with write access to php-amqp/rector-amqp only, GitHub's host key from https://api.github.com/meta
+      - name: Configure deploy key
+        env:
+          DEPLOY_KEY: ${{ secrets.RECTOR_AMQP_DEPLOY_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/rector-amqp
+          chmod 600 ~/.ssh/rector-amqp
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > ~/.ssh/known_hosts
+
+      # main is force pushed: squash merges rewrite the history of rector/, tags are never rewritten
+      - name: Push to php-amqp/rector-amqp
+        env:
+          GIT_SSH_COMMAND: ssh -i ~/.ssh/rector-amqp -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes
+        run: |
+          remote="git@github.com:php-amqp/rector-amqp.git"
+          if test "$GITHUB_REF_TYPE" = "tag"; then
+            git push "$remote" "rector-split:refs/tags/${GITHUB_REF_NAME}"
+          else
+            git push --force "$remote" rector-split:main
+          fi

@@ -11,9 +11,9 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 
 $cnn->connect();
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 
 $ex->setArguments($arr = array('existent' => 'value', 'false' => false, 'null' => null));
 
@@ -27,7 +27,7 @@ foreach (array('existent', 'false', 'null', 'nonexistent') as $key) {
     echo ', ';
     try {
         var_export($ex->getArgument($key));
-    } catch (AMQPExchangeException $e) {
+    } catch (AMQP\Exceptions\ExchangeException $e) {
         echo "Ex: " . $e->getMessage();
     }
     echo PHP_EOL;

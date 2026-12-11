@@ -11,13 +11,13 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
-$ex = new AMQPExchange($ch);
+$ch = new AMQP\Channel($cnn);
+$ex = new AMQP\Exchange($ch);
 
 $attributes = ['content_type', 'content_encoding', 'message_id', 'user_id', 'app_id', 'type', 'expiration', 'reply_to', 'correlation_id', 'headers'];
 foreach ($attributes as $attribute) {
     try {
-        $ex->publish('message', 'routing.key', AMQP_NOPARAM, [$attribute => new stdClass()]);
+        $ex->publish('message', 'routing.key', AMQP\Flags\None::Flag, [$attribute => new stdClass()]);
         echo $attribute, ': published', PHP_EOL;
     } catch (Throwable $e) {
         echo $attribute, ': ', get_class($e), ': ', $e->getMessage(), PHP_EOL;

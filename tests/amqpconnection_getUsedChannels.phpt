@@ -13,7 +13,7 @@ echo get_class($cnn), '::getUsedChannels():', $cnn->getUsedChannels(), PHP_EOL;
 $cnn->connect();
 echo get_class($cnn), '::getUsedChannels():', $cnn->getUsedChannels(), PHP_EOL;
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 echo get_class($cnn), '::getUsedChannels():', $cnn->getUsedChannels(), PHP_EOL;
 
 $ch = null;

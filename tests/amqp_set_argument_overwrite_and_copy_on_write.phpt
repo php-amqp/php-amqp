@@ -10,9 +10,9 @@ elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable
 $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
-foreach ([new AMQPQueue($ch), new AMQPExchange($ch)] as $obj) {
+foreach ([new AMQP\Queue($ch), new AMQP\Exchange($ch)] as $obj) {
     echo get_class($obj), "\n";
 
     $obj->setArgument('key', 'first');
@@ -27,7 +27,7 @@ foreach ([new AMQPQueue($ch), new AMQPExchange($ch)] as $obj) {
 }
 
 echo "Without constructor\n";
-foreach ([AMQPQueue::class, AMQPExchange::class] as $class) {
+foreach ([AMQP\Queue::class, AMQP\Exchange::class] as $class) {
     $obj = (new ReflectionClass($class))->newInstanceWithoutConstructor();
     $obj->setArgument('key', 'value');
     $obj->removeArgument('key');
@@ -36,7 +36,7 @@ foreach ([AMQPQueue::class, AMQPExchange::class] as $class) {
 ?>
 ==DONE==
 --EXPECT--
-AMQPQueue
+AMQP\Queue
 string(6) "second"
 array(1) {
   ["key"]=>
@@ -46,7 +46,7 @@ array(1) {
   ["other"]=>
   string(5) "value"
 }
-AMQPExchange
+AMQP\Exchange
 string(6) "second"
 array(1) {
   ["key"]=>

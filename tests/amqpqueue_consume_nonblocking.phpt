@@ -1,5 +1,5 @@
 --TEST--
-AMQPQueue::consume with AMQP_NB_CONSUME
+AMQPQueue::consume with AMQP\Flags\NonBlocking
 --SKIPIF--
 <?php
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
@@ -7,10 +7,10 @@ elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable
 ?>
 --FILE--
 <?php
-function drain(AMQPQueue $queue, int $flags, bool $stopAfterFirst = false): array {
+function drain(AMQP\Queue $queue, AMQP\Flags\ConsumeFlags $flags, bool $stopAfterFirst = false): array {
     $bodies = [];
     $queue->consume(
-        function (AMQPEnvelope $envelope) use (&$bodies, $stopAfterFirst) {
+        function (AMQP\Envelope $envelope) use (&$bodies, $stopAfterFirst) {
             $bodies[] = $envelope->getBody();
             return !$stopAfterFirst;
         },
@@ -19,7 +19,7 @@ function drain(AMQPQueue $queue, int $flags, bool $stopAfterFirst = false): arra
     return $bodies;
 }
 
-function drainUntil(AMQPQueue $queue, int $flags, int $count): array {
+function drainUntil(AMQP\Queue $queue, AMQP\Flags\ConsumeFlags $flags, int $count): array {
     $bodies = [];
     $deadline = microtime(true) + 5;
     while (count($bodies) < $count && microtime(true) < $deadline) {
@@ -33,26 +33,25 @@ function drainUntil(AMQPQueue $queue, int $flags, int $count): array {
 $cnn = new AMQPConnection(['read_timeout' => 5]);
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
-$ch = new AMQPChannel($cnn);
-$ex = new AMQPExchange($ch);
+$ch = new AMQP\Channel($cnn);
+$ex = new AMQP\Exchange($ch);
 
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setName('queue-' . bin2hex(random_bytes(32)));
-$q->setFlags(AMQP_AUTODELETE);
+$q->setFlags(AMQP\Flags\AutoDelete::Flag);
 $q->declareQueue();
 
-echo 'constant: ', AMQP_NB_CONSUME, PHP_EOL;
 
 // Subscribes and returns immediately on an empty queue
 $start = microtime(true);
-var_dump(drain($q, AMQP_AUTOACK | AMQP_NB_CONSUME));
+var_dump(drain($q, AMQP\Flags\AutoAck::Flag | AMQP\Flags\NonBlocking::Flag));
 echo 'returned immediately: ', (microtime(true) - $start) < 1 ? 'yes' : 'no', PHP_EOL;
 
 // Drains all pending deliveries in one call
 $ex->publish('one', $q->getName());
 $ex->publish('two', $q->getName());
 $ex->publish('three', $q->getName());
-var_dump(drainUntil($q, AMQP_JUST_CONSUME | AMQP_NB_CONSUME, 3));
+var_dump(drainUntil($q, AMQP\Flags\JustConsume::Flag | AMQP\Flags\NonBlocking::Flag, 3));
 
 // Stops when the callback returns false and leaves the remaining deliveries for the next call
 $ex->publish('four', $q->getName());
@@ -60,24 +59,23 @@ $ex->publish('five', $q->getName());
 $deadline = microtime(true) + 5;
 $first = [];
 while (!$first && microtime(true) < $deadline) {
-    $first = drain($q, AMQP_JUST_CONSUME | AMQP_NB_CONSUME, true);
+    $first = drain($q, AMQP\Flags\JustConsume::Flag | AMQP\Flags\NonBlocking::Flag, true);
     usleep(10000);
 }
 var_dump($first);
-var_dump(drainUntil($q, AMQP_JUST_CONSUME | AMQP_NB_CONSUME, 1));
+var_dump(drainUntil($q, AMQP\Flags\JustConsume::Flag | AMQP\Flags\NonBlocking::Flag, 1));
 
-// Without AMQP_NB_CONSUME the read timeout still throws
+// Without AMQP\Flags\NonBlocking::Flag the read timeout still throws
 $cnn->setReadTimeout(.1);
 try {
-    drain($q, AMQP_JUST_CONSUME);
-} catch (AMQPQueueException $e) {
+    drain($q, AMQP\Flags\JustConsume::Flag);
+} catch (AMQP\Exceptions\QueueException $e) {
     echo get_class($e), ': ', $e->getMessage(), PHP_EOL;
 }
 
 echo 'connected: ', $cnn->isConnected() ? 'yes' : 'no', PHP_EOL;
 ?>
 --EXPECT--
-constant: 32768
 array(0) {
 }
 returned immediately: yes
@@ -97,5 +95,5 @@ array(1) {
   [0]=>
   string(4) "five"
 }
-AMQPQueueException: Consumer timeout exceed
+AMQP\Exceptions\QueueException: Consumer timeout exceed
 connected: yes

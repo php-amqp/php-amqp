@@ -1,0 +1,12 @@
+#!/usr/bin/env sh
+
+set -o errexit
+set -o nounset
+
+rector_dir=`dirname $0`/../../rector
+
+if test ! -x $rector_dir/vendor/bin/phpunit; then
+  composer --working-dir=$rector_dir install
+fi
+
+$rector_dir/vendor/bin/phpunit --configuration=$rector_dir/phpunit.xml.dist $@

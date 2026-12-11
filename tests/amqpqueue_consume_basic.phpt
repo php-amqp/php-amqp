@@ -13,16 +13,16 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
 // Declare a new exchange
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->setName('exchange-' . bin2hex(random_bytes(32)));
-$ex->setType(AMQP_EX_TYPE_FANOUT);
+$ex->setType(AMQP\ExchangeType::Fanout);
 $ex->declareExchange();
 
 // Create a new queue
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setName('queue-' . bin2hex(random_bytes(32)));
 $q->declareQueue();
 
@@ -30,9 +30,9 @@ $q->declareQueue();
 $q->bind($ex->getName(), 'routing.*');
 
 // Publish a message to the exchange with a routing key
-$ex->publish('message1', 'routing.1', AMQP_NOPARAM, array('content_type' => 'plain/test', 'headers' => array('foo' => 'bar')));
-$ex->publish('message2', 'routing.2', AMQP_NOPARAM, array('delivery_mode' => AMQP_DELIVERY_MODE_PERSISTENT));
-$ex->publish('message3', 'routing.3', AMQP_DURABLE); // this is wrong way to make messages persistent
+$ex->publish('message1', 'routing.1', AMQP\Flags\None::Flag, array('content_type' => 'plain/test', 'headers' => array('foo' => 'bar')));
+$ex->publish('message2', 'routing.2', AMQP\Flags\None::Flag, array('delivery_mode' => AMQP\DeliveryMode::Persistent));
+$ex->publish('message3', 'routing.3', AMQP\Flags\Mandatory::Flag);
 
 $count = 0;
 
@@ -53,7 +53,7 @@ function consumeThingsTwoTimes($message, $queue) {
 }
 
 // Read from the queue
-$q->consume("consumeThingsTwoTimes", AMQP_AUTOACK);
+$q->consume("consumeThingsTwoTimes", AMQP\Flags\AutoAck::Flag);
 
 $q->delete();
 $ex->delete();
@@ -61,7 +61,7 @@ $ex->delete();
 ?>
 --EXPECTF--
 call #0
-AMQPEnvelope
+AMQP\Envelope
     getBody:
         string(8) "message1"
     getContentType:
@@ -105,7 +105,7 @@ AMQPEnvelope
 }
 
 call #1
-AMQPEnvelope
+AMQP\Envelope
     getBody:
         string(8) "message2"
     getContentType:

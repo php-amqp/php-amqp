@@ -38,12 +38,12 @@ services:
     volumes:
       - ./:/src
 
-  centos-74: &centos-dev
+  centos-83: &centos-dev
     build: &centos-dev-build
       context: infra/dev
       target: redhatish
       args:
-        php_version: "7.4"
+        php_version: "8.3"
       additional_contexts:
         base: docker-image://quay.io/centos/centos:stream10@sha256:fa5985a9820c44fa81a329a8c0d5fbe2dcc38b82ae9baeb38e7eeaaee68b14fe
     volumes:
@@ -52,42 +52,10 @@ services:
       - rabbitmq
     ulimits:
       core: -1
-    working_dir: /src/build/centos-74
+    working_dir: /src/build/centos-83
     env_file: .env
     links:
       - "rabbitmq:${PHP_AMQP_SSL_HOST}"
-
-  centos-80:
-    <<: *centos-dev
-    build:
-      <<: *centos-dev-build
-      args:
-        php_version: "8.0"
-    working_dir: /src/build/centos-80
-
-  centos-81:
-    <<: *centos-dev
-    build:
-      <<: *centos-dev-build
-      args:
-        php_version: "8.1"
-    working_dir: /src/build/centos-81
-
-  centos-82:
-    <<: *centos-dev
-    build:
-      <<: *centos-dev-build
-      args:
-        php_version: "8.2"
-    working_dir: /src/build/centos-82
-
-  centos-83:
-    <<: *centos-dev
-    build:
-      <<: *centos-dev-build
-      args:
-        php_version: "8.3"
-    working_dir: /src/build/centos-83
 
   centos-84:
     <<: *centos-dev
@@ -113,12 +81,12 @@ services:
         php_version: "8.6"
     working_dir: /src/build/centos-86
 
-  ubuntu-74: &ubuntu-dev
+  ubuntu-83: &ubuntu-dev
     build: &ubuntu-dev-build
       context: infra/dev
       target: ubuntu-php
       args:
-        php_version: "7.4"
+        php_version: "8.3"
       additional_contexts:
         base: docker-image://ubuntu:noble@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
     volumes:
@@ -127,42 +95,10 @@ services:
       - rabbitmq
     ulimits:
       core: -1
-    working_dir: /src/build/ubuntu-74
+    working_dir: /src/build/ubuntu-83
     env_file: .env
     links:
       - "rabbitmq:${PHP_AMQP_SSL_HOST}"
-
-  ubuntu-80:
-    <<: *ubuntu-dev
-    build:
-      <<: *ubuntu-dev-build
-      args:
-        php_version: "8.0"
-    working_dir: /src/build/ubuntu-80
-
-  ubuntu-81:
-    <<: *ubuntu-dev
-    build:
-      <<: *ubuntu-dev-build
-      args:
-        php_version: "8.1"
-    working_dir: /src/build/ubuntu-81
-
-  ubuntu-82:
-    <<: *ubuntu-dev
-    build:
-      <<: *ubuntu-dev-build
-      args:
-        php_version: "8.2"
-    working_dir: /src/build/ubuntu-82
-
-  ubuntu-83:
-    <<: *ubuntu-dev
-    build:
-      <<: *ubuntu-dev-build
-      args:
-        php_version: "8.3"
-    working_dir: /src/build/ubuntu-83
 
   ubuntu-84:
     <<: *ubuntu-dev
@@ -188,54 +124,22 @@ services:
         php_version: "8.6"
     working_dir: /src/build/ubuntu-86
 
-  debian-74: &debian-dev
+  debian-83: &debian-dev
     build: &debian-dev-build
       context: infra/dev
       target: debian-php
       additional_contexts:
-        base: docker-image://php:7.4.33-zts-bullseye@sha256:c893c950b87f910684476db57b63094e27313135bdd3a7eb8d54c44c7b3a89b0
+        base: docker-image://php:8.3.37-zts-bookworm@sha256:7a5ac1096211e42fb7f16495a140065297d180cf58404e5c4a8bafe1add485f0
     volumes:
       - ./:/src
     depends_on:
       - rabbitmq
     ulimits:
       core: -1
-    working_dir: /src/build/debian-74
+    working_dir: /src/build/debian-83
     env_file: .env
     links:
       - "rabbitmq:${PHP_AMQP_SSL_HOST}"
-
-  debian-80:
-    <<: *debian-dev
-    build:
-      <<: *debian-dev-build
-      additional_contexts:
-        base: docker-image://php:8.0.30-zts-bullseye@sha256:8766dd976820995a7841893ec19c38dac13eb248364628752e926702416ecc04
-    working_dir: /src/build/debian-80
-
-  debian-81:
-    <<: *debian-dev
-    build:
-      <<: *debian-dev-build
-      additional_contexts:
-        base: docker-image://php:8.1.34-zts-bookworm@sha256:4320d456d0baae344be7da46bffd783d5b25d0fbc241bd014ae53993f90cf2c3
-    working_dir: /src/build/debian-81
-
-  debian-82:
-    <<: *debian-dev
-    build:
-      <<: *debian-dev-build
-      additional_contexts:
-        base: docker-image://php:8.2.36-zts-bookworm@sha256:b0615d7b1da3fd9f1fe43e0072f18078c8b566bb08e64f8aeae6acb4303619b3
-    working_dir: /src/build/debian-82
-
-  debian-83:
-    <<: *debian-dev
-    build:
-      <<: *debian-dev-build
-      additional_contexts:
-        base: docker-image://php:8.3.37-zts-bookworm@sha256:7a5ac1096211e42fb7f16495a140065297d180cf58404e5c4a8bafe1add485f0
-    working_dir: /src/build/debian-83
 
   debian-84:
     <<: *debian-dev

@@ -11,7 +11,7 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 $ch->qos(0, 5, true);
 var_dump($ch->getGlobalPrefetchCount(), $ch->getPrefetchCount());
 
@@ -28,7 +28,7 @@ var_dump($ch->getGlobalPrefetchCount(), $ch->getPrefetchCount(), $ch->getPrefetc
 // RabbitMQ does not implement prefetch sizes and closes the connection
 try {
     $ch->qos(1024, 3);
-} catch (AMQPException $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), '(', $e->getCode(), '): ', $e->getMessage(), PHP_EOL;
 }
 var_dump($cnn->isConnected());
@@ -43,5 +43,5 @@ int(7)
 int(5)
 int(0)
 int(0)
-AMQPConnectionException(540): Server connection error: 540, message: NOT_IMPLEMENTED - prefetch_size!=0 (1024)
+AMQP\Exceptions\ConnectionException(540): Server connection error: 540, message: NOT_IMPLEMENTED - prefetch_size!=0 (1024)
 bool(false)

@@ -13,7 +13,7 @@ $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 try {
     $cnn->pconnect();
-} catch (AMQPException $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), ': ', $e->getMessage(), PHP_EOL;
 }
 $cnn->disconnect();
@@ -21,21 +21,21 @@ $cnn->disconnect();
 $cnn->pconnect();
 try {
     $cnn->reconnect();
-} catch (AMQPException $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), ': ', $e->getMessage(), PHP_EOL;
 }
 var_dump($cnn->isConnected(), $cnn->isPersistent());
 
 // The channel resets the prefetch count when setting the global prefetch size on an open channel
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 $ch->setGlobalPrefetchCount(5);
 $ch->setGlobalPrefetchSize(0);
 var_dump($ch->getGlobalPrefetchCount(), $ch->getGlobalPrefetchSize());
 $cnn->pdisconnect();
 ?>
 --EXPECTF--
-AMQPConnectionException: %s
-AMQPConnectionException: %s
+AMQP\Exceptions\ConnectionException: %s
+AMQP\Exceptions\ConnectionException: %s
 bool(true)
 bool(true)
 int(0)

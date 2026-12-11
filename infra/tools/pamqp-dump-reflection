@@ -5,6 +5,7 @@ $symbols = [
     'classes' => [],
     'constants' => [],
     'classNames' => [],
+    'aliases' => [],
 ];
 
 function sortByName(array $array): array
@@ -16,7 +17,8 @@ function sortByName(array $array): array
     return $array;
 }
 
-function getTypeMetadata(?ReflectionType $type): ?array
+// PHP 8.5 reports self in user classes as the class name, internal classes keep self
+function getTypeMetadata(?ReflectionType $type, string $class): ?array
 {
     if ($type == null) {
         return [
@@ -28,7 +30,7 @@ function getTypeMetadata(?ReflectionType $type): ?array
 
     if ($type instanceof ReflectionNamedType) {
         return [
-            'name' => $type->getName(),
+            'name' => strcasecmp($type->getName(), 'self') === 0 ? $class : $type->getName(),
             'nullable' => $type->allowsNull(),
             'builtin' => $type->isBuiltin(),
         ];
@@ -37,7 +39,7 @@ function getTypeMetadata(?ReflectionType $type): ?array
     if ($type instanceof ReflectionUnionType || $type instanceof ReflectionIntersectionType) {
         return [
             'type' => $type instanceof ReflectionUnionType ? 'union' : 'intersection',
-            'types' => array_map('getTypeMetadata', $type->getTypes()),
+            'types' => array_map(static fn (ReflectionType $t) => getTypeMetadata($t, $class), $type->getTypes()),
         ];
     }
 
@@ -52,7 +54,7 @@ function error(string $message, ...$args): void
     $error = true;
 }
 
-const MAGIC_METHODS = ['__construct', '__toString', '__wakeup', '__clone'];
+const MAGIC_METHODS = ['__construct', '__toString', '__wakeup', '__serialize', '__unserialize', '__clone'];
 
 function getParents(ReflectionClass $r): array
 {
@@ -62,6 +64,12 @@ function getParents(ReflectionClass $r): array
     }
 
     return $parents;
+}
+
+// Pure enum cases have no JSON representation
+function normalizeValue(mixed $value): mixed
+{
+    return $value instanceof UnitEnum ? get_class($value) . '::' . $value->name : $value;
 }
 
 function getClassMetadata(string $class): array
@@ -76,9 +84,7 @@ function getClassMetadata(string $class): array
         'abstract' => $refl->isAbstract(),
         'interface' => $refl->isInterface(),
         'implements' => $refl->getInterfaceNames(),
-        'readonly' => method_exists($refl, 'isReadonly')
-            ? $refl->isReadonly() || strpos($refl->getDocComment(), '@readonly') !== false
-            : null,
+        'readonly' => $refl->isReadOnly(),
         'extends' => getParents($refl),
     ];
 
@@ -92,7 +98,7 @@ function getClassMetadata(string $class): array
 
         $classMetadata['constants'][] = [
             'name' => $class . '::' . $constant->getName(),
-            'value' => $constant->getValue(),
+            'value' => normalizeValue($constant->getValue()),
             'visibility' => $constant->isPublic() ? 'public' : ($constant->isProtected() ? 'protected' : ($constant->isPrivate() ? 'private' : 'unknown')),
         ];
     }
@@ -109,7 +115,7 @@ function getClassMetadata(string $class): array
             'static' => $method->isStatic(),
             'parameterCount' => $method->getNumberOfParameters(),
             'requiredParameterCount' => $method->getNumberOfRequiredParameters(),
-            'return' => getTypeMetadata($method->getReturnType()),
+            'return' => getTypeMetadata($method->getReturnType(), $refl->getName()),
             'parameters' => [],
         ];
 
@@ -185,17 +191,13 @@ function getClassMetadata(string $class): array
                 error('%s::%s(…%s…) contains underscore', $class, $method->getName(), $parameter->getName());
             }
 
-            $default = 'unknown';
-            if (version_compare(PHP_VERSION, '8.0.0', '>=')) {
-                // Cannot set default values before 8.0 in native extension
-                $default = $parameter->isDefaultValueAvailable() ? $parameter->getDefaultValue() : 'none';
-            }
+            $default = $parameter->isDefaultValueAvailable() ? normalizeValue($parameter->getDefaultValue()) : 'none';
 
             $methodMetadata['parameters'][] = [
                 'method' => $class . '::' . $method->getName(),
                 'name' => sprintf('$%s', $parameter->getName()),
                 'default' => $default,
-                'type' => getTypeMetadata($parameter->getType()),
+                'type' => getTypeMetadata($parameter->getType(), $refl->getName()),
                 'byRef' => $parameter->isPassedByReference(),
             ];
         }
@@ -210,12 +212,8 @@ function getClassMetadata(string $class): array
         if (strpos($property->getName(), '_') !== false) {
             error('Property %s::%s contains underscore', $class, $property->getName());
         }
-        $default = 'unknown';
-        if (version_compare(PHP_VERSION, '8.0.0', '>=')) {
-            // Cannot set default values before 8.0 in native extension
-            $default = $property->isDefault() ? $property->getDefaultValue() : 'none';
-        }
-        $propertyTypeMetadata = getTypeMetadata($property->getType());
+        $default = $property->isDefault() ? normalizeValue($property->getDefaultValue()) : 'none';
+        $propertyTypeMetadata = getTypeMetadata($property->getType(), $refl->getName());
         if ($propertyTypeMetadata === null) {
             error('Property %s::%s has no type declared', $class, $property->getName());
         }
@@ -238,7 +236,7 @@ function getClassMetadata(string $class): array
 
 
 spl_autoload_register(function (string $class) {
-    require_once __DIR__ . '/../../stubs/' . $class . '.php';
+    require_once __DIR__ . '/../../stubs/' . str_replace('\\', '/', $class) . '.php';
 });
 
 if (!extension_loaded('amqp')) {
@@ -269,23 +267,99 @@ foreach (get_defined_constants() as $constant => $value) {
     }
 }
 $symbols['constants'] = sortByName($symbols['constants']);
-$symbols['classes'][] = getClassMetadata('AMQPValueException');
-$symbols['classes'][] = getClassMetadata('AMQPTimestamp');
-$symbols['classes'][] = getClassMetadata('AMQPQueueException');
-$symbols['classes'][] = getClassMetadata('AMQPQueue');
-$symbols['classes'][] = getClassMetadata('AMQPExchangeException');
-$symbols['classes'][] = getClassMetadata('AMQPExchange');
-$symbols['classes'][] = getClassMetadata('AMQPException');
-$symbols['classes'][] = getClassMetadata('AMQPEnvelopeException');
-$symbols['classes'][] = getClassMetadata('AMQPEnvelope');
-$symbols['classes'][] = getClassMetadata('AMQPDecimal');
-$symbols['classes'][] = getClassMetadata('AMQPConnectionIO');
-$symbols['classes'][] = getClassMetadata('AMQPConnectionException');
-$symbols['classes'][] = getClassMetadata('AMQPConnection');
-$symbols['classes'][] = getClassMetadata('AMQPChannelException');
-$symbols['classes'][] = getClassMetadata('AMQPChannel');
-$symbols['classes'][] = getClassMetadata('AMQPBasicProperties');
-$symbols['classes'][] = getClassMetadata('AMQPValue');
+const CLASSES = [
+    'AMQP\\BasicProperties',
+    'AMQP\\Channel',
+    'AMQP\\Connection',
+    'AMQP\\ConnectionInfo',
+    'AMQP\\ConnectionIO',
+    'AMQP\\ConnectionPool',
+    'AMQP\\DeliveryMode',
+    'AMQP\\Envelope',
+    'AMQP\\Exceptions\\ChannelException',
+    'AMQP\\Exceptions\\ConnectionException',
+    'AMQP\\Exceptions\\EnvelopeException',
+    'AMQP\\Exceptions\\Exception',
+    'AMQP\\Exceptions\\ExchangeException',
+    'AMQP\\Exceptions\\QueueException',
+    'AMQP\\Exceptions\\ValueException',
+    'AMQP\\Exchange',
+    'AMQP\\ExchangeType',
+    'AMQP\\Flags\\AckFlags',
+    'AMQP\\Flags\\AutoAck',
+    'AMQP\\Flags\\AutoDelete',
+    'AMQP\\Flags\\Complement',
+    'AMQP\\Flags\\ConsumeFlags',
+    'AMQP\\Flags\\ConsumeFlagSet',
+    'AMQP\\Flags\\Durable',
+    'AMQP\\Flags\\ExchangeDeleteFlags',
+    'AMQP\\Flags\\ExchangeFlags',
+    'AMQP\\Flags\\ExchangeFlagSet',
+    'AMQP\\Flags\\Exclusive',
+    'AMQP\\Flags\\Flag',
+    'AMQP\\Flags\\GetFlags',
+    'AMQP\\Flags\\IfEmpty',
+    'AMQP\\Flags\\IfUnused',
+    'AMQP\\Flags\\Internal',
+    'AMQP\\Flags\\JustConsume',
+    'AMQP\\Flags\\Mandatory',
+    'AMQP\\Flags\\Multiple',
+    'AMQP\\Flags\\NackFlags',
+    'AMQP\\Flags\\NackFlagSet',
+    'AMQP\\Flags\\NoLocal',
+    'AMQP\\Flags\\NonBlocking',
+    'AMQP\\Flags\\None',
+    'AMQP\\Flags\\Passive',
+    'AMQP\\Flags\\PublishFlags',
+    'AMQP\\Flags\\QueueAndExchangeFlagSet',
+    'AMQP\\Flags\\QueueDeleteFlags',
+    'AMQP\\Flags\\QueueDeleteFlagSet',
+    'AMQP\\Flags\\QueueFlags',
+    'AMQP\\Flags\\QueueFlagSet',
+    'AMQP\\Flags\\RejectFlags',
+    'AMQP\\Flags\\Requeue',
+    'AMQP\\Queue',
+    'AMQP\\SaslMethod',
+    'AMQP\\Values\\Decimal',
+    'AMQP\\Values\\Timestamp',
+    'AMQP\\Values\\Value',
+    'AMQPConnection',
+    'AMQPExchange',
+    'AMQPQueue',
+];
+
+// Deprecated names of the namespaced classes
+const ALIASES = [
+    'AMQPBasicProperties' => 'AMQP\\BasicProperties',
+    'AMQPChannel' => 'AMQP\\Channel',
+    'AMQPChannelException' => 'AMQP\\Exceptions\\ChannelException',
+    'AMQPConnectionException' => 'AMQP\\Exceptions\\ConnectionException',
+    'AMQPConnectionIO' => 'AMQP\\ConnectionIO',
+    'AMQPDecimal' => 'AMQP\\Values\\Decimal',
+    'AMQPEnvelope' => 'AMQP\\Envelope',
+    'AMQPEnvelopeException' => 'AMQP\\Exceptions\\EnvelopeException',
+    'AMQPException' => 'AMQP\\Exceptions\\Exception',
+    'AMQPExchangeException' => 'AMQP\\Exceptions\\ExchangeException',
+    'AMQPQueueException' => 'AMQP\\Exceptions\\QueueException',
+    'AMQPTimestamp' => 'AMQP\\Values\\Timestamp',
+    'AMQPValue' => 'AMQP\\Values\\Value',
+    'AMQPValueException' => 'AMQP\\Exceptions\\ValueException',
+];
+
+foreach (CLASSES as $class) {
+    $symbols['classes'][] = getClassMetadata($class);
+}
+
+foreach (ALIASES as $alias => $class) {
+    $symbols['aliases'][] = [
+        'name' => $alias,
+        'target' => (new ReflectionClass($alias))->getName(),
+    ];
+
+    if ((new ReflectionClass($alias))->getName() !== $class) {
+        error('%s is not an alias of %s', $alias, $class);
+    }
+}
 
 // Ensure we captured all AMQP classes
 foreach (get_declared_classes() as $className) {

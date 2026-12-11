@@ -16,19 +16,19 @@ $cnn->connect();
 
 var_dump($cnn);
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
 $q_dead_name = 'test.queue.dead.' . bin2hex(random_bytes(32));
 $q_name      = 'test.queue.' . bin2hex(random_bytes(32));
 
-$e = new AMQPExchange($ch);
+$e = new AMQP\Exchange($ch);
 
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setName($q_name);
 $q->declareQueue();
 
 
-$q_dead = new AMQPQueue($ch);
+$q_dead = new AMQP\Queue($ch);
 $q_dead->setName($q_dead_name);
 $q_dead->setArgument('x-dead-letter-exchange', '');
 $q_dead->setArgument('x-dead-letter-routing-key', $q_name);
@@ -38,7 +38,7 @@ $q_dead->declareQueue();
 $e->publish('test message 1 (should be dead lettered)', $q_dead_name);
 
 $t = microtime(true);
-$q->consume(function (AMQPEnvelope $envelope) {
+$q->consume(function (AMQP\Envelope $envelope) {
   echo 'Consumed: ', $envelope->getBody(), PHP_EOL;
   return false;
 });
@@ -55,11 +55,11 @@ if ($t > $t_min && $t < $t_max) {
   echo "Timing ERROR ($t_min < $t < $t_max)", PHP_EOL;
 }
 
-$ch2 = new AMQPChannel($cnn);
+$ch2 = new AMQP\Channel($cnn);
 
 sleep($heartbeat/2);
 
-$ch3 = new AMQPChannel($cnn);
+$ch3 = new AMQP\Channel($cnn);
 
 echo 'Done', PHP_EOL
 

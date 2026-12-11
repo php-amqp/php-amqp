@@ -11,23 +11,23 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->setName("exchange-" . bin2hex(random_bytes(32)));
-$ex->setType(AMQP_EX_TYPE_FANOUT);
+$ex->setType(AMQP\ExchangeType::Fanout);
 $ex->declareExchange();
 
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setName('queue-' . bin2hex(random_bytes(32)));
 $q->declareQueue();
 $q->bind($ex->getName());
 
-$headers = ['headerName' => new AMQPDecimal(123, 456)];
+$headers = ['headerName' => new AMQP\Values\Decimal(123, 456)];
 
-$ex->publish('message', 'routing.key', AMQP_NOPARAM, array('headers' => $headers));
+$ex->publish('message', 'routing.key', AMQP\Flags\None::Flag, array('headers' => $headers));
 
-$message =$q->get(AMQP_AUTOACK);
+$message =$q->get(AMQP\Flags\AutoAck::Flag);
 var_dump($message->getHeaders());
 var_dump($headers);
 echo $message->getHeaders() == $headers ? 'same' : 'differs';
@@ -38,19 +38,19 @@ echo $message->getHeaders() == $headers ? 'same' : 'differs';
 --EXPECTF--
 array(1) {
   ["headerName"]=>
-  object(AMQPDecimal)#7 (2) {
-    ["exponent":"AMQPDecimal":private]=>
+  object(AMQP\Values\Decimal)#10 (2) {
+    ["exponent":"AMQP\Values\Decimal":private]=>
     int(123)
-    ["significand":"AMQPDecimal":private]=>
+    ["significand":"AMQP\Values\Decimal":private]=>
     int(456)
   }
 }
 array(1) {
   ["headerName"]=>
-  object(AMQPDecimal)#5 (2) {
-    ["exponent":"AMQPDecimal":private]=>
+  object(AMQP\Values\Decimal)#6 (2) {
+    ["exponent":"AMQP\Values\Decimal":private]=>
     int(123)
-    ["significand":"AMQPDecimal":private]=>
+    ["significand":"AMQP\Values\Decimal":private]=>
     int(456)
   }
 }

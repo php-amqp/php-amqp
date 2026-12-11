@@ -1,13 +1,27 @@
 <?php
 
+use AMQP\Channel;
+use AMQP\Connection;
+use AMQP\Envelope;
+use AMQP\Exceptions\ChannelException;
+use AMQP\Exceptions\ConnectionException;
+use AMQP\Exceptions\EnvelopeException;
+use AMQP\Exceptions\QueueException;
+use AMQP\Values\Decimal;
+use AMQP\Values\Timestamp;
+use AMQP\Values\Value;
+
 /**
  * stub class representing AMQPQueue from pecl-amqp
+ *
+ * @deprecated 3.0.0 Use AMQP\Queue instead, which takes the flags in the AMQP\Flags namespace. AMQPQueue will be
+ *             removed in 4.0
  */
 class AMQPQueue
 {
-    private AMQPConnection $connection;
+    private AMQPConnection|Connection $connection;
 
-    private AMQPChannel $channel;
+    private Channel $channel;
 
     private ?string $name = null;
 
@@ -24,15 +38,15 @@ class AMQPQueue
     private array $arguments = [];
 
     /**
-     * Create an instance of an AMQPQueue object.
+     * Create an instance of an Queue object.
      *
-     * @param AMQPChannel $channel The amqp channel to use.
+     * @param Channel $channel The amqp channel to use.
      *
-     * @throws AMQPQueueException When amqp_channel is not connected to a
-     *                            broker.
-     * @throws AMQPConnectionException If the connection to the broker was lost.
+     * @throws QueueException When amqp_channel is not connected to a
+     *                        broker.
+     * @throws ConnectionException If the connection to the broker was lost.
      */
-    public function __construct(AMQPChannel $channel)
+    public function __construct(Channel $channel)
     {
     }
 
@@ -40,15 +54,15 @@ class AMQPQueue
      * Acknowledge the receipt of a message.
      *
      * This method allows the acknowledgement of a message that is retrieved
-     * without the AMQP_AUTOACK flag through AMQPQueue::get() or
-     * AMQPQueue::consume()
+     * without the AMQP_AUTOACK flag through Queue::get() or
+     * Queue::consume()
      *
      * @param int $deliveryTag The message delivery tag of which to
      *                         acknowledge receipt.
      * @param int $flags The only valid flag that can be passed is
      *                   AMQP_MULTIPLE.
-     * @throws AMQPConnectionException If the connection to the broker was lost.
-     * @throws AMQPChannelException If the channel is not open.
+     * @throws ConnectionException If the connection to the broker was lost.
+     * @throws ChannelException If the channel is not open.
      */
     public function ack(int $deliveryTag, ?int $flags = null): void
     {
@@ -60,8 +74,8 @@ class AMQPQueue
      * @param string $exchangeName Name of the exchange to bind to.
      * @param string $routingKey Pattern or routing key to bind with.
      * @param array $arguments Additional binding arguments.
-     * @throws AMQPConnectionException If the connection to the broker was lost.
-     * @throws AMQPChannelException If the channel is not open.
+     * @throws ConnectionException If the connection to the broker was lost.
+     * @throws ChannelException If the channel is not open.
      */
     public function bind(string $exchangeName, ?string $routingKey = null, array $arguments = []): void
     {
@@ -80,9 +94,9 @@ class AMQPQueue
      *                            If either the consumer tag passed matches the latest tag
      *                            or no consumer tag was passed and the latest tag was used
      *                            the internal consumer tag will be set to null, so that
-     *                            `AMQPQueue::getConsumerTag()` will return null afterwards.
-     * @throws AMQPConnectionException If the connection to the broker was lost.
-     * @throws AMQPChannelException If the channel is not open.
+     *                            `Queue::getConsumerTag()` will return null afterwards.
+     * @throws ConnectionException If the connection to the broker was lost.
+     * @throws ChannelException If the channel is not open.
      */
     public function cancel(string $consumerTag = ''): void
     {
@@ -97,10 +111,10 @@ class AMQPQueue
      * @param callable|null $callback A callback function to which the
      *                                consumed message will be passed. The
      *                                function must accept at a minimum
-     *                                one parameter, an AMQPEnvelope object,
+     *                                one parameter, an Envelope object,
      *                                and an optional second parameter
-     *                                the AMQPQueue object from which callback
-     *                                was invoked. The AMQPQueue::consume() will
+     *                                the Queue object from which callback
+     *                                was invoked. The Queue::consume() will
      *                                not return the processing thread back to
      *                                the PHP script until the callback
      *                                function returns FALSE.
@@ -128,11 +142,11 @@ class AMQPQueue
      * @param string|null $consumerTag A string describing this consumer. Used
      *                                 for canceling subscriptions with cancel().
      *
-     * @throws AMQPChannelException If the channel is not open.
-     * @throws AMQPConnectionException If the connection to the broker was lost.
-     * @throws AMQPEnvelopeException When no queue found for envelope.
-     * @throws AMQPQueueException If timeout occurs (except with AMQP_NB_CONSUME)
-     *                            or queue is not exists.
+     * @throws ChannelException If the channel is not open.
+     * @throws ConnectionException If the connection to the broker was lost.
+     * @throws EnvelopeException When no queue found for envelope.
+     * @throws QueueException If timeout occurs (except with AMQP_NB_CONSUME)
+     *                        or queue is not exists.
      */
     public function consume(?callable $callback = null, ?int $flags = null, ?string $consumerTag = null): void
     {
@@ -141,9 +155,9 @@ class AMQPQueue
     /**
      * Declare a new queue on the broker.
      *
-     * @throws AMQPChannelException If the channel is not open.
-     * @throws AMQPConnectionException If the connection to the broker was lost.
-     * @throws AMQPQueueException On failure.
+     * @throws ChannelException If the channel is not open.
+     * @throws ConnectionException If the connection to the broker was lost.
+     * @throws QueueException On failure.
      *
      * @return int the message count.
      */
@@ -154,9 +168,9 @@ class AMQPQueue
     /**
      * Declare a new queue on the broker.
      *
-     * @throws AMQPChannelException If the channel is not open.
-     * @throws AMQPConnectionException If the connection to the broker was lost.
-     * @throws AMQPQueueException On failure.
+     * @throws ChannelException If the channel is not open.
+     * @throws ConnectionException If the connection to the broker was lost.
+     * @throws QueueException On failure.
      *
      * @return int the message count.
      */
@@ -174,8 +188,8 @@ class AMQPQueue
      *                   deleted until no clients are connected to
      *                   it.
      *
-     * @throws AMQPChannelException If the channel is not open.
-     * @throws AMQPConnectionException If the connection to the broker was lost.
+     * @throws ChannelException If the channel is not open.
+     * @throws ConnectionException If the connection to the broker was lost.
      *
      * @return int The number of deleted messages.
      */
@@ -188,7 +202,7 @@ class AMQPQueue
      *
      * Retrieve the next available message from the queue. If no messages are
      * present in the queue, this function will return NULL immediately. This
-     * is a non blocking alternative to the AMQPQueue::consume() method.
+     * is a non blocking alternative to the Queue::consume() method.
      * Currently, the only supported flag for the flags parameter is
      * AMQP_AUTOACK. If this flag is passed in, then the message returned will
      * automatically be marked as acknowledged by the broker as soon as the
@@ -200,11 +214,11 @@ class AMQPQueue
      *                   value is not provided, it will use the
      *                   value of ini-setting amqp.auto_ack.
      *
-     * @throws AMQPChannelException If the channel is not open.
-     * @throws AMQPConnectionException If the connection to the broker was lost.
-     * @throws AMQPQueueException If queue is not exist.
+     * @throws ChannelException If the channel is not open.
+     * @throws ConnectionException If the connection to the broker was lost.
+     * @throws QueueException If queue is not exist.
      */
-    public function get(?int $flags = null): ?AMQPEnvelope
+    public function get(?int $flags = null): ?Envelope
     {
     }
 
@@ -233,7 +247,7 @@ class AMQPQueue
      * Mark the message identified by delivery_tag as explicitly not
      * acknowledged. This method can only be called on messages that have not
      * yet been acknowledged, meaning that messages retrieved with by
-     * AMQPQueue::consume() and AMQPQueue::get() and using the AMQP_AUTOACK
+     * Queue::consume() and Queue::get() and using the AMQP_AUTOACK
      * flag are not eligible. When called, the broker will immediately put the
      * message back onto the queue, instead of waiting until the connection is
      * closed. This method is only supported by the RabbitMQ broker. The
@@ -244,8 +258,8 @@ class AMQPQueue
      * @param int $flags AMQP_REQUEUE to requeue the message(s),
      *                   AMQP_MULTIPLE to nack all previous
      *                   unacked messages as well.
-     * @throws AMQPConnectionException If the connection to the broker was lost.
-     * @throws AMQPChannelException If the channel is not open.
+     * @throws ConnectionException If the connection to the broker was lost.
+     * @throws ChannelException If the channel is not open.
      */
     public function nack(int $deliveryTag, ?int $flags = null): void
     {
@@ -257,13 +271,13 @@ class AMQPQueue
      * Mark the message identified by delivery_tag as explicitly not
      * acknowledged. This method can only be called on messages that have not
      * yet been acknowledged, meaning that messages retrieved with by
-     * AMQPQueue::consume() and AMQPQueue::get() and using the AMQP_AUTOACK
+     * Queue::consume() and Queue::get() and using the AMQP_AUTOACK
      * flag are not eligible.
      *
      * @param int $deliveryTag Delivery tag of the message to reject.
      * @param int $flags AMQP_REQUEUE to requeue the message(s).
-     * @throws AMQPConnectionException If the connection to the broker was lost.
-     * @throws AMQPChannelException If the channel is not open.
+     * @throws ConnectionException If the connection to the broker was lost.
+     * @throws ChannelException If the channel is not open.
      */
     public function reject(int $deliveryTag, ?int $flags = null): void
     {
@@ -279,8 +293,8 @@ class AMQPQueue
      * This method exposes `basic.recover` from the AMQP spec.
      *
      * @param bool $requeue If TRUE, deliver to any consumer, if FALSE, deliver to the current consumer only
-     * @throws AMQPConnectionException If the connection to the broker was lost.
-     * @throws AMQPChannelException If the channel is not open.
+     * @throws ConnectionException If the connection to the broker was lost.
+     * @throws ChannelException If the channel is not open.
      */
     public function recover(bool $requeue = true): void
     {
@@ -291,8 +305,8 @@ class AMQPQueue
      *
      * Returns the number of purged messages
      *
-     * @throws AMQPChannelException If the channel is not open.
-     * @throws AMQPConnectionException If the connection to the broker was lost.
+     * @throws ChannelException If the channel is not open.
+     * @throws ConnectionException If the connection to the broker was lost.
      */
     public function purge(): int
     {
@@ -302,8 +316,8 @@ class AMQPQueue
      * Get the argument associated with the given key.
      *
      * @param string $argumentName The key to look up.
-     * @throws AMQPQueueException If key does not exist
-     * @return bool|int|float|string|null|array|AMQPValue|AMQPDecimal|AMQPTimestamp
+     * @throws QueueException If key does not exist
+     * @return bool|int|float|string|null|array|Value|Decimal|Timestamp
      */
     public function getArgument(string $argumentName)
     {
@@ -313,7 +327,7 @@ class AMQPQueue
      * Set a queue argument.
      *
      * @param string $argumentName The argument name to set.
-     * @param bool|int|float|string|null|array|AMQPValue|AMQPDecimal|AMQPTimestamp $argumentValue The argument value to set.
+     * @param bool|int|float|string|null|array|Value|Decimal|Timestamp $argumentValue The argument value to set.
      */
     public function setArgument(string $argumentName, $argumentValue): void
     {
@@ -383,24 +397,24 @@ class AMQPQueue
      * @param string $exchangeName The name of the exchange on which the queue is bound.
      * @param string $routingKey The binding routing key used by the
      * @param array $arguments Additional binding arguments.
-     * @throws AMQPConnectionException If the connection to the broker was lost.
-     * @throws AMQPChannelException If the channel is not open.
+     * @throws ConnectionException If the connection to the broker was lost.
+     * @throws ChannelException If the channel is not open.
      */
     public function unbind(string $exchangeName, ?string $routingKey = null, array $arguments = []): void
     {
     }
 
     /**
-     * Get the AMQPChannel object in use
+     * Get the Channel object in use
      */
-    public function getChannel(): AMQPChannel
+    public function getChannel(): Channel
     {
     }
 
     /**
-     * Get the AMQPConnection object in use
+     * Get the connection object in use
      */
-    public function getConnection(): AMQPConnection
+    public function getConnection(): AMQPConnection|Connection
     {
     }
 

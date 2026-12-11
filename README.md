@@ -4,7 +4,7 @@ Object-oriented PHP bindings for the AMQP C library (https://github.com/alanxz/r
 
 ### Requirements:
 
-- PHP >= 7.4 with either ZTS or non-ZTS version.
+- PHP >= 8.3 with either ZTS or non-ZTS version.
 - Starting with php-amqp 2.0.0 at least version 0.8.0 of [librabbitmq](https://github.com/alanxz/rabbitmq-c) is
   required (at least 0.10.0 is recommended)
 - to run tests [RabbitMQ server](https://www.rabbitmq.com/) >= 3.4.0 required.
@@ -38,6 +38,27 @@ for your PHP installation. To install manually:
 - Add `extension=amqp` to the `php.ini` file
 - Check if the module is properly installed with <kbd>php -m</kbd>
 
+### Usage
+
+```php
+use AMQP\Channel;
+use AMQP\ConnectionInfo;
+use AMQP\ConnectionPool;
+use AMQP\Exchange;
+use AMQP\ExchangeType;
+use AMQP\Flags\Durable;
+
+$pool = new ConnectionPool();
+$connection = $pool->connect(ConnectionInfo::parse('amqp://guest:guest@localhost/%2F'));
+
+$exchange = new Exchange(new Channel($connection));
+$exchange->setName('events');
+$exchange->setType(ExchangeType::Topic);
+$exchange->setFlags(Durable::Flag);
+$exchange->declareExchange();
+$exchange->publish('hello', 'greetings.world');
+```
+
 ### Documentation
 
 Check out the official [RabbitMQ tutorials](http://www.rabbitmq.com/getstarted.html)
@@ -47,14 +68,14 @@ There are also [stub files](stubs) available that document the API of
 PHP AMQP. These stubs can also be used in your IDE for code completion, navigation and documentation.
 
 Check out the [upgrading guide](UPGRADING.md) to check
-breaking changes between versions, e.g. from 1.x to 2.x.
+breaking changes between versions, e.g. from 2.x to 3.x.
 
 Finally, check out the [tests](tests) to see usage examples and edge
 cases.
 
 ### Notes & limitations
 
-- You can't share any of AMQP API objects (`AMQPConnection`, `AMQPChannel`, `AMQPQueue`, `AMQPExchange`)
+- You can't share any of AMQP API objects (`AMQP\Connection`, `AMQP\Channel`, `AMQP\Queue`, `AMQP\Exchange`)
   between threads. Use a separate connection per thread.
 - There may only be one persistent connection
   per [connection information](https://github.com/search?q=repo%3Aphp-amqp%2Fphp-amqp+amqp_conn_res_h&type=code).

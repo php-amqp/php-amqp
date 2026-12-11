@@ -24,7 +24,7 @@ $cnn->connect();
 function createCycle(AMQPConnection $cnn): void
 {
     $holder = new Holder();
-    $holder->channel = new AMQPChannel($cnn);
+    $holder->channel = new AMQP\Channel($cnn);
     $callback = function () use ($holder) {
         return false;
     };

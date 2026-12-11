@@ -11,14 +11,14 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$channel  = new AMQPChannel($cnn);
-$exchange = new AMQPExchange($channel);
+$channel  = new AMQP\Channel($cnn);
+$exchange = new AMQP\Exchange($channel);
 
-$queue = new AMQPQueue($channel);
+$queue = new AMQP\Queue($channel);
 $queue->declareQueue();
 
 // Asynchronously consuming
-$queue->consume(null, AMQP_NOPARAM, 'someid');
+$queue->consume(null, AMQP\Flags\None::Flag, 'someid');
 
 // Showing that current consumer tag is from last consume call
 echo $queue->getConsumerTag() ?? 'none';

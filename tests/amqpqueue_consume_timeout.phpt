@@ -14,14 +14,14 @@ $timeout = .68;
 $cnn = new AMQPConnection(array('read_timeout' => $timeout));
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
-$chan = new AMQPChannel($cnn);
-$queue = new AMQPQueue($chan);
-$queue->setFlags(AMQP_EXCLUSIVE);
+$chan = new AMQP\Channel($cnn);
+$queue = new AMQP\Queue($chan);
+$queue->setFlags(AMQP\Flags\Exclusive::Flag);
 $queue->declareQueue();
 $start = microtime(true);
 try {
 	$queue->consume('nop');
-} catch (AMQPException $e) {
+} catch (AMQP\Exceptions\Exception $e) {
 	echo get_class($e), "({$e->getCode()}): ", $e->getMessage();
 	echo PHP_EOL;
 }
@@ -38,7 +38,7 @@ echo abs($error) <= $limit ? 'timings OK' : 'timings failed'; // error should be
 $queue->delete();
 ?>
 --EXPECTF--
-AMQPQueueException(0): Consumer timeout exceed
+AMQP\Exceptions\QueueException(0): Consumer timeout exceed
 timeout: %f
 takes: %f
 error: %f

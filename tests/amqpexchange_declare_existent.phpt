@@ -11,24 +11,24 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
 echo 'Channel id: ', $ch->getChannelId(), PHP_EOL;
 
 $exchangge_name = "exchange-" . bin2hex(random_bytes(32));
 
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->setName($exchangge_name);
-$ex->setType(AMQP_EX_TYPE_FANOUT);
+$ex->setType(AMQP\ExchangeType::Fanout);
 echo "Exchange declared: ", var_export($ex->declareExchange(), true), PHP_EOL;
 
 try {
-    $ex = new AMQPExchange($ch);
+    $ex = new AMQP\Exchange($ch);
     $ex->setName($exchangge_name);
-    $ex->setType(AMQP_EX_TYPE_TOPIC);
+    $ex->setType(AMQP\ExchangeType::Topic);
     $ex->declareExchange();
     echo 'exchange ', $ex->getName(), ' declared', PHP_EOL;
-} catch (AMQPException $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), "({$e->getCode()}): ", $e->getMessage(), PHP_EOL;
 }
 
@@ -36,16 +36,16 @@ echo "Channel connected: ", $ch->isConnected() ? "true" : "false", PHP_EOL;
 echo "Connection connected: ", $cnn->isConnected() ? "true" : "false", PHP_EOL;
 
 try {
-    $ex = new AMQPExchange($ch);
+    $ex = new AMQP\Exchange($ch);
     echo "New exchange class created", PHP_EOL;
-} catch (AMQPException $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), "({$e->getCode()}): ", $e->getMessage(), PHP_EOL;
 }
 ?>
 --EXPECTF--
 Channel id: 1
 Exchange declared: NULL
-AMQPExchangeException(406): Server channel error: 406, message: PRECONDITION_FAILED - %s exchange 'exchange-%s' in vhost '/'%s
+AMQP\Exceptions\ExchangeException(406): Server channel error: 406, message: PRECONDITION_FAILED - %s exchange 'exchange-%s' in vhost '/'%s
 Channel connected: false
 Connection connected: true
-AMQPChannelException(0): Could not create exchange. No channel available.
+AMQP\Exceptions\ChannelException(0): Could not create exchange. No channel available.

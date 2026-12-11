@@ -13,7 +13,7 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$extChannel = new AMQPChannel($cnn);
+$extChannel = new AMQP\Channel($cnn);
 $extChannel->qos(0, 3);
 
 $microtime = microtime('true');
@@ -21,21 +21,21 @@ $queue_name = 'queue-test-.' . $microtime;
 $exchange_name = 'exchnage-test-.' . $microtime;
 
 
-$queue_1 = new \AMQPQueue($extChannel);
+$queue_1 = new \AMQP\Queue($extChannel);
 $queue_1->setName($queue_name);
 $queue_1->declareQueue();
 var_dump($queue_1->purge());
 
-$exchange = new \AMQPExchange($extChannel);
-$exchange->setType(AMQP_EX_TYPE_DIRECT);
+$exchange = new \AMQP\Exchange($extChannel);
+$exchange->setType(AMQP\ExchangeType::Direct);
 $exchange->setName($exchange_name);
 $exchange->declareExchange();
 
-$exchange->publish( 'test message', $queue_name, AMQP_NOPARAM, []);
+$exchange->publish( 'test message', $queue_name, AMQP\Flags\None::Flag, []);
 
-$queue_2 = new \AMQPQueue($extChannel);
+$queue_2 = new \AMQP\Queue($extChannel);
 $queue_2->setName($queue_name);
-$queue_2->consume(null, AMQP_NOPARAM, '');
+$queue_2->consume(null, AMQP\Flags\None::Flag, '');
 
 $consumer_tag = $queue_2->getConsumerTag();
 

@@ -1,13 +1,14 @@
 <?php
 
-/**
- * stub class representing AMQPEnvelopeException from pecl-amqp
- */
-class AMQPEnvelopeException extends AMQPException
-{
-    private AMQPEnvelope $envelope;
+use AMQP\Exceptions\EnvelopeException;
 
-    public function getEnvelope(): AMQPEnvelope
+class_alias(EnvelopeException::class, 'AMQPEnvelopeException');
+
+if (false) {
+    /**
+     * @deprecated 3.0.0 Use AMQP\Exceptions\EnvelopeException instead, the alias will be removed in 4.0
+     */
+    class AMQPEnvelopeException extends EnvelopeException
     {
     }
 }

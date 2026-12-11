@@ -11,16 +11,16 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$channel = new AMQPChannel($cnn);
+$channel = new AMQP\Channel($cnn);
 
-$queue = new AMQPQueue($channel);
+$queue = new AMQP\Queue($channel);
 $queue->setName('args-' . bin2hex(random_bytes(16)));
-$queue->setFlags(AMQP_AUTODELETE);
+$queue->setFlags(AMQP\Flags\AutoDelete::Flag);
 $queue->setArguments(['x-nested' => [fopen('php://memory', 'r')]]);
 $queue->declareQueue();
 
 echo "ok\n";
 ?>
 --EXPECTF--
-Warning: AMQPQueue::declareQueue(): Ignoring field '0' due to unsupported value type (resource) in %s on line %d
+Warning: AMQP\Queue::declareQueue(): Ignoring field '0' due to unsupported value type (resource) in %s on line %d
 ok

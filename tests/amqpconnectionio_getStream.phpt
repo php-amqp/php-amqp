@@ -17,35 +17,35 @@ $socket = $io->getStream();
 var_dump(get_resource_type($socket));
 var_dump(stream_get_meta_data($socket)['stream_type']);
 
-$ch = new AMQPChannel($cnn);
-$q = new AMQPQueue($ch);
-$q->setFlags(AMQP_EXCLUSIVE);
+$ch = new AMQP\Channel($cnn);
+$q = new AMQP\Queue($ch);
+$q->setFlags(AMQP\Flags\Exclusive::Flag);
 $q->declareQueue();
-$q->consume(null, AMQP_AUTOACK);
+$q->consume(null, AMQP\Flags\AutoAck::Flag);
 
 $read = [$socket];
 $write = $except = null;
 echo "idle: ", stream_select($read, $write, $except, 0), "\n";
 
-(new AMQPExchange($ch))->publish('hello', $q->getName());
+(new AMQP\Exchange($ch))->publish('hello', $q->getName());
 
 $read = [$socket];
 echo "after publish: ", stream_select($read, $write, $except, 5), "\n";
 
-$q->consume(function (AMQPEnvelope $envelope) {
+$q->consume(function (AMQP\Envelope $envelope) {
     echo "received: ", $envelope->getBody(), "\n";
     return false;
-}, AMQP_JUST_CONSUME);
+}, AMQP\Flags\JustConsume::Flag);
 
 // Closing the stream must not close the connection socket
 fclose($socket);
 unset($socket);
 var_dump($cnn->isConnected());
-(new AMQPExchange($ch))->publish('again', $q->getName());
-$q->consume(function (AMQPEnvelope $envelope) {
+(new AMQP\Exchange($ch))->publish('again', $q->getName());
+$q->consume(function (AMQP\Envelope $envelope) {
     echo "received: ", $envelope->getBody(), "\n";
     return false;
-}, AMQP_JUST_CONSUME);
+}, AMQP\Flags\JustConsume::Flag);
 
 $cnn->disconnect();
 var_dump($io->getStream());

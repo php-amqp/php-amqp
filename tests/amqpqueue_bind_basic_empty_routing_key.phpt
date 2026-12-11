@@ -11,14 +11,14 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->setName('exchange-' . bin2hex(random_bytes(32)));
-$ex->setType(AMQP_EX_TYPE_DIRECT);
+$ex->setType(AMQP\ExchangeType::Direct);
 var_dump($ex->declareExchange());
 
-$queue = new AMQPQueue($ch);
+$queue = new AMQP\Queue($ch);
 $queue->setName("queue-" . bin2hex(random_bytes(32)));
 var_dump($queue->declareQueue());
 var_dump($queue->bind($ex->getName()));

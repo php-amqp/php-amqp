@@ -11,24 +11,24 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->setName("exchange-" . bin2hex(random_bytes(32)));
-$ex->setType(AMQP_EX_TYPE_FANOUT);
+$ex->setType(AMQP\ExchangeType::Fanout);
 $ex->declareExchange();
 
 
-var_dump($ex->publish('message', 'routing.key', AMQP_NOPARAM, array('headers' => 'ignored')));
-var_dump($ex->publish('message', 'routing.key', AMQP_NOPARAM, array('headers' => array(2 => 'ignore_me'))));
+var_dump($ex->publish('message', 'routing.key', AMQP\Flags\None::Flag, array('headers' => 'ignored')));
+var_dump($ex->publish('message', 'routing.key', AMQP\Flags\None::Flag, array('headers' => array(2 => 'ignore_me'))));
 
 $ex->delete();
 
 
 ?>
 --EXPECTF--
-Warning: AMQPExchange::publish(): Ignoring non-string header field '0' in %s on line %d
+Warning: AMQP\Exchange::publish(): Ignoring non-string header field '0' in %s on line %d
 NULL
 
-Warning: AMQPExchange::publish(): Ignoring non-string header field '2' in %s on line %d
+Warning: AMQP\Exchange::publish(): Ignoring non-string header field '2' in %s on line %d
 NULL

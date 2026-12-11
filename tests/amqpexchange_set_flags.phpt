@@ -10,33 +10,33 @@ elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable
 $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 // Declare a new exchange
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->setName('exchange-' . bin2hex(random_bytes(32)));
-$ex->setType(AMQP_EX_TYPE_FANOUT);
+$ex->setType(AMQP\ExchangeType::Fanout);
 $ex->setArguments(array("x-ha-policy" => "all"));
-$ex->setFlags(AMQP_PASSIVE | AMQP_DURABLE | AMQP_AUTODELETE | AMQP_INTERNAL);
+$ex->setFlags(AMQP\Flags\Passive::Flag | AMQP\Flags\Durable::Flag | AMQP\Flags\AutoDelete::Flag | AMQP\Flags\Internal::Flag);
 
 var_dump($ex);
 ?>
 --EXPECTF--
-object(AMQPExchange)#3 (9) {
-  ["connection":"AMQPExchange":private]=>
+object(AMQP\Exchange)#3 (9) {
+  ["connection":"AMQP\Exchange":private]=>
   %a
-  ["name":"AMQPExchange":private]=>
+  ["name":"AMQP\Exchange":private]=>
   string(%d) "exchange-%s"
-  ["type":"AMQPExchange":private]=>
+  ["type":"AMQP\Exchange":private]=>
   string(6) "fanout"
-  ["passive":"AMQPExchange":private]=>
+  ["passive":"AMQP\Exchange":private]=>
   bool(true)
-  ["durable":"AMQPExchange":private]=>
+  ["durable":"AMQP\Exchange":private]=>
   bool(true)
-  ["autoDelete":"AMQPExchange":private]=>
+  ["autoDelete":"AMQP\Exchange":private]=>
   bool(true)
-  ["internal":"AMQPExchange":private]=>
+  ["internal":"AMQP\Exchange":private]=>
   bool(true)
-  ["arguments":"AMQPExchange":private]=>
+  ["arguments":"AMQP\Exchange":private]=>
   array(1) {
     ["x-ha-policy"]=>
     string(3) "all"

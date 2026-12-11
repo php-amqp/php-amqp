@@ -15,10 +15,10 @@ $channels = array();
 
 for ($i = 0; $i < 3; $i++) {
 
-    $channel = $channels[] = new AMQPChannel($cnn);
+    $channel = $channels[] = new AMQP\Channel($cnn);
     var_dump($channel->getChannelId());
 
-    $queue = new AMQPQueue($channel);
+    $queue = new AMQP\Queue($channel);
     $queue->setName('test' . $i);
 
     $queue->declareQueue();
@@ -31,10 +31,10 @@ $cnn->connect();
 
 for ($i = 0; $i < 3; $i++) {
 
-    $channel = $channels[] = new AMQPChannel($cnn);
+    $channel = $channels[] = new AMQP\Channel($cnn);
     var_dump($channel->getChannelId());
 
-    $queue = new AMQPQueue($channel);
+    $queue = new AMQP\Queue($channel);
     $queue->setName('test' . $i);
 
     $queue->declareQueue();

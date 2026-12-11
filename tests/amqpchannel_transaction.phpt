@@ -11,13 +11,13 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
-$q = new AMQPQueue($ch);
-$q->setFlags(AMQP_EXCLUSIVE);
+$q = new AMQP\Queue($ch);
+$q->setFlags(AMQP\Flags\Exclusive::Flag);
 $q->declareQueue();
 
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 
 $ch->startTransaction();
 $ex->publish('rolled back', $q->getName());
@@ -26,27 +26,27 @@ var_dump($q->get());
 
 $ex->publish('committed', $q->getName());
 $ch->commitTransaction();
-echo $q->get(AMQP_AUTOACK)->getBody(), PHP_EOL;
+echo $q->get(AMQP\Flags\AutoAck::Flag)->getBody(), PHP_EOL;
 
 // Committing or rolling back without a transaction is a channel error
-$ch2 = new AMQPChannel($cnn);
+$ch2 = new AMQP\Channel($cnn);
 try {
     $ch2->commitTransaction();
-} catch (AMQPException $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), '(', $e->getCode(), '): ', $e->getMessage(), PHP_EOL;
 }
 
-$ch3 = new AMQPChannel($cnn);
+$ch3 = new AMQP\Channel($cnn);
 try {
     $ch3->rollbackTransaction();
-} catch (AMQPException $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), '(', $e->getCode(), '): ', $e->getMessage(), PHP_EOL;
 }
 
 foreach (['commitTransaction', 'rollbackTransaction'] as $method) {
     try {
         $ch2->$method();
-    } catch (AMQPException $e) {
+    } catch (AMQP\Exceptions\Exception $e) {
         echo get_class($e), ': ', $e->getMessage(), PHP_EOL;
     }
 }
@@ -54,7 +54,7 @@ foreach (['commitTransaction', 'rollbackTransaction'] as $method) {
 --EXPECT--
 NULL
 committed
-AMQPChannelException(406): Server channel error: 406, message: PRECONDITION_FAILED - channel is not transactional
-AMQPChannelException(406): Server channel error: 406, message: PRECONDITION_FAILED - channel is not transactional
-AMQPChannelException: Could not commit the transaction. No channel available.
-AMQPChannelException: Could not rollback the transaction. No channel available.
+AMQP\Exceptions\ChannelException(406): Server channel error: 406, message: PRECONDITION_FAILED - channel is not transactional
+AMQP\Exceptions\ChannelException(406): Server channel error: 406, message: PRECONDITION_FAILED - channel is not transactional
+AMQP\Exceptions\ChannelException: Could not commit the transaction. No channel available.
+AMQP\Exceptions\ChannelException: Could not rollback the transaction. No channel available.

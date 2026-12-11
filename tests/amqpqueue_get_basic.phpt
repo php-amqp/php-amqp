@@ -13,30 +13,30 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
 // Declare a new exchange
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->setName('exchange-'. bin2hex(random_bytes(32)));
-$ex->setType(AMQP_EX_TYPE_FANOUT);
+$ex->setType(AMQP\ExchangeType::Fanout);
 $ex->declareExchange();
 
 // Create a new queue
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setName('queue-' . bin2hex(random_bytes(32)));
 $q->declareQueue();
 
 // Bind it on the exchange to routing.key
 $q->bind($ex->getName(), 'routing.*');
 // Publish a message to the exchange with a routing key
-$ex->publish('message1', 'routing.1', AMQP_NOPARAM, array('content_type' => 'plain/test', 'headers' => array('foo' => 'bar')));
-$ex->publish('message2', 'routing.2', AMQP_DURABLE);
+$ex->publish('message1', 'routing.1', AMQP\Flags\None::Flag, array('content_type' => 'plain/test', 'headers' => array('foo' => 'bar')));
+$ex->publish('message2', 'routing.2', AMQP\Flags\Mandatory::Flag);
 $ex->publish('message3', 'routing.3');
 
 for ($i = 0; $i < 4; $i++) {
     echo "call #$i", PHP_EOL;
 	// Read from the queue
-	$msg = $q->get(AMQP_AUTOACK);
+	$msg = $q->get(AMQP\Flags\AutoAck::Flag);
     dump_message($msg);
     echo PHP_EOL;
 }
@@ -44,7 +44,7 @@ for ($i = 0; $i < 4; $i++) {
 ?>
 --EXPECTF--
 call #0
-AMQPEnvelope
+AMQP\Envelope
     getBody:
         string(8) "message1"
     getContentType:
@@ -88,7 +88,7 @@ AMQPEnvelope
 }
 
 call #1
-AMQPEnvelope
+AMQP\Envelope
     getBody:
         string(8) "message2"
     getContentType:
@@ -130,7 +130,7 @@ AMQPEnvelope
 }
 
 call #2
-AMQPEnvelope
+AMQP\Envelope
     getBody:
         string(8) "message3"
     getContentType:

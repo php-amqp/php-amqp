@@ -23,7 +23,7 @@ echo ($cnn->isConnected() ? 'connected' : 'disconnected'), PHP_EOL;
 try {
     $cnn->connect();
     echo 'Connected', PHP_EOL;
-} catch (AMQPException $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), "({$e->getCode()}): ", $e->getMessage(), PHP_EOL;
 }
 //
@@ -31,5 +31,5 @@ echo ($cnn->isConnected() ? 'connected' : 'disconnected'), PHP_EOL;
 ?>
 --EXPECTF--
 disconnected
-AMQPConnectionException(403): %s
+AMQP\Exceptions\ConnectionException(403): %s
 disconnected

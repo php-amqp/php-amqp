@@ -15,7 +15,7 @@ $cnn = new AMQPConnection(['port' => 5671, 'host' => getenv('PHP_AMQP_SSL_HOST')
 try {
     $cnn->connect();
     echo "connected", PHP_EOL;
-} catch (AMQPConnectionException $e) {
+} catch (AMQP\Exceptions\ConnectionException $e) {
     echo get_class($e), ': ', $e->getMessage(), PHP_EOL;
 }
 
@@ -34,6 +34,6 @@ $cnn->connect();
 echo ($cnn->isConnected() ? 'connected' : 'disconnected'), PHP_EOL;
 ?>
 --EXPECTF--
-AMQPConnectionException: Socket error: could not connect to host, %s
+AMQP\Exceptions\ConnectionException: Socket error: could not connect to host, %s
 connected
 connected

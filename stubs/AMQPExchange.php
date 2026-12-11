@@ -1,13 +1,24 @@
 <?php
 
+use AMQP\Channel;
+use AMQP\Connection;
+use AMQP\Exceptions\ChannelException;
+use AMQP\Exceptions\ConnectionException;
+use AMQP\Exceptions\ExchangeException;
+use AMQP\ExchangeType;
+use AMQP\Values\Value;
+
 /**
  * stub class representing AMQPExchange from pecl-amqp
+ *
+ * @deprecated 3.0.0 Use AMQP\Exchange instead, which takes the flags in the AMQP\Flags namespace. AMQPExchange will be
+ *             removed in 4.0
  */
 class AMQPExchange
 {
-    private AMQPConnection $connection;
+    private AMQPConnection|Connection $connection;
 
-    private AMQPChannel $channel;
+    private Channel $channel;
 
     private ?string $name = null;
 
@@ -24,20 +35,20 @@ class AMQPExchange
     private array $arguments = [];
 
     /**
-     * Create an instance of AMQPExchange.
+     * Create an instance of Exchange.
      *
-     * Returns a new instance of an AMQPExchange object, associated with the
-     * given AMQPChannel object.
+     * Returns a new instance of an Exchange object, associated with the
+     * given Channel object.
      *
-     * @param AMQPChannel $channel A valid AMQPChannel object, connected
-     *                             to a broker.
+     * @param Channel $channel A valid Channel object, connected
+     *                         to a broker.
      *
-     * @throws AMQPExchangeException When amqp_channel is not connected to
-     *                               a broker.
-     * @throws AMQPConnectionException If the connection to the broker was
-     *                                 lost.
+     * @throws ExchangeException When amqp_channel is not connected to
+     *                           a broker.
+     * @throws ConnectionException If the connection to the broker was
+     *                             lost.
      */
-    public function __construct(AMQPChannel $channel)
+    public function __construct(Channel $channel)
     {
     }
 
@@ -50,9 +61,9 @@ class AMQPExchange
      * @param string|null $routingKey The routing key to use for binding.
      * @param array $arguments Additional binding arguments.
      *
-     * @throws AMQPChannelException If the channel is not open.
-     * @throws AMQPConnectionException If the connection to the broker was lost.
-     * @throws AMQPExchangeException On failure.
+     * @throws ChannelException If the channel is not open.
+     * @throws ConnectionException If the connection to the broker was lost.
+     * @throws ExchangeException On failure.
      */
     public function bind(string $exchangeName, ?string $routingKey = null, array $arguments = []): void
     {
@@ -67,9 +78,9 @@ class AMQPExchange
      * @param string|null $routingKey The routing key to use for binding.
      * @param array $arguments Additional binding arguments.
      *
-     * @throws AMQPChannelException If the channel is not open.
-     * @throws AMQPConnectionException If the connection to the broker was lost.
-     * @throws AMQPExchangeException On failure.
+     * @throws ChannelException If the channel is not open.
+     * @throws ConnectionException If the connection to the broker was lost.
+     * @throws ExchangeException On failure.
      */
     public function unbind(string $exchangeName, ?string $routingKey = null, array $arguments = []): void
     {
@@ -78,9 +89,9 @@ class AMQPExchange
     /**
      * Declare a new exchange on the broker.
      *
-     * @throws AMQPExchangeException On failure.
-     * @throws AMQPChannelException If the channel is not open.
-     * @throws AMQPConnectionException If the connection to the broker was lost.
+     * @throws ExchangeException On failure.
+     * @throws ChannelException If the channel is not open.
+     * @throws ConnectionException If the connection to the broker was lost.
      */
     public function declareExchange(): void
     {
@@ -89,9 +100,9 @@ class AMQPExchange
     /**
      * Declare a new exchange on the broker.
      *
-     * @throws AMQPExchangeException On failure.
-     * @throws AMQPChannelException If the channel is not open.
-     * @throws AMQPConnectionException If the connection to the broker was lost.
+     * @throws ExchangeException On failure.
+     * @throws ChannelException If the channel is not open.
+     * @throws ConnectionException If the connection to the broker was lost.
      */
     public function declare(): void
     {
@@ -107,9 +118,9 @@ class AMQPExchange
      *                   deleted until no clients are connected to
      *                   it.
      *
-     * @throws AMQPExchangeException On failure.
-     * @throws AMQPChannelException If the channel is not open.
-     * @throws AMQPConnectionException If the connection to the broker was lost.
+     * @throws ExchangeException On failure.
+     * @throws ChannelException If the channel is not open.
+     * @throws ConnectionException If the connection to the broker was lost.
      */
     public function delete(?string $exchangeName = null, ?int $flags = null): void
     {
@@ -119,7 +130,7 @@ class AMQPExchange
      * Get the argument associated with the given key.
      *
      * @param string $argumentName The key to look up.
-     * @throws AMQPExchangeException If key does not exist
+     * @throws ExchangeException If key does not exist
      * @return bool|int|float|string|null
      */
     public function getArgument(string $argumentName)
@@ -175,7 +186,7 @@ class AMQPExchange
     /**
      * Publish a message to an exchange.
      *
-     * Publish a message to the exchange represented by the AMQPExchange object.
+     * Publish a message to the exchange represented by the Exchange object.
      *
      * @param string $message The message to publish.
      * @param string|null $routingKey The optional routing key to which to
@@ -186,9 +197,9 @@ class AMQPExchange
      *                       message_id, user_id, app_id, delivery_mode,
      *                       priority, timestamp, expiration, type
      *                       or reply_to, headers.
-     * @throws AMQPChannelException If the channel is not open.
-     * @throws AMQPConnectionException If the connection to the broker was lost.
-     * @throws AMQPExchangeException On failure.
+     * @throws ChannelException If the channel is not open.
+     * @throws ConnectionException If the connection to the broker was lost.
+     * @throws ExchangeException On failure.
      */
     public function publish(
         string $message,
@@ -229,10 +240,8 @@ class AMQPExchange
     /**
      * Set the flags on an exchange.
      *
-     * @param int $flags A bitmask of flags. This call currently only
-     *                   considers the following flags:
-     *                   AMQP_DURABLE, AMQP_PASSIVE
-     *                   (and AMQP_DURABLE, if librabbitmq version >= 0.5.3)
+     * @param int $flags A bitmask of AMQP_DURABLE, AMQP_PASSIVE,
+     *                   AMQP_AUTODELETE and AMQP_INTERNAL.
      */
     public function setFlags(?int $flags): void
     {
@@ -250,26 +259,26 @@ class AMQPExchange
     /**
      * Set the type of the exchange.
      *
-     * Set the type of the exchange. This can be any of AMQP_EX_TYPE_DIRECT,
-     * AMQP_EX_TYPE_FANOUT, AMQP_EX_TYPE_HEADERS or AMQP_EX_TYPE_TOPIC.
+     * Pass an ExchangeType case, or a string for exchange types added by broker plugins,
+     * e.g. "x-delayed-message".
      *
-     * @param string|null $exchangeType The type of exchange as a string.
+     * @param ExchangeType|string|null $exchangeType The type of exchange.
      */
-    public function setType(?string $exchangeType): void
+    public function setType(ExchangeType|string|null $exchangeType): void
     {
     }
 
     /**
-     * Get the AMQPChannel object in use
+     * Get the Channel object in use
      */
-    public function getChannel(): AMQPChannel
+    public function getChannel(): Channel
     {
     }
 
     /**
-     * Get the AMQPConnection object in use
+     * Get the connection object in use
      */
-    public function getConnection(): AMQPConnection
+    public function getConnection(): AMQPConnection|Connection
     {
     }
 }

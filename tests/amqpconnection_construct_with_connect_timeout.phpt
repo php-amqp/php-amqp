@@ -10,7 +10,7 @@ elseif (getenv("SKIP_SLOW_TESTS")) die('skip slow test and SKIP_SLOW_TESTS is se
 <?php
 try {
     $cnn = new AMQPConnection(array('connect_timeout' => -1.5));
-} catch (AMQPConnectionException $e) {
+} catch (AMQP\Exceptions\ConnectionException $e) {
     echo $e->getMessage(), PHP_EOL;
 }
 
@@ -25,7 +25,7 @@ $start = microtime(true);
 
 try {
     $cnn->connect();
-} catch (AMQPConnectionException $e) {
+} catch (AMQP\Exceptions\ConnectionException $e) {
     echo $e->getMessage(), PHP_EOL;
     $end = microtime(true);
 

@@ -18,5 +18,5 @@ try {
 }
 ?>
 --EXPECT--
-AMQPConnectionException
+AMQP\Exceptions\ConnectionException
 Parameter 'rpcTimeout' must be greater than or equal to zero.

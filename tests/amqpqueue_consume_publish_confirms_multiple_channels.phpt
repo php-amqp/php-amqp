@@ -12,29 +12,29 @@ $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->setReadTimeout(5);
 $cnn->connect();
 
-function declareQueue(AMQPChannel $ch): array {
-    $ex = new AMQPExchange($ch);
+function declareQueue(AMQP\Channel $ch): array {
+    $ex = new AMQP\Exchange($ch);
     $ex->setName('exchange-' . bin2hex(random_bytes(16)));
-    $ex->setType(AMQP_EX_TYPE_FANOUT);
-    $ex->setFlags(AMQP_AUTODELETE);
+    $ex->setType(AMQP\ExchangeType::Fanout);
+    $ex->setFlags(AMQP\Flags\AutoDelete::Flag);
     $ex->declareExchange();
 
-    $q = new AMQPQueue($ch);
-    $q->setFlags(AMQP_EXCLUSIVE);
+    $q = new AMQP\Queue($ch);
+    $q->setFlags(AMQP\Flags\Exclusive::Flag);
     $q->declareQueue();
     $q->bind($ex->getName());
 
     return [$ex, $q];
 }
 
-$consumeChannel = new AMQPChannel($cnn);
+$consumeChannel = new AMQP\Channel($cnn);
 $consumeChannel->confirmSelect();
 $consumeChannel->setPrefetchCount(1);
 [$consumeExchange, $consumeQueue] = declareQueue($consumeChannel);
 
 $publishers = [];
 foreach (['a', 'b'] as $name) {
-    $ch = new AMQPChannel($cnn);
+    $ch = new AMQP\Channel($cnn);
     $ch->confirmSelect();
     [$ex] = declareQueue($ch);
     $publishers[$name] = ['channel' => $ch, 'exchange' => $ex, 'published' => 0];
@@ -56,7 +56,7 @@ for ($i = 0; $i < 3; $i++) {
 $consumeChannel->waitForConfirm(5);
 
 $handled = 0;
-$consumeQueue->consume(function (AMQPEnvelope $envelope, AMQPQueue $queue) use (&$publishers, &$handled) {
+$consumeQueue->consume(function (AMQP\Envelope $envelope, AMQP\Queue $queue) use (&$publishers, &$handled) {
     foreach ($publishers as $name => &$publisher) {
         for ($i = 0; $i < 20; $i++) {
             $publisher['exchange']->publish($envelope->getBody() . ' ' . $i);

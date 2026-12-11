@@ -11,20 +11,20 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$channel = new AMQPChannel($cnn);
+$channel = new AMQP\Channel($cnn);
 
-$exchange = new AMQPExchange($channel);
-$exchange->setType(AMQP_EX_TYPE_DIRECT);
+$exchange = new AMQP\Exchange($channel);
+$exchange->setType(AMQP\ExchangeType::Direct);
 $exchange->setName('');
 
 $cnn->disconnect();
 
 try {
-    $exchange->publish('body', 'rk', AMQP_NOPARAM, ['headers' => ['x-foo' => str_repeat('A', 4096)]]);
+    $exchange->publish('body', 'rk', AMQP\Flags\None::Flag, ['headers' => ['x-foo' => str_repeat('A', 4096)]]);
     echo "no exception\n";
-} catch (AMQPChannelException $e) {
+} catch (AMQP\Exceptions\ChannelException $e) {
     echo get_class($e), ': ', $e->getMessage(), "\n";
 }
 ?>
 --EXPECT--
-AMQPChannelException: Could not publish to exchange. No channel available.
+AMQP\Exceptions\ChannelException: Could not publish to exchange. No channel available.

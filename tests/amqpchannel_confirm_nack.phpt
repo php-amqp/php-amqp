@@ -16,20 +16,20 @@ $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
 // A full queue that rejects new messages makes the broker nack every publish
-function rejectingQueue(AMQPChannel $ch): AMQPQueue
+function rejectingQueue(AMQP\Channel $ch): AMQP\Queue
 {
-    $q = new AMQPQueue($ch);
-    $q->setFlags(AMQP_EXCLUSIVE);
+    $q = new AMQP\Queue($ch);
+    $q->setFlags(AMQP\Flags\Exclusive::Flag);
     $q->setArguments(['x-max-length' => 0, 'x-overflow' => 'reject-publish']);
     $q->declareQueue();
 
     return $q;
 }
 
-$ch1 = new AMQPChannel($cnn);
+$ch1 = new AMQP\Channel($cnn);
 $ch1->confirmSelect();
 $q1 = rejectingQueue($ch1);
-$ex1 = new AMQPExchange($ch1);
+$ex1 = new AMQP\Exchange($ch1);
 
 // Without a nack callback
 $ex1->publish('message', $q1->getName());
@@ -48,10 +48,10 @@ $ch1->setConfirmCallback(
 $ex1->publish('message', $q1->getName());
 $ch1->waitForConfirm(5);
 
-$ch2 = new AMQPChannel($cnn);
+$ch2 = new AMQP\Channel($cnn);
 $ch2->confirmSelect();
 $q2 = rejectingQueue($ch2);
-$ex2 = new AMQPExchange($ch2);
+$ex2 = new AMQP\Exchange($ch2);
 $ch2->setConfirmCallback(
     function () {
         echo 'Unexpected ack', PHP_EOL;
@@ -67,15 +67,15 @@ $ch2->setConfirmCallback(
 $ex2->publish('message', $q2->getName());
 try {
     $ch1->waitForConfirm(1);
-} catch (AMQPException $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), ': ', $e->getMessage(), PHP_EOL;
 }
 echo 'Waiting on channel 2', PHP_EOL;
 $ch2->waitForConfirm(1);
 ?>
 --EXPECT--
-Unhandled basic.nack method from server received. Use AMQPChannel::setConfirmCallback() to process it.
+Unhandled basic.nack method from server received. Use AMQP\Channel::setConfirmCallback() to process it.
 Nacked on channel 1: 2
-AMQPQueueException: Wait timeout exceed
+AMQP\Exceptions\QueueException: Wait timeout exceed
 Waiting on channel 2
 Nacked on channel 2: 1

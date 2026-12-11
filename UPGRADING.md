@@ -1,3 +1,247 @@
+# Changes in 3.0.0
+
+## PHP 8.3 or later is required
+
+Support for PHP 7.4, 8.0, 8.1 and 8.2 has been removed.
+
+## Classes moved into the `AMQP` namespace
+
+All classes moved into the `AMQP` namespace. The old names remain as aliases of the same classes, so `instanceof`,
+type declarations and `catch` blocks keep working with either name. The aliases are deprecated and will be removed in
+4.0.
+
+Three old classes are not aliases but separate, deprecated classes keeping their 2.x API:
+
+- `AMQPConnection`, see [New connection API](#new-connection-api).
+- `AMQPQueue` and `AMQPExchange`, which keep taking and returning `int` flags. `AMQP\Queue` and `AMQP\Exchange` take
+  the [flag enums](#flags) instead. An `AMQPQueue` is not an `AMQP\Queue`, so code passing queues or exchanges
+  between functions needs to move to the new names together.
+
+| Old name                  | New name                              |
+|---------------------------|---------------------------------------|
+| `AMQPBasicProperties`     | `AMQP\BasicProperties`                |
+| `AMQPChannel`             | `AMQP\Channel`                        |
+| `AMQPChannelException`    | `AMQP\Exceptions\ChannelException`    |
+| `AMQPConnectionException` | `AMQP\Exceptions\ConnectionException` |
+| `AMQPConnectionIO`        | `AMQP\ConnectionIO`                   |
+| `AMQPDecimal`             | `AMQP\Values\Decimal`                 |
+| `AMQPEnvelope`            | `AMQP\Envelope`                       |
+| `AMQPEnvelopeException`   | `AMQP\Exceptions\EnvelopeException`   |
+| `AMQPException`           | `AMQP\Exceptions\Exception`           |
+| `AMQPExchange`            | `AMQP\Exchange` (separate class)      |
+| `AMQPExchangeException`   | `AMQP\Exceptions\ExchangeException`   |
+| `AMQPQueue`               | `AMQP\Queue` (separate class)         |
+| `AMQPQueueException`      | `AMQP\Exceptions\QueueException`      |
+| `AMQPTimestamp`           | `AMQP\Values\Timestamp`               |
+| `AMQPValue`               | `AMQP\Values\Value`                   |
+| `AMQPValueException`      | `AMQP\Exceptions\ValueException`      |
+
+Code using an old name raises `E_DEPRECATED` when it is compiled, e.g. "Class AMQPQueue is deprecated, use AMQP\Queue
+instead". The check covers `new`, `catch`, `instanceof`, type declarations, `extends`/`implements`, `::class`, static
+access and `use` imports. Names built at runtime (`new $class`, `class_exists('AMQPQueue')`) are not detected.
+Set `amqp.deprecate_aliases=0` to silence the warnings while migrating.
+
+The warning is raised once per compilation. With opcache, cached files do not compile again, so the warning only shows
+on the first request after a cache reset unless `opcache.record_warnings=1` is set.
+
+## Automated migration with Rector
+
+[`php-amqp/rector-amqp`](https://github.com/php-amqp/rector-amqp) provides a [Rector](https://getrector.com) set
+renaming the deprecated classes and replacing the deprecated global constants with the flag enums and enums:
+
+```shell
+composer require --dev php-amqp/rector-amqp
+```
+
+```php
+use PhpAmqp\Rector\Set\AmqpSetList;
+
+return RectorConfig::configure()
+    ->withPaths([__DIR__ . '/src'])
+    ->withSets([AmqpSetList::AMQP_30]);
+```
+
+Flag constants passed directly to a method taking flags become flag enums, e.g.
+`$queue->setFlags(AMQP_DURABLE | AMQP_EXCLUSIVE)` becomes `$queue->setFlags(Durable::Flag | Exclusive::Flag)`, and
+`null` flags become `None::Flag`. Rector leaves flag constants used as ints alone, e.g. assigned to a variable first or
+combined with `AMQP_IMMEDIATE`, and cannot rewrite code using the `int` returned by `getFlags()`. Since it renames
+`AMQPQueue` and `AMQPExchange` too, review these places by hand: the deprecation warning of the remaining constants
+points to them. Enum constants become the backing value of the case (`AMQP\ExchangeType::Topic->value`), which works
+everywhere the constant did. Drop `->value` where a method accepts the enum.
+
+### Breaking: class names in output
+
+`get_class()`, `::class` on an instance, `var_dump()`, `var_export()`, reflection and error messages report the new
+names, e.g. `get_class($e)` returns `AMQP\Exceptions\QueueException` instead of `AMQPQueueException`. Code comparing
+class name strings needs to be updated, `instanceof` checks do not.
+
+### Serialization
+
+`AMQP\BasicProperties`, `AMQP\Envelope`, `AMQP\Values\Decimal` and `AMQP\Values\Timestamp` implement
+`__serialize()` and `__unserialize()`. Their properties are written under plain names such as `contentType`, so the
+format does not depend on class names. Objects serialized by 2.x unserialize into the new classes with their values.
+
+A subclass's own properties are serialized as PHP does. Its `__wakeup()` is still called after unserializing, unless it
+overrides `__unserialize()`. Since PHP calls `__unserialize()` one object at a time, `__wakeup()` sees the objects
+nested in its own, but not yet another `AMQP\BasicProperties` or `AMQP\Envelope` containing it, which is only
+possible through a mutable object in between. A public property of a subclass named like a property of these classes,
+e.g. `$body`, makes `serialize()` throw an `Error`.
+
+### Breaking: readonly value classes
+
+`AMQP\BasicProperties`, `AMQP\Envelope`, `AMQP\Values\Decimal` and `AMQP\Values\Timestamp` are readonly classes:
+
+- A subclass, also of `AMQPBasicProperties` or `AMQPEnvelope`, has to be declared `readonly` itself, otherwise it fails
+  with a fatal error when the class is declared. Its properties are readonly as well.
+- Dynamic properties throw an `Error`.
+- Calling `__construct()` on an already constructed object throws an `Error`.
+
+## New connection API
+
+`AMQPConnection` mixes configuration and the connection itself, and its setters only take effect when reconnecting.
+It is deprecated in favor of three classes:
+
+- `AMQP\ConnectionInfo`: an immutable description of a connection, created with `ConnectionInfo::parse()` from an
+  `amqp://` or `amqps://` URI or with `ConnectionInfo::create()` from an array. Settings are read from public readonly
+  properties and changed with methods of the same name, which return a copy.
+- `AMQP\ConnectionPool`: turns `ConnectionInfo` into connections. Connecting again with equal info returns the open
+  connection. Persistent connections are requested with `ConnectionInfo::persistent(true)` instead of `pconnect()`.
+- `AMQP\Connection`: an open connection. Only its timeouts can be adjusted.
+
+```php
+use AMQP\Channel;
+use AMQP\ConnectionInfo;
+use AMQP\ConnectionPool;
+
+$pool = new ConnectionPool();
+$connection = $pool->connect(ConnectionInfo::parse('amqp://guest:guest@localhost/%2F?heartbeat=30'));
+$channel = new Channel($connection);
+```
+
+`AMQP\Channel` accepts both `AMQPConnection` and `AMQP\Connection`. Therefore `getConnection()` of `AMQP\Channel`,
+`AMQP\Exchange` and `AMQP\Queue` now returns `AMQPConnection|AMQP\Connection`.
+
+| `AMQPConnection`                                        | `AMQP\ConnectionInfo`                     |
+|---------------------------------------------------------|-------------------------------------------|
+| `host`, `setHost()`                                     | `host`, `host()`                          |
+| `port`, `setPort()`                                     | `port`, `port()`                          |
+| `vhost`, `setVhost()`                                   | `vhost`, `vhost()`                        |
+| `login`, `setLogin()`                                   | `login`, `login()`                        |
+| `password`, `setPassword()`                             | `password`, `password()`                  |
+| `connect_timeout`                                       | `connectTimeout`, `connectTimeout()`      |
+| `read_timeout`, `setReadTimeout()`                      | `readTimeout`, `readTimeout()`            |
+| `write_timeout`, `setWriteTimeout()`                    | `writeTimeout`, `writeTimeout()`          |
+| `rpc_timeout`, `setRpcTimeout()`                        | `rpcTimeout`, `rpcTimeout()`              |
+| `heartbeat`                                             | `heartbeatInterval`, `heartbeatInterval()` |
+| `frame_max`                                             | `maximumFrameSize`, `maximumFrameSize()`  |
+| `channel_max`                                           | `maximumChannelCount`, `maximumChannelCount()` |
+| `connection_name`, `setConnectionName()`                | `connectionName`, `connectionName()`      |
+| `sasl_method`, `setSaslMethod()`                        | `saslMethod`, `saslMethod()`              |
+| `cacert`, `setCACert()`                                 | `tlsCaCertificate`, `tlsCaCertificate()`  |
+| `default_ca`, `enableDefaultCa()`                       | `tlsDefaultCaCertificates`, `tlsDefaultCaCertificates()` |
+| `cert`, `setCert()`                                     | `tlsClientCertificate`, `tlsClientCertificate()` |
+| `key`, `setKey()`                                       | `tlsClientCertificateKey`, `tlsClientCertificateKey()` |
+| `verify`, `setVerify()`                                 | `tlsVerification`, `tlsVerification()`    |
+| `pconnect()`                                            | `persistent`, `persistent()`              |
+
+| `AMQPConnection`                                        | `AMQP\ConnectionPool` and `AMQP\Connection` |
+|---------------------------------------------------------|----------------------------------------------|
+| `connect()`, `pconnect()`                               | `ConnectionPool::connect()`                  |
+| `disconnect()`, `pdisconnect()`                         | `ConnectionPool::disconnect()`               |
+| `reconnect()`, `preconnect()`                           | `ConnectionPool::connect()` after `disconnect()` |
+| `isConnected()`                                         | `Connection::isConnected()`                  |
+| `setReadTimeout()` while connected                      | `Connection::adjustReadTimeout()`            |
+| `setWriteTimeout()` while connected                     | `Connection::adjustWriteTimeout()`           |
+| `setRpcTimeout()` while connected                       | `Connection::adjustRpcTimeout()`             |
+| `getUsedChannels()`, `getMaxChannels()`, `getMaxFrameSize()`, `getHeartbeatInterval()` | the same methods of `Connection` |
+| `io()`                                                  | `Connection::io()`                           |
+
+## Enums
+
+- `AMQP\ExchangeType` replaces the `AMQP_EX_TYPE_*` constants. `AMQP\Exchange::setType()` accepts a case or, for
+  exchange types of broker plugins, a string.
+- `AMQP\DeliveryMode` replaces the `AMQP_DELIVERY_MODE_*` constants. The `AMQP\BasicProperties` constructor and the
+  `delivery_mode` attribute of `AMQP\Exchange::publish()` accept a case or an int.
+- `AMQP\SaslMethod` replaces the `AMQP_SASL_METHOD_*` constants in `AMQP\ConnectionInfo`.
+
+### Breaking: subclasses overriding `setType()`
+
+`AMQP\Exchange::setType()` and `AMQPExchange::setType()` widened their parameter type to accept the enum:
+
+```diff
+- public function setType(?string $exchangeType): void
++ public function setType(\AMQP\ExchangeType|string|null $exchangeType): void
+```
+
+A subclass overriding `setType()` with the 2.x signature fails with a fatal error when the class is declared, since a
+parameter type cannot be narrower than the parent's. Update the override before deploying 3.0:
+
+```php
+class MyExchange extends \AMQPExchange
+{
+    public function setType(\AMQP\ExchangeType|string|null $exchangeType): void
+    {
+        parent::setType($exchangeType);
+    }
+}
+```
+
+No other method of the classes existing in 2.x changed its signature in a way that breaks subclasses; constructors are
+exempt from signature checks. Subclasses of `AMQPQueue` and `AMQPExchange` keep the `int` flags API.
+
+## Flags
+
+`AMQP\Queue` and `AMQP\Exchange` take flags as enums in the `AMQP\Flags` namespace instead of `int` bitmasks. Each flag
+is an enum with the single case `Flag`, combined with `|`:
+
+```php
+use AMQP\Flags\{AutoAck, Durable, Exclusive, Requeue};
+
+$queue->setFlags(Durable::Flag | Exclusive::Flag);
+$queue->consume($callback, AutoAck::Flag);
+$queue->nack($envelope->getDeliveryTag(), Requeue::Flag);
+```
+
+| 2.x constant         | Flag          | Accepted by                                              |
+|----------------------|---------------|----------------------------------------------------------|
+| `AMQP_NOPARAM`       | `None`        | every method taking flags, the default                   |
+| `AMQP_DURABLE`       | `Durable`     | `Queue::setFlags()`, `Exchange::setFlags()`              |
+| `AMQP_PASSIVE`       | `Passive`     | `Queue::setFlags()`, `Exchange::setFlags()`              |
+| `AMQP_AUTODELETE`    | `AutoDelete`  | `Queue::setFlags()`, `Exchange::setFlags()`              |
+| `AMQP_EXCLUSIVE`     | `Exclusive`   | `Queue::setFlags()`                                      |
+| `AMQP_INTERNAL`      | `Internal`    | `Exchange::setFlags()`                                   |
+| `AMQP_AUTOACK`       | `AutoAck`     | `Queue::consume()`, `Queue::get()`                       |
+| `AMQP_NOLOCAL`       | `NoLocal`     | `Queue::consume()`                                       |
+| `AMQP_JUST_CONSUME`  | `JustConsume` | `Queue::consume()`                                       |
+| `AMQP_NB_CONSUME`    | `NonBlocking` | `Queue::consume()`                                       |
+| `AMQP_MULTIPLE`      | `Multiple`    | `Queue::ack()`, `Queue::nack()`                          |
+| `AMQP_REQUEUE`       | `Requeue`     | `Queue::nack()`, `Queue::reject()`                       |
+| `AMQP_IFUNUSED`      | `IfUnused`    | `Queue::delete()`, `Exchange::delete()`                  |
+| `AMQP_IFEMPTY`       | `IfEmpty`     | `Queue::delete()`                                        |
+| `AMQP_MANDATORY`     | `Mandatory`   | `Exchange::publish()`                                    |
+| `AMQP_IMMEDIATE`     | -             | RabbitMQ rejects it since 3.0                            |
+| `AMQP_NOWAIT`        | -             | never used by the extension                              |
+
+Each method declares an interface listing its flags, e.g. `setFlags(QueueFlags $flags = None::Flag)`, `nack(int
+$deliveryTag, NackFlags $flags = None::Flag)`. Passing a flag a method does not accept is a `TypeError`.
+
+- `|` combines flags into an object implementing the interfaces of all methods accepting all of them. Combining flags
+  no method accepts together, e.g. `Durable::Flag | AutoAck::Flag`, throws a `TypeError`.
+- `&` keeps the flags set on both sides, `^` the flags set on one side only. `~` inverts flags, only to remove flags with
+  `&`: `$flags &= ~Exclusive::Flag`.
+- `None::Flag`, also the result of a combination without flags left, is false in a boolean context, every other flag is
+  true. `if ($flags & Durable::Flag)` works like it did with ints, `$flags->has(Durable::Flag)` reads better.
+- Every combination of flags is a single object, so equal combinations are identical: `(Durable::Flag | Exclusive::Flag)
+  === (Exclusive::Flag | Durable::Flag)`.
+- `getFlags()` returns the flags, `None::Flag` when none is set, never `null` or an `int`. Methods do not accept `null`
+  or `int` flags.
+- Without flags, `AMQP\Queue::get()` and `AMQP\Queue::consume()` do not acknowledge automatically. The
+  `amqp.auto_ack` INI setting only applies to `AMQPQueue`.
+
+The global constants replaced by enums and flags keep their values but are deprecated: using one raises
+`E_DEPRECATED` ("Constant AMQP_DURABLE is deprecated"). `AMQP_EXTENSION_VERSION*`, `AMQP_OS_SOCKET_TIMEOUT_ERRNO` and
+`PHP_AMQP_MAX_CHANNELS` are not deprecated.
+
 # Breaking changes in 2.0.0
 
 ## `AMQPBasicProperties` breaking changes
@@ -153,7 +397,6 @@
 
 ```
 
-
 ## `AMQPConnection` breaking changes
 
 ### Change in semantics
@@ -282,7 +525,6 @@
 
 ```
 
-
 ## `AMQPDecimal` breaking changes
 
 ### Public method type changes
@@ -325,7 +567,6 @@
 + hasHeader(string $headerName): bool
 
 ```
-
 
 ## `AMQPEnvelopeException` breaking changes
 
@@ -422,7 +663,6 @@
 + hasArgument(string $argumentName): bool
 
 ```
-
 
 ## `AMQPQueue` breaking changes
 
@@ -535,7 +775,6 @@
 
 ```
 
-
 ## `AMQPTimestamp` breaking changes
 
 ### Public constant changes
@@ -551,7 +790,6 @@
 + const MAX = 1.8446744073709552E+19
 
 ```
-
 
 ### Public method type changes
 

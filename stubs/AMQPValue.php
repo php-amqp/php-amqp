@@ -1,12 +1,16 @@
 <?php
 
-/**
- * Interface representing AMQP values
- */
-interface AMQPValue
-{
+use AMQP\Values\Value;
+
+class_alias(Value::class, 'AMQPValue');
+
+if (false) {
     /**
-     * @return bool|int|float|string|null|array|AMQPValue|AMQPDecimal|AMQPTimestamp
+     * @template-covariant T of bool|int|float|string|null|array<array-key, mixed>|Value
+     * @extends Value<T>
+     * @deprecated 3.0.0 Use AMQP\Values\Value instead, the alias will be removed in 4.0
      */
-    public function toAmqpValue();
+    interface AMQPValue extends Value
+    {
+    }
 }

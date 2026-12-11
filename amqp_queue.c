@@ -29,11 +29,7 @@
 #include "zend_exceptions.h"
 
 #ifdef PHP_WIN32
-    #if PHP_VERSION_ID >= 80000
-        #include <stdint.h>
-    #else
-        #include "win32/php_stdint.h"
-    #endif
+    #include <stdint.h>
     #include "win32/signal.h"
 #else
     #include <signal.h>
@@ -54,6 +50,7 @@
 #endif
 
 #include "php_amqp.h"
+#include "amqp_deprecated_aliases.h"
 #include "amqp_envelope.h"
 #include "amqp_envelope_exception.h"
 #include "amqp_connection.h"
@@ -61,13 +58,22 @@
 #include "amqp_connection.h"
 #include "amqp_envelope.h"
 #include "amqp_queue.h"
+#include "amqp_flags.h"
 #include "amqp_type.h"
 #include "amqp_value.h"
 #include "amqp_decimal.h"
 #include "amqp_timestamp.h"
 
 zend_class_entry *amqp_queue_class_entry;
-#define this_ce amqp_queue_class_entry
+zend_class_entry *amqp_queue_legacy_class_entry;
+
+/* The class declaring the private properties of a queue, also for subclasses */
+static zend_always_inline zend_class_entry *php_amqp_queue_class(zval *queue)
+{
+    return instanceof_function(Z_OBJCE_P(queue), amqp_queue_legacy_class_entry) ? amqp_queue_legacy_class_entry
+                                                                                : amqp_queue_class_entry;
+}
+#define this_ce php_amqp_queue_class(getThis())
 
 /* Queue names may contain any byte, so pass their length rather than relying on NUL termination */
 #define PHP_AMQP_QUEUE_NAME_BYTES()                                                                                    \
@@ -115,16 +121,16 @@ static PHP_METHOD(amqp_queue_class, __construct)
 
     ZVAL_UNDEF(&arguments);
     array_init(&arguments);
-    zend_update_property(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("arguments"), &arguments);
+    zend_update_property(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("arguments"), &arguments);
     zval_ptr_dtor(&arguments);
 
     channel_resource = PHP_AMQP_GET_CHANNEL_RESOURCE(channelObj);
     PHP_AMQP_VERIFY_CHANNEL_RESOURCE(channel_resource, "Could not create queue.");
 
-    zend_update_property(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("channel"), channelObj);
+    zend_update_property(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("channel"), channelObj);
     zend_update_property(
         this_ce,
-        PHP_AMQP_COMPAT_OBJ_P(getThis()),
+        Z_OBJ_P(getThis()),
         ZEND_STRL("connection"),
         PHP_AMQP_READ_OBJ_PROP(amqp_channel_class_entry, channelObj, "connection")
     );
@@ -171,20 +177,18 @@ static PHP_METHOD(amqp_queue_class, setName)
     }
 
     /* Set the queue name */
-    zend_update_property_stringl(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("name"), name, name_len);
+    zend_update_property_stringl(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("name"), name, name_len);
 }
 /* }}} */
 
 
-/* {{{ proto AMQPQueue::getFlags()
+/* {{{ proto AMQP\Queue::getFlags()
 Get the queue parameters */
-static PHP_METHOD(amqp_queue_class, getFlags)
+static zend_long php_amqp_queue_flags(INTERNAL_FUNCTION_PARAMETERS)
 {
     zval rv;
 
-    zend_long flags = 0;
-
-    PHP_AMQP_NOPARAMS()
+    zend_long flags = AMQP_NOPARAM;
 
     if (PHP_AMQP_READ_THIS_PROP_BOOL("passive")) {
         flags |= AMQP_PASSIVE;
@@ -202,14 +206,52 @@ static PHP_METHOD(amqp_queue_class, getFlags)
         flags |= AMQP_AUTODELETE;
     }
 
-    RETURN_LONG(flags);
+    return flags;
+}
+
+static PHP_METHOD(amqp_queue_class, getFlags)
+{
+    PHP_AMQP_NOPARAMS()
+
+    php_amqp_flags_from_long(return_value, php_amqp_queue_flags(INTERNAL_FUNCTION_PARAM_PASSTHRU));
+}
+
+static PHP_METHOD(amqp_queue_legacy_class, getFlags)
+{
+    PHP_AMQP_NOPARAMS()
+
+    RETURN_LONG(php_amqp_queue_flags(INTERNAL_FUNCTION_PARAM_PASSTHRU));
 }
 /* }}} */
 
 
-/* {{{ proto AMQPQueue::setFlags(long bitmask)
+/* {{{ proto AMQP\Queue::setFlags(AMQP\Flags\QueueFlags flags)
 Set the queue parameters */
+static void php_amqp_queue_set_flags(INTERNAL_FUNCTION_PARAMETERS, zend_long flags)
+{
+    flags = flags & PHP_AMQP_QUEUE_FLAGS;
+
+    zend_update_property_bool(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("passive"), IS_PASSIVE(flags));
+    zend_update_property_bool(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("durable"), IS_DURABLE(flags));
+    zend_update_property_bool(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("exclusive"), IS_EXCLUSIVE(flags));
+    zend_update_property_bool(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("autoDelete"), IS_AUTODELETE(flags));
+}
+
 static PHP_METHOD(amqp_queue_class, setFlags)
+{
+    zval *flags = NULL;
+
+    if (zend_parse_parameters(ZEND_NUM_ARGS(), "|O", &flags, amqp_queue_flags_interface) == FAILURE) {
+        RETURN_THROWS();
+    }
+
+    php_amqp_queue_set_flags(
+        INTERNAL_FUNCTION_PARAM_PASSTHRU,
+        flags ? php_amqp_flags_to_long(Z_OBJ_P(flags)) : AMQP_NOPARAM
+    );
+}
+
+static PHP_METHOD(amqp_queue_legacy_class, setFlags)
 {
     zend_long flags = AMQP_NOPARAM;
     bool flags_is_null = 1;
@@ -218,12 +260,7 @@ static PHP_METHOD(amqp_queue_class, setFlags)
         RETURN_THROWS();
     }
 
-    flags = flags & PHP_AMQP_QUEUE_FLAGS;
-
-    zend_update_property_bool(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("passive"), IS_PASSIVE(flags));
-    zend_update_property_bool(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("durable"), IS_DURABLE(flags));
-    zend_update_property_bool(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("exclusive"), IS_EXCLUSIVE(flags));
-    zend_update_property_bool(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("autoDelete"), IS_AUTODELETE(flags));
+    php_amqp_queue_set_flags(INTERNAL_FUNCTION_PARAM_PASSTHRU, flags);
 }
 /* }}} */
 
@@ -287,7 +324,7 @@ static PHP_METHOD(amqp_queue_class, setArguments)
         RETURN_THROWS();
     }
 
-    zend_update_property(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("arguments"), zvalArguments);
+    zend_update_property(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("arguments"), zvalArguments);
 }
 /* }}} */
 
@@ -328,8 +365,8 @@ static PHP_METHOD(amqp_queue_class, setArgument)
         err:
             zend_throw_exception(
                 amqp_queue_exception_class_entry,
-                "The value parameter must be of type bool, int, double, string, null, array, AMQPTimestamp, "
-                "AMQPDecimal, or an implementation of AMQPValue.",
+                "The value parameter must be of type bool, int, double, string, null, array, AMQP\\Values\\Timestamp, "
+                "AMQP\\Values\\Decimal, or an implementation of AMQP\\Values\\Value.",
                 0
             );
             return;
@@ -416,7 +453,7 @@ static PHP_METHOD(amqp_queue_class, declareQueue)
     /* Set the queue name, in case it is an autogenerated queue name */
     zend_update_property_stringl(
         this_ce,
-        PHP_AMQP_COMPAT_OBJ_P(getThis()),
+        Z_OBJ_P(getThis()),
         ZEND_STRL("name"),
         (const char *) r->queue.bytes,
         r->queue.len
@@ -503,20 +540,13 @@ static PHP_METHOD(amqp_queue_class, bind)
 read messages from queue
 return array (messages)
 */
-static PHP_METHOD(amqp_queue_class, get)
+static void php_amqp_queue_get(INTERNAL_FUNCTION_PARAMETERS, zend_long flags)
 {
     zval rv;
 
     amqp_channel_resource *channel_resource;
 
     zval message;
-
-    zend_long flags = zend_ini_long_literal("amqp.auto_ack") ? AMQP_AUTOACK : AMQP_NOPARAM;
-    bool flags_is_null = 1;
-
-    if (zend_parse_parameters(ZEND_NUM_ARGS(), "|l!", &flags, &flags_is_null) == FAILURE) {
-        RETURN_THROWS();
-    }
 
     channel_resource = PHP_AMQP_GET_CHANNEL_RESOURCE(PHP_AMQP_READ_THIS_PROP("channel"));
     PHP_AMQP_VERIFY_CHANNEL_RESOURCE(channel_resource, "Could not get messages from queue.");
@@ -581,13 +611,43 @@ static PHP_METHOD(amqp_queue_class, get)
     RETVAL_ZVAL(&message, 1, 0);
     zval_ptr_dtor(&message);
 }
+
+static PHP_METHOD(amqp_queue_class, get)
+{
+    zval *flags = NULL;
+
+    if (zend_parse_parameters(ZEND_NUM_ARGS(), "|O", &flags, amqp_get_flags_interface) == FAILURE) {
+        RETURN_THROWS();
+    }
+
+    php_amqp_queue_get(INTERNAL_FUNCTION_PARAM_PASSTHRU, flags ? php_amqp_flags_to_long(Z_OBJ_P(flags)) : AMQP_NOPARAM);
+}
+
+static PHP_METHOD(amqp_queue_legacy_class, get)
+{
+    zend_long flags = zend_ini_long_literal("amqp.auto_ack") ? AMQP_AUTOACK : AMQP_NOPARAM;
+    bool flags_is_null = 1;
+
+    if (zend_parse_parameters(ZEND_NUM_ARGS(), "|l!", &flags, &flags_is_null) == FAILURE) {
+        RETURN_THROWS();
+    }
+
+    php_amqp_queue_get(INTERNAL_FUNCTION_PARAM_PASSTHRU, flags);
+}
 /* }}} */
 
 
 /* {{{ proto array AMQPQueue::consume([callback, flags = <bitmask>, consumer_tag]);
 consume the message
 */
-static PHP_METHOD(amqp_queue_class, consume)
+static void php_amqp_queue_consume(
+    INTERNAL_FUNCTION_PARAMETERS,
+    zend_fcall_info fci,
+    zend_fcall_info_cache fci_cache,
+    zend_long flags,
+    char *consumer_tag,
+    size_t consumer_tag_len
+)
 {
     zval rv;
 
@@ -598,28 +658,7 @@ static PHP_METHOD(amqp_queue_class, consume)
     amqp_channel_resource *channel_resource;
     amqp_channel_resource *current_channel_resource;
 
-    zend_fcall_info fci = empty_fcall_info;
-    zend_fcall_info_cache fci_cache = empty_fcall_info_cache;
-
     amqp_table_t *arguments;
-
-    char *consumer_tag = NULL;
-    size_t consumer_tag_len = 0;
-    zend_long flags = zend_ini_long_literal("amqp.auto_ack") ? AMQP_AUTOACK : AMQP_NOPARAM;
-    bool flags_is_null = 1;
-
-    if (zend_parse_parameters(
-            ZEND_NUM_ARGS(),
-            "|f!l!s!",
-            &fci,
-            &fci_cache,
-            &flags,
-            &flags_is_null,
-            &consumer_tag,
-            &consumer_tag_len
-        ) == FAILURE) {
-        RETURN_THROWS();
-    }
 
     zval *channel_zv = PHP_AMQP_READ_THIS_PROP("channel");
     if (EG(exception)) {
@@ -629,8 +668,7 @@ static PHP_METHOD(amqp_queue_class, consume)
     PHP_AMQP_VERIFY_CHANNEL_RESOURCE(channel_resource, "Could not get channel.");
     uint64_t generation = channel_resource->generation;
 
-    zval *consumers =
-        zend_read_property(amqp_channel_class_entry, PHP_AMQP_COMPAT_OBJ_P(channel_zv), ZEND_STRL("consumers"), 0, &rv);
+    zval *consumers = zend_read_property(amqp_channel_class_entry, Z_OBJ_P(channel_zv), ZEND_STRL("consumers"), 0, &rv);
 
     if (IS_ARRAY != Z_TYPE_P(consumers)) {
         zend_throw_exception(
@@ -703,7 +741,7 @@ static PHP_METHOD(amqp_queue_class, consume)
         /* Set the consumer tag name, in case it is an autogenerated consumer tag name */
         zend_update_property_stringl(
             this_ce,
-            PHP_AMQP_COMPAT_OBJ_P(getThis()),
+            Z_OBJ_P(getThis()),
             ZEND_STRL("consumerTag"),
             (const char *) r->consumer_tag.bytes,
             (size_t) r->consumer_tag.len
@@ -721,11 +759,7 @@ static PHP_METHOD(amqp_queue_class, consume)
     /* With AMQP_NB_CONSUME the zero timeval only bounds the wait for the next basic.deliver frame. Once a delivery
      * started, librabbitmq reads its header and body frames to completion. */
     if (!(AMQP_NB_CONSUME & flags)) {
-        double read_timeout = PHP_AMQP_READ_OBJ_PROP_DOUBLE(
-            amqp_connection_class_entry,
-            PHP_AMQP_READ_THIS_PROP("connection"),
-            "readTimeout"
-        );
+        double read_timeout = channel_resource->connection_resource->read_timeout;
 
         if (read_timeout > 0) {
             tv.tv_sec = (long int) read_timeout;
@@ -862,13 +896,8 @@ static PHP_METHOD(amqp_queue_class, consume)
         ZVAL_UNDEF(&current_channel_zv);
         ZVAL_OBJ(&current_channel_zv, &current_channel_resource->parent->zo);
 
-        consumers = zend_read_property(
-            amqp_channel_class_entry,
-            PHP_AMQP_COMPAT_OBJ_P(&current_channel_zv),
-            ZEND_STRL("consumers"),
-            0,
-            &rv
-        );
+        consumers =
+            zend_read_property(amqp_channel_class_entry, Z_OBJ_P(&current_channel_zv), ZEND_STRL("consumers"), 0, &rv);
 
         if (IS_ARRAY != Z_TYPE_P(consumers)) {
             zend_throw_exception(
@@ -931,13 +960,13 @@ static PHP_METHOD(amqp_queue_class, consume)
             object_init_ex(&exception, amqp_envelope_exception_class_entry);
             zend_update_property_string(
                 zend_ce_exception,
-                PHP_AMQP_COMPAT_OBJ_P(&exception),
+                Z_OBJ_P(&exception),
                 ZEND_STRL("message"),
                 "Orphaned envelope"
             );
             zend_update_property(
                 amqp_envelope_exception_class_entry,
-                PHP_AMQP_COMPAT_OBJ_P(&exception),
+                Z_OBJ_P(&exception),
                 ZEND_STRL("envelope"),
                 &message
             );
@@ -994,25 +1023,73 @@ static PHP_METHOD(amqp_queue_class, consume)
         }
     }
 }
+
+static PHP_METHOD(amqp_queue_class, consume)
+{
+    zend_fcall_info fci = empty_fcall_info;
+    zend_fcall_info_cache fci_cache = empty_fcall_info_cache;
+    zval *flags = NULL;
+    char *consumer_tag = NULL;
+    size_t consumer_tag_len = 0;
+
+    if (zend_parse_parameters(
+            ZEND_NUM_ARGS(),
+            "|f!Os!",
+            &fci,
+            &fci_cache,
+            &flags,
+            amqp_consume_flags_interface,
+            &consumer_tag,
+            &consumer_tag_len
+        ) == FAILURE) {
+        RETURN_THROWS();
+    }
+
+    php_amqp_queue_consume(
+        INTERNAL_FUNCTION_PARAM_PASSTHRU,
+        fci,
+        fci_cache,
+        flags ? php_amqp_flags_to_long(Z_OBJ_P(flags)) : AMQP_NOPARAM,
+        consumer_tag,
+        consumer_tag_len
+    );
+}
+
+static PHP_METHOD(amqp_queue_legacy_class, consume)
+{
+    zend_fcall_info fci = empty_fcall_info;
+    zend_fcall_info_cache fci_cache = empty_fcall_info_cache;
+    char *consumer_tag = NULL;
+    size_t consumer_tag_len = 0;
+    zend_long flags = zend_ini_long_literal("amqp.auto_ack") ? AMQP_AUTOACK : AMQP_NOPARAM;
+    bool flags_is_null = 1;
+
+    if (zend_parse_parameters(
+            ZEND_NUM_ARGS(),
+            "|f!l!s!",
+            &fci,
+            &fci_cache,
+            &flags,
+            &flags_is_null,
+            &consumer_tag,
+            &consumer_tag_len
+        ) == FAILURE) {
+        RETURN_THROWS();
+    }
+
+    php_amqp_queue_consume(INTERNAL_FUNCTION_PARAM_PASSTHRU, fci, fci_cache, flags, consumer_tag, consumer_tag_len);
+}
 /* }}} */
 
 
 /* {{{ proto int AMQPQueue::ack(long deliveryTag, [bit flags=AMQP_NOPARAM]);
 	acknowledge the message
 */
-static PHP_METHOD(amqp_queue_class, ack)
+static void php_amqp_queue_ack(INTERNAL_FUNCTION_PARAMETERS, zend_long deliveryTag, zend_long flags)
 {
     zval rv;
 
     amqp_channel_resource *channel_resource;
-
-    zend_long deliveryTag = 0;
-    zend_long flags = AMQP_NOPARAM;
-    bool flags_is_null = 1;
-
-    if (zend_parse_parameters(ZEND_NUM_ARGS(), "l|l!", &deliveryTag, &flags, &flags_is_null) == FAILURE) {
-        RETURN_THROWS();
-    }
 
     channel_resource = PHP_AMQP_GET_CHANNEL_RESOURCE(PHP_AMQP_READ_THIS_PROP("channel"));
     PHP_AMQP_VERIFY_CHANNEL_RESOURCE(channel_resource, "Could not ack message.");
@@ -1043,18 +1120,25 @@ static PHP_METHOD(amqp_queue_class, ack)
         return;
     }
 }
-/* }}} */
 
-
-/* {{{ proto int AMQPQueue::nack(long deliveryTag, [bit flags=AMQP_NOPARAM]);
-	acknowledge the message
-*/
-static PHP_METHOD(amqp_queue_class, nack)
+static PHP_METHOD(amqp_queue_class, ack)
 {
-    zval rv;
+    zend_long deliveryTag = 0;
+    zval *flags = NULL;
 
-    amqp_channel_resource *channel_resource;
+    if (zend_parse_parameters(ZEND_NUM_ARGS(), "l|O", &deliveryTag, &flags, amqp_ack_flags_interface) == FAILURE) {
+        RETURN_THROWS();
+    }
 
+    php_amqp_queue_ack(
+        INTERNAL_FUNCTION_PARAM_PASSTHRU,
+        deliveryTag,
+        flags ? php_amqp_flags_to_long(Z_OBJ_P(flags)) : AMQP_NOPARAM
+    );
+}
+
+static PHP_METHOD(amqp_queue_legacy_class, ack)
+{
     zend_long deliveryTag = 0;
     zend_long flags = AMQP_NOPARAM;
     bool flags_is_null = 1;
@@ -1062,6 +1146,20 @@ static PHP_METHOD(amqp_queue_class, nack)
     if (zend_parse_parameters(ZEND_NUM_ARGS(), "l|l!", &deliveryTag, &flags, &flags_is_null) == FAILURE) {
         RETURN_THROWS();
     }
+
+    php_amqp_queue_ack(INTERNAL_FUNCTION_PARAM_PASSTHRU, deliveryTag, flags);
+}
+/* }}} */
+
+
+/* {{{ proto int AMQPQueue::nack(long deliveryTag, [bit flags=AMQP_NOPARAM]);
+	acknowledge the message
+*/
+static void php_amqp_queue_nack(INTERNAL_FUNCTION_PARAMETERS, zend_long deliveryTag, zend_long flags)
+{
+    zval rv;
+
+    amqp_channel_resource *channel_resource;
 
     channel_resource = PHP_AMQP_GET_CHANNEL_RESOURCE(PHP_AMQP_READ_THIS_PROP("channel"));
     PHP_AMQP_VERIFY_CHANNEL_RESOURCE(channel_resource, "Could not nack message.");
@@ -1093,18 +1191,25 @@ static PHP_METHOD(amqp_queue_class, nack)
         return;
     }
 }
-/* }}} */
 
-
-/* {{{ proto int AMQPQueue::reject(long deliveryTag, [bit flags=AMQP_NOPARAM]);
-	acknowledge the message
-*/
-static PHP_METHOD(amqp_queue_class, reject)
+static PHP_METHOD(amqp_queue_class, nack)
 {
-    zval rv;
+    zend_long deliveryTag = 0;
+    zval *flags = NULL;
 
-    amqp_channel_resource *channel_resource;
+    if (zend_parse_parameters(ZEND_NUM_ARGS(), "l|O", &deliveryTag, &flags, amqp_nack_flags_interface) == FAILURE) {
+        RETURN_THROWS();
+    }
 
+    php_amqp_queue_nack(
+        INTERNAL_FUNCTION_PARAM_PASSTHRU,
+        deliveryTag,
+        flags ? php_amqp_flags_to_long(Z_OBJ_P(flags)) : AMQP_NOPARAM
+    );
+}
+
+static PHP_METHOD(amqp_queue_legacy_class, nack)
+{
     zend_long deliveryTag = 0;
     zend_long flags = AMQP_NOPARAM;
     bool flags_is_null = 1;
@@ -1112,6 +1217,20 @@ static PHP_METHOD(amqp_queue_class, reject)
     if (zend_parse_parameters(ZEND_NUM_ARGS(), "l|l!", &deliveryTag, &flags, &flags_is_null) == FAILURE) {
         RETURN_THROWS();
     }
+
+    php_amqp_queue_nack(INTERNAL_FUNCTION_PARAM_PASSTHRU, deliveryTag, flags);
+}
+/* }}} */
+
+
+/* {{{ proto int AMQPQueue::reject(long deliveryTag, [bit flags=AMQP_NOPARAM]);
+	acknowledge the message
+*/
+static void php_amqp_queue_reject(INTERNAL_FUNCTION_PARAMETERS, zend_long deliveryTag, zend_long flags)
+{
+    zval rv;
+
+    amqp_channel_resource *channel_resource;
 
     channel_resource = PHP_AMQP_GET_CHANNEL_RESOURCE(PHP_AMQP_READ_THIS_PROP("channel"));
     PHP_AMQP_VERIFY_CHANNEL_RESOURCE(channel_resource, "Could not reject message.");
@@ -1141,6 +1260,35 @@ static PHP_METHOD(amqp_queue_class, reject)
         php_amqp_maybe_release_buffers_on_channel(channel_resource->connection_resource, channel_resource);
         return;
     }
+}
+
+static PHP_METHOD(amqp_queue_class, reject)
+{
+    zend_long deliveryTag = 0;
+    zval *flags = NULL;
+
+    if (zend_parse_parameters(ZEND_NUM_ARGS(), "l|O", &deliveryTag, &flags, amqp_reject_flags_interface) == FAILURE) {
+        RETURN_THROWS();
+    }
+
+    php_amqp_queue_reject(
+        INTERNAL_FUNCTION_PARAM_PASSTHRU,
+        deliveryTag,
+        flags ? php_amqp_flags_to_long(Z_OBJ_P(flags)) : AMQP_NOPARAM
+    );
+}
+
+static PHP_METHOD(amqp_queue_legacy_class, reject)
+{
+    zend_long deliveryTag = 0;
+    zend_long flags = AMQP_NOPARAM;
+    bool flags_is_null = 1;
+
+    if (zend_parse_parameters(ZEND_NUM_ARGS(), "l|l!", &deliveryTag, &flags, &flags_is_null) == FAILURE) {
+        RETURN_THROWS();
+    }
+
+    php_amqp_queue_reject(INTERNAL_FUNCTION_PARAM_PASSTHRU, deliveryTag, flags);
 }
 /* }}} */
 
@@ -1209,8 +1357,7 @@ static PHP_METHOD(amqp_queue_class, cancel)
     channel_resource = PHP_AMQP_GET_CHANNEL_RESOURCE(channel_zv);
     PHP_AMQP_VERIFY_CHANNEL_RESOURCE(channel_resource, "Could not cancel queue.");
 
-    zval *consumers =
-        zend_read_property(amqp_channel_class_entry, PHP_AMQP_COMPAT_OBJ_P(channel_zv), ZEND_STRL("consumers"), 0, &rv);
+    zval *consumers = zend_read_property(amqp_channel_class_entry, Z_OBJ_P(channel_zv), ZEND_STRL("consumers"), 0, &rv);
     bool previous_consumer_tag_exists = (bool) (IS_STRING == Z_TYPE_P(PHP_AMQP_READ_THIS_PROP("consumerTag")));
 
     if (IS_ARRAY != Z_TYPE_P(consumers)) {
@@ -1251,7 +1398,7 @@ static PHP_METHOD(amqp_queue_class, cancel)
 
     if (!consumer_tag_len ||
         (previous_consumer_tag_exists && strcmp(consumer_tag, PHP_AMQP_READ_THIS_PROP_STR("consumerTag")) == 0)) {
-        zend_update_property_null(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("consumerTag"));
+        zend_update_property_null(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("consumerTag"));
     }
 
     zend_hash_str_del_ind(Z_ARRVAL_P(consumers), r->consumer_tag.bytes, r->consumer_tag.len);
@@ -1387,20 +1534,13 @@ static PHP_METHOD(amqp_queue_class, unbind)
 /* {{{ proto int AMQPQueue::delete([long flags = AMQP_NOPARAM]]);
 delete queue and return the number of messages deleted in it
 */
-static PHP_METHOD(amqp_queue_class, delete)
+static void php_amqp_queue_delete(INTERNAL_FUNCTION_PARAMETERS, zend_long flags)
 {
     zval rv;
 
     amqp_channel_resource *channel_resource;
 
-    zend_long flags = AMQP_NOPARAM;
-    bool flags_is_null = 1;
-
     zend_long message_count;
-
-    if (zend_parse_parameters(ZEND_NUM_ARGS(), "|l!", &flags, &flags_is_null) == FAILURE) {
-        RETURN_THROWS();
-    }
 
     channel_resource = PHP_AMQP_GET_CHANNEL_RESOURCE(PHP_AMQP_READ_THIS_PROP("channel"));
     PHP_AMQP_VERIFY_CHANNEL_RESOURCE(channel_resource, "Could not delete queue.");
@@ -1433,6 +1573,32 @@ static PHP_METHOD(amqp_queue_class, delete)
     php_amqp_maybe_release_buffers_on_channel(channel_resource->connection_resource, channel_resource);
 
     RETURN_LONG(message_count);
+}
+
+static PHP_METHOD(amqp_queue_class, delete)
+{
+    zval *flags = NULL;
+
+    if (zend_parse_parameters(ZEND_NUM_ARGS(), "|O", &flags, amqp_queue_delete_flags_interface) == FAILURE) {
+        RETURN_THROWS();
+    }
+
+    php_amqp_queue_delete(
+        INTERNAL_FUNCTION_PARAM_PASSTHRU,
+        flags ? php_amqp_flags_to_long(Z_OBJ_P(flags)) : AMQP_NOPARAM
+    );
+}
+
+static PHP_METHOD(amqp_queue_legacy_class, delete)
+{
+    zend_long flags = AMQP_NOPARAM;
+    bool flags_is_null = 1;
+
+    if (zend_parse_parameters(ZEND_NUM_ARGS(), "|l!", &flags, &flags_is_null) == FAILURE) {
+        RETURN_THROWS();
+    }
+
+    php_amqp_queue_delete(INTERNAL_FUNCTION_PARAM_PASSTHRU, flags);
 }
 /* }}} */
 
@@ -1468,7 +1634,7 @@ static PHP_METHOD(amqp_queue_class, getConsumerTag)
 /* }}} */
 /* amqp_queue_class ARG_INFO definition */
 ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_queue_class__construct, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 1)
-    ZEND_ARG_OBJ_INFO(0, channel, AMQPChannel, 0)
+    ZEND_ARG_OBJ_INFO(0, channel, AMQP\\Channel, 0)
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_class_getName, ZEND_SEND_BY_VAL, 0, IS_STRING, 1)
@@ -1478,10 +1644,23 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_class_setName, ZEND_S
     ZEND_ARG_TYPE_INFO(0, name, IS_STRING, 0)
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_class_getFlags, ZEND_SEND_BY_VAL, 0, IS_LONG, 0)
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(
+    arginfo_amqp_queue_class_getFlags,
+    ZEND_SEND_BY_VAL,
+    0,
+    AMQP\\Flags\\QueueFlags,
+    0
+)
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_class_setFlags, ZEND_SEND_BY_VAL, 1, IS_VOID, 0)
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_legacy_class_getFlags, ZEND_SEND_BY_VAL, 0, IS_LONG, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_class_setFlags, ZEND_SEND_BY_VAL, 0, IS_VOID, 0)
+    ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, flags, AMQP\\Flags\\QueueFlags, 0, "AMQP\\Flags\\None::Flag")
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_legacy_class_setFlags, ZEND_SEND_BY_VAL, 1, IS_VOID, 0)
     ZEND_ARG_TYPE_INFO(0, flags, IS_LONG, 1)
 ZEND_END_ARG_INFO()
 
@@ -1518,11 +1697,21 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_class_bind, ZEND_RETU
     ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, arguments, IS_ARRAY, 0, "[]")
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_amqp_queue_class_get, ZEND_SEND_BY_VAL, 0, AMQPEnvelope, 1)
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_amqp_queue_class_get, ZEND_SEND_BY_VAL, 0, AMQP\\Envelope, 1)
+    ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, flags, AMQP\\Flags\\GetFlags, 0, "AMQP\\Flags\\None::Flag")
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_amqp_queue_legacy_class_get, ZEND_SEND_BY_VAL, 0, AMQP\\Envelope, 1)
     ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, flags, IS_LONG, 1, "null")
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_class_consume, ZEND_SEND_BY_VAL, 0, IS_VOID, 0)
+    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, callback, IS_CALLABLE, 1, "null")
+    ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, flags, AMQP\\Flags\\ConsumeFlags, 0, "AMQP\\Flags\\None::Flag")
+    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, consumerTag, IS_STRING, 1, "null")
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_legacy_class_consume, ZEND_SEND_BY_VAL, 0, IS_VOID, 0)
     ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, callback, IS_CALLABLE, 1, "null")
     ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, flags, IS_LONG, 1, "null")
     ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, consumerTag, IS_STRING, 1, "null")
@@ -1530,15 +1719,30 @@ ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_class_ack, ZEND_SEND_BY_VAL, 1, IS_VOID, 0)
     ZEND_ARG_TYPE_INFO(0, deliveryTag, IS_LONG, 0)
+    ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, flags, AMQP\\Flags\\AckFlags, 0, "AMQP\\Flags\\None::Flag")
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_legacy_class_ack, ZEND_SEND_BY_VAL, 1, IS_VOID, 0)
+    ZEND_ARG_TYPE_INFO(0, deliveryTag, IS_LONG, 0)
     ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, flags, IS_LONG, 1, "null")
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_class_nack, ZEND_SEND_BY_VAL, 1, IS_VOID, 0)
     ZEND_ARG_TYPE_INFO(0, deliveryTag, IS_LONG, 0)
+    PHP_AMQP_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, flags, "AMQP\\Flags\\NackFlags", 0, "AMQP\\Flags\\None::Flag")
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_legacy_class_nack, ZEND_SEND_BY_VAL, 1, IS_VOID, 0)
+    ZEND_ARG_TYPE_INFO(0, deliveryTag, IS_LONG, 0)
     ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, flags, IS_LONG, 1, "null")
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_class_reject, ZEND_SEND_BY_VAL, 1, IS_VOID, 0)
+    ZEND_ARG_TYPE_INFO(0, deliveryTag, IS_LONG, 0)
+    ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, flags, AMQP\\Flags\\RejectFlags, 0, "AMQP\\Flags\\None::Flag")
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_legacy_class_reject, ZEND_SEND_BY_VAL, 1, IS_VOID, 0)
     ZEND_ARG_TYPE_INFO(0, deliveryTag, IS_LONG, 0)
     ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, flags, IS_LONG, 1, "null")
 ZEND_END_ARG_INFO()
@@ -1561,19 +1765,25 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_class_unbind, ZEND_RE
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_class_delete, ZEND_SEND_BY_VAL, 0, IS_LONG, 0)
+    ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, flags, AMQP\\Flags\\QueueDeleteFlags, 0, "AMQP\\Flags\\None::Flag")
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_legacy_class_delete, ZEND_SEND_BY_VAL, 0, IS_LONG, 0)
     ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, flags, IS_LONG, 1, "null")
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO(arginfo_amqp_queue_class_getChannel, AMQPChannel, 0)
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO(arginfo_amqp_queue_class_getChannel, AMQP\\Channel, 0)
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO(arginfo_amqp_queue_class_getConnection, AMQPConnection, 0)
-ZEND_END_ARG_INFO()
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_TYPE_MASK_EX(arginfo_amqp_queue_class_getConnection, 0, 0, AMQPConnection|AMQP\\Connection, 0)
+ZEND_END_ARG_INFO
+()
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_class_getConsumerTag, ZEND_SEND_BY_VAL, 0, IS_STRING, 1)
-ZEND_END_ARG_INFO()
+    ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_class_getConsumerTag, ZEND_SEND_BY_VAL, 0, IS_STRING, 1)
+ZEND_END_ARG_INFO
+()
 
-zend_function_entry amqp_queue_class_functions[] = {
+    zend_function_entry amqp_queue_class_functions[] = {
     PHP_ME(amqp_queue_class, __construct,		arginfo_amqp_queue_class__construct,		ZEND_ACC_PUBLIC)
 
     PHP_ME(amqp_queue_class, getName,			arginfo_amqp_queue_class_getName,			ZEND_ACC_PUBLIC)
@@ -1609,30 +1819,75 @@ zend_function_entry amqp_queue_class_functions[] = {
     PHP_ME(amqp_queue_class, getConnection,		arginfo_amqp_queue_class_getConnection,		ZEND_ACC_PUBLIC)
     PHP_ME(amqp_queue_class, getConsumerTag,	arginfo_amqp_queue_class_getConsumerTag,	ZEND_ACC_PUBLIC)
 
+        {NULL, NULL, NULL}
+};
+
+zend_function_entry amqp_queue_legacy_class_functions[] = {
+    PHP_ME(amqp_queue_class, __construct,		arginfo_amqp_queue_class__construct,		ZEND_ACC_PUBLIC)
+
+    PHP_ME(amqp_queue_class, getName,			arginfo_amqp_queue_class_getName,			ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, setName,			arginfo_amqp_queue_class_setName,			ZEND_ACC_PUBLIC)
+
+    PHP_ME(amqp_queue_legacy_class, getFlags,			arginfo_amqp_queue_legacy_class_getFlags,			ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_legacy_class, setFlags,			arginfo_amqp_queue_legacy_class_setFlags,			ZEND_ACC_PUBLIC)
+
+    PHP_ME(amqp_queue_class, getArgument,		arginfo_amqp_queue_class_getArgument,		ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, getArguments,		arginfo_amqp_queue_class_getArguments,		ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, setArgument,		arginfo_amqp_queue_class_setArgument,		ZEND_ACC_PUBLIC)
+	PHP_ME(amqp_queue_class, removeArgument,		arginfo_amqp_queue_class_removeArgument,		ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, setArguments,		arginfo_amqp_queue_class_setArguments,		ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, hasArgument,		arginfo_amqp_queue_class_hasArgument,		ZEND_ACC_PUBLIC)
+
+    PHP_ME(amqp_queue_class, declareQueue,		arginfo_amqp_queue_class_declareQueue,			ZEND_ACC_PUBLIC)
+    PHP_MALIAS(amqp_queue_class, declare, declareQueue,		arginfo_amqp_queue_class_declareQueue,			ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, bind,				arginfo_amqp_queue_class_bind,				ZEND_ACC_PUBLIC)
+
+    PHP_ME(amqp_queue_legacy_class, get,				arginfo_amqp_queue_legacy_class_get,				ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_legacy_class, consume,			arginfo_amqp_queue_legacy_class_consume,			ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_legacy_class, ack,				arginfo_amqp_queue_legacy_class_ack,				ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_legacy_class, nack,				arginfo_amqp_queue_legacy_class_nack,				ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_legacy_class, reject,			arginfo_amqp_queue_legacy_class_reject,			ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, recover,				arginfo_amqp_queue_class_recover,				ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, purge,				arginfo_amqp_queue_class_purge,				ZEND_ACC_PUBLIC)
+
+    PHP_ME(amqp_queue_class, cancel,			arginfo_amqp_queue_class_cancel,			ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_legacy_class, delete,			arginfo_amqp_queue_legacy_class_delete,			ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, unbind,			arginfo_amqp_queue_class_unbind,			ZEND_ACC_PUBLIC)
+
+    PHP_ME(amqp_queue_class, getChannel,		arginfo_amqp_queue_class_getChannel,		ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, getConnection,		arginfo_amqp_queue_class_getConnection,		ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, getConsumerTag,	arginfo_amqp_queue_class_getConsumerTag,	ZEND_ACC_PUBLIC)
+
     {NULL, NULL, NULL}
 };
+
+static void php_amqp_queue_declare_properties(zend_class_entry *ce)
+{
+    PHP_AMQP_DECLARE_TYPED_PROPERTY_CONNECTION(ce);
+    PHP_AMQP_DECLARE_TYPED_PROPERTY_OBJ(ce, "channel", ZEND_ACC_PRIVATE, "AMQP\\Channel", 0);
+    PHP_AMQP_DECLARE_TYPED_PROPERTY(ce, "name", ZEND_ACC_PRIVATE, IS_STRING, 1);
+    PHP_AMQP_DECLARE_TYPED_PROPERTY(ce, "consumerTag", ZEND_ACC_PRIVATE, IS_STRING, 1);
+    PHP_AMQP_DECLARE_TYPED_PROPERTY_WITH_DEFAULT(ce, "passive", ZEND_ACC_PRIVATE, _IS_BOOL, 0, ZVAL_FALSE);
+    PHP_AMQP_DECLARE_TYPED_PROPERTY_WITH_DEFAULT(ce, "durable", ZEND_ACC_PRIVATE, _IS_BOOL, 0, ZVAL_FALSE);
+    PHP_AMQP_DECLARE_TYPED_PROPERTY_WITH_DEFAULT(ce, "exclusive", ZEND_ACC_PRIVATE, _IS_BOOL, 0, ZVAL_FALSE);
+    /* By default, the auto_delete flag should be set */
+    PHP_AMQP_DECLARE_TYPED_PROPERTY_WITH_DEFAULT(ce, "autoDelete", ZEND_ACC_PRIVATE, _IS_BOOL, 0, ZVAL_TRUE);
+    PHP_AMQP_DECLARE_TYPED_PROPERTY_WITH_DEFAULT(ce, "arguments", ZEND_ACC_PRIVATE, IS_ARRAY, 0, ZVAL_EMPTY_ARRAY);
+}
 
 PHP_MINIT_FUNCTION(amqp_queue)
 {
     zend_class_entry ce;
 
-    INIT_CLASS_ENTRY(ce, "AMQPQueue", amqp_queue_class_functions);
-    this_ce = zend_register_internal_class(&ce);
+    INIT_NS_CLASS_ENTRY(ce, "AMQP", "Queue", amqp_queue_class_functions);
+    amqp_queue_class_entry = zend_register_internal_class(&ce);
+    php_amqp_queue_declare_properties(amqp_queue_class_entry);
 
-    PHP_AMQP_DECLARE_TYPED_PROPERTY_OBJ(this_ce, "connection", ZEND_ACC_PRIVATE, AMQPConnection, 0);
-    PHP_AMQP_DECLARE_TYPED_PROPERTY_OBJ(this_ce, "channel", ZEND_ACC_PRIVATE, AMQPChannel, 0);
-    PHP_AMQP_DECLARE_TYPED_PROPERTY(this_ce, "name", ZEND_ACC_PRIVATE, IS_STRING, 1);
-    PHP_AMQP_DECLARE_TYPED_PROPERTY(this_ce, "consumerTag", ZEND_ACC_PRIVATE, IS_STRING, 1);
-    PHP_AMQP_DECLARE_TYPED_PROPERTY_WITH_DEFAULT(this_ce, "passive", ZEND_ACC_PRIVATE, _IS_BOOL, 0, ZVAL_FALSE);
-    PHP_AMQP_DECLARE_TYPED_PROPERTY_WITH_DEFAULT(this_ce, "durable", ZEND_ACC_PRIVATE, _IS_BOOL, 0, ZVAL_FALSE);
-    PHP_AMQP_DECLARE_TYPED_PROPERTY_WITH_DEFAULT(this_ce, "exclusive", ZEND_ACC_PRIVATE, _IS_BOOL, 0, ZVAL_FALSE);
-    /* By default, the auto_delete flag should be set */
-    PHP_AMQP_DECLARE_TYPED_PROPERTY_WITH_DEFAULT(this_ce, "autoDelete", ZEND_ACC_PRIVATE, _IS_BOOL, 0, ZVAL_TRUE);
-#if PHP_VERSION_ID >= 80000
-    PHP_AMQP_DECLARE_TYPED_PROPERTY_WITH_DEFAULT(this_ce, "arguments", ZEND_ACC_PRIVATE, IS_ARRAY, 0, ZVAL_EMPTY_ARRAY);
-#else
-    PHP_AMQP_DECLARE_TYPED_PROPERTY_WITH_DEFAULT(this_ce, "arguments", ZEND_ACC_PRIVATE, IS_ARRAY, 0, ZVAL_NULL);
-#endif
+    /* The pre-namespace class keeps the int flags API */
+    INIT_CLASS_ENTRY(ce, "AMQPQueue", amqp_queue_legacy_class_functions);
+    amqp_queue_legacy_class_entry = zend_register_internal_class(&ce);
+    php_amqp_queue_declare_properties(amqp_queue_legacy_class_entry);
+    php_amqp_register_deprecated_class("AMQPQueue", amqp_queue_class_entry);
 
     return SUCCESS;
 }

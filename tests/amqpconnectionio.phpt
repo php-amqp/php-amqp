@@ -7,11 +7,11 @@ elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable
 ?>
 --FILE--
 <?php
-$rc = new ReflectionClass(AMQPConnectionIO::class);
+$rc = new ReflectionClass(AMQP\ConnectionIO::class);
 var_dump($rc->isFinal(), $rc->getConstructor()->isPrivate());
 
 try {
-    new AMQPConnectionIO();
+    new AMQP\ConnectionIO();
 } catch (Error $e) {
     echo get_class($e), "\n";
 }

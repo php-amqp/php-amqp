@@ -11,14 +11,14 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$channel1 = new AMQPChannel($cnn);
+$channel1 = new AMQP\Channel($cnn);
 
-$ex1 = new AMQPExchange($channel1);
+$ex1 = new AMQP\Exchange($channel1);
 $ex1->setName('ex1-' . bin2hex(random_bytes(32)));
-$ex1->setType(AMQP_EX_TYPE_FANOUT);
+$ex1->setType(AMQP\ExchangeType::Fanout);
 $ex1->declareExchange();
 
-$q1 = new AMQPQueue($channel1);
+$q1 = new AMQP\Queue($channel1);
 $q1->setName('q1-' . bin2hex(random_bytes(32)));
 $q1->declareQueue();
 $q1->bind($ex1->getName());
@@ -26,76 +26,76 @@ $q1->bind($ex1->getName());
 $ex1->publish("test passed");
 $ex1->publish("test orphaned");
 
-// With AMQP_AUTOACK, deliveries buffered after cancel() cannot be requeued and still surface as orphaned
-$q1->consume(function (AMQPEnvelope $message, AMQPQueue $queue) {
+// With AMQP\Flags\AutoAck::Flag, deliveries buffered after cancel() cannot be requeued and still surface as orphaned
+$q1->consume(function (AMQP\Envelope $message, AMQP\Queue $queue) {
     return false;
-}, AMQP_AUTOACK);
+}, AMQP\Flags\AutoAck::Flag);
 
 $q1->cancel();
 
 $q1 = null;
 
-$q2 = new AMQPQueue($channel1);
+$q2 = new AMQP\Queue($channel1);
 $q2->setName('q1-' . bin2hex(random_bytes(32)));
 $q2->declareQueue();
 $q2->bind($ex1->getName());
 
 
 try {
-    $q2->consume(function (AMQPEnvelope $message, AMQPQueue $queue) {
+    $q2->consume(function (AMQP\Envelope $message, AMQP\Queue $queue) {
         $queue->ack($message->getDeliveryTag());
         return false;
     });
 
-} catch (AMQPEnvelopeException $e) {
+} catch (AMQP\Exceptions\EnvelopeException $e) {
     echo  get_class($e), ': ', $e->getMessage(), ':', PHP_EOL, PHP_EOL;
     var_dump($e->getEnvelope());
 }
 
 ?>
 --EXPECTF--
-AMQPEnvelopeException: Orphaned envelope:
+AMQP\Exceptions\EnvelopeException: Orphaned envelope:
 
-object(AMQPEnvelope)#6 (20) {
-  ["contentType":"AMQPBasicProperties":private]=>
+object(AMQP\Envelope)#8 (20) {
+  ["contentType":"AMQP\BasicProperties":private]=>
   string(10) "text/plain"
-  ["contentEncoding":"AMQPBasicProperties":private]=>
+  ["contentEncoding":"AMQP\BasicProperties":private]=>
   NULL
-  ["headers":"AMQPBasicProperties":private]=>
+  ["headers":"AMQP\BasicProperties":private]=>
   array(0) {
   }
-  ["deliveryMode":"AMQPBasicProperties":private]=>
+  ["deliveryMode":"AMQP\BasicProperties":private]=>
   int(1)
-  ["priority":"AMQPBasicProperties":private]=>
+  ["priority":"AMQP\BasicProperties":private]=>
   int(0)
-  ["correlationId":"AMQPBasicProperties":private]=>
+  ["correlationId":"AMQP\BasicProperties":private]=>
   NULL
-  ["replyTo":"AMQPBasicProperties":private]=>
+  ["replyTo":"AMQP\BasicProperties":private]=>
   NULL
-  ["expiration":"AMQPBasicProperties":private]=>
+  ["expiration":"AMQP\BasicProperties":private]=>
   NULL
-  ["messageId":"AMQPBasicProperties":private]=>
+  ["messageId":"AMQP\BasicProperties":private]=>
   NULL
-  ["timestamp":"AMQPBasicProperties":private]=>
+  ["timestamp":"AMQP\BasicProperties":private]=>
   int(0)
-  ["type":"AMQPBasicProperties":private]=>
+  ["type":"AMQP\BasicProperties":private]=>
   NULL
-  ["userId":"AMQPBasicProperties":private]=>
+  ["userId":"AMQP\BasicProperties":private]=>
   NULL
-  ["appId":"AMQPBasicProperties":private]=>
+  ["appId":"AMQP\BasicProperties":private]=>
   NULL
-  ["clusterId":"AMQPBasicProperties":private]=>
+  ["clusterId":"AMQP\BasicProperties":private]=>
   NULL
-  ["body":"AMQPEnvelope":private]=>
+  ["body":"AMQP\Envelope":private]=>
   string(13) "test orphaned"
-  ["consumerTag":"AMQPEnvelope":private]=>
+  ["consumerTag":"AMQP\Envelope":private]=>
   string(31) "amq.ctag-%s"
-  ["deliveryTag":"AMQPEnvelope":private]=>
+  ["deliveryTag":"AMQP\Envelope":private]=>
   int(2)
-  ["isRedelivery":"AMQPEnvelope":private]=>
+  ["isRedelivery":"AMQP\Envelope":private]=>
   bool(false)
-  ["exchangeName":"AMQPEnvelope":private]=>
+  ["exchangeName":"AMQP\Envelope":private]=>
   string(%d) "ex1-%s"
-  ["routingKey":"AMQPEnvelope":private]=>
+  ["routingKey":"AMQP\Envelope":private]=>
   string(0) ""
 }

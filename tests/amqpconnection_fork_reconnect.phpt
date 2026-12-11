@@ -12,14 +12,14 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setName('test_fork_' . microtime(true));
-$q->setFlags(AMQP_EXCLUSIVE);
+$q->setFlags(AMQP\Flags\Exclusive::Flag);
 $q->declareQueue();
 
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->publish('before fork', $q->getName());
 
 $pid = pcntl_fork();
@@ -28,17 +28,17 @@ if ($pid === 0) {
     $own = new AMQPConnection();
     $own->setHost(getenv('PHP_AMQP_HOST'));
     $own->connect();
-    (new AMQPExchange(new AMQPChannel($own)))->publish('from child own connection', $q->getName());
+    (new AMQP\Exchange(new AMQP\Channel($own)))->publish('from child own connection', $q->getName());
     $own->disconnect();
 
     // connect() on inherited object drops inherited connection locally and opens a new one
     $cnn->connect();
     echo 'child: connected: ', var_export($cnn->isConnected(), true), PHP_EOL;
-    (new AMQPExchange(new AMQPChannel($cnn)))->publish('from child reconnected', $q->getName());
+    (new AMQP\Exchange(new AMQP\Channel($cnn)))->publish('from child reconnected', $q->getName());
 
     try {
         $ex->publish('from child old channel', $q->getName());
-    } catch (AMQPException $e) {
+    } catch (AMQP\Exceptions\Exception $e) {
         echo 'child: old channel: ', get_class($e), ': ', $e->getMessage(), PHP_EOL;
     }
 
@@ -51,7 +51,7 @@ echo 'child exit code: ', pcntl_wexitstatus($status), PHP_EOL;
 
 $ex->publish('after fork', $q->getName());
 
-while ($msg = $q->get(AMQP_AUTOACK)) {
+while ($msg = $q->get(AMQP\Flags\AutoAck::Flag)) {
     echo 'parent: got ', $msg->getBody(), PHP_EOL;
 }
 
@@ -60,7 +60,7 @@ $cnn->disconnect();
 ?>
 --EXPECT--
 child: connected: true
-child: old channel: AMQPChannelException: Could not publish to exchange. No channel available.
+child: old channel: AMQP\Exceptions\ChannelException: Could not publish to exchange. No channel available.
 child exit code: 0
 parent: got before fork
 parent: got from child own connection

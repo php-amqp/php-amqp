@@ -11,10 +11,10 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
-$queue = new AMQPQueue($ch);
+$queue = new AMQP\Queue($ch);
 echo get_class($queue);
 ?>
 --EXPECT--
-AMQPQueue
+AMQP\Queue

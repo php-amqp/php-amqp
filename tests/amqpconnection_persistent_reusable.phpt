@@ -16,7 +16,7 @@ echo get_class($cnn), PHP_EOL;
 echo $cnn->isConnected() ? 'true' : 'false', PHP_EOL;
 
 if ($manual) {
-    $ch = new AMQPChannel($cnn);
+    $ch = new AMQP\Channel($cnn);
     sleep(10);
     $ch = null;
 }
@@ -35,7 +35,7 @@ echo get_class($cnn), PHP_EOL;
 echo $cnn->isConnected() ? 'true' : 'false', PHP_EOL;
 
 if ($manual) {
-    $ch = new AMQPChannel($cnn);
+    $ch = new AMQP\Channel($cnn);
     sleep(10);
     $ch = null;
 }

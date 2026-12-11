@@ -12,112 +12,112 @@ require '_test_helpers.php.inc';
 $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 // Declare a new exchange
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->setName('exchange1');
-$ex->setType(AMQP_EX_TYPE_FANOUT);
+$ex->setType(AMQP\ExchangeType::Fanout);
 $ex->declareExchange();
 // Create a new queue
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setName('queue1' . bin2hex(random_bytes(32)));
 $q->declareQueue();
 // Bind it on the exchange to routing.key
 $q->bind($ex->getName(), 'routing.*');
 // Publish a message to the exchange with a routing key
 $ex->publish('message', 'routing.1');
-$ex->publish('message', 'routing.1', AMQP_NOPARAM, array("headers" => array("test" => "passed")));
+$ex->publish('message', 'routing.1', AMQP\Flags\None::Flag, array("headers" => array("test" => "passed")));
 
 // Read from the queue
 $q->consume("consumeThings");
-$q->consume("consumeThings", null);
+$q->consume("consumeThings", AMQP\Flags\None::Flag);
 ?>
 --EXPECTF--
-object(AMQPEnvelope)#5 (20) {
-  ["contentType":"AMQPBasicProperties":private]=>
+object(AMQP\Envelope)#7 (20) {
+  ["contentType":"AMQP\BasicProperties":private]=>
   string(10) "text/plain"
-  ["contentEncoding":"AMQPBasicProperties":private]=>
+  ["contentEncoding":"AMQP\BasicProperties":private]=>
   NULL
-  ["headers":"AMQPBasicProperties":private]=>
+  ["headers":"AMQP\BasicProperties":private]=>
   array(0) {
   }
-  ["deliveryMode":"AMQPBasicProperties":private]=>
+  ["deliveryMode":"AMQP\BasicProperties":private]=>
   int(1)
-  ["priority":"AMQPBasicProperties":private]=>
+  ["priority":"AMQP\BasicProperties":private]=>
   int(0)
-  ["correlationId":"AMQPBasicProperties":private]=>
+  ["correlationId":"AMQP\BasicProperties":private]=>
   NULL
-  ["replyTo":"AMQPBasicProperties":private]=>
+  ["replyTo":"AMQP\BasicProperties":private]=>
   NULL
-  ["expiration":"AMQPBasicProperties":private]=>
+  ["expiration":"AMQP\BasicProperties":private]=>
   NULL
-  ["messageId":"AMQPBasicProperties":private]=>
+  ["messageId":"AMQP\BasicProperties":private]=>
   NULL
-  ["timestamp":"AMQPBasicProperties":private]=>
+  ["timestamp":"AMQP\BasicProperties":private]=>
   int(0)
-  ["type":"AMQPBasicProperties":private]=>
+  ["type":"AMQP\BasicProperties":private]=>
   NULL
-  ["userId":"AMQPBasicProperties":private]=>
+  ["userId":"AMQP\BasicProperties":private]=>
   NULL
-  ["appId":"AMQPBasicProperties":private]=>
+  ["appId":"AMQP\BasicProperties":private]=>
   NULL
-  ["clusterId":"AMQPBasicProperties":private]=>
+  ["clusterId":"AMQP\BasicProperties":private]=>
   NULL
-  ["body":"AMQPEnvelope":private]=>
+  ["body":"AMQP\Envelope":private]=>
   string(7) "message"
-  ["consumerTag":"AMQPEnvelope":private]=>
+  ["consumerTag":"AMQP\Envelope":private]=>
   string(31) "amq.ctag-%s"
-  ["deliveryTag":"AMQPEnvelope":private]=>
+  ["deliveryTag":"AMQP\Envelope":private]=>
   int(1)
-  ["isRedelivery":"AMQPEnvelope":private]=>
+  ["isRedelivery":"AMQP\Envelope":private]=>
   bool(false)
-  ["exchangeName":"AMQPEnvelope":private]=>
+  ["exchangeName":"AMQP\Envelope":private]=>
   string(9) "exchange1"
-  ["routingKey":"AMQPEnvelope":private]=>
+  ["routingKey":"AMQP\Envelope":private]=>
   string(9) "routing.1"
 }
-object(AMQPEnvelope)#5 (20) {
-  ["contentType":"AMQPBasicProperties":private]=>
+object(AMQP\Envelope)#7 (20) {
+  ["contentType":"AMQP\BasicProperties":private]=>
   string(10) "text/plain"
-  ["contentEncoding":"AMQPBasicProperties":private]=>
+  ["contentEncoding":"AMQP\BasicProperties":private]=>
   NULL
-  ["headers":"AMQPBasicProperties":private]=>
+  ["headers":"AMQP\BasicProperties":private]=>
   array(1) {
     ["test"]=>
     string(6) "passed"
   }
-  ["deliveryMode":"AMQPBasicProperties":private]=>
+  ["deliveryMode":"AMQP\BasicProperties":private]=>
   int(1)
-  ["priority":"AMQPBasicProperties":private]=>
+  ["priority":"AMQP\BasicProperties":private]=>
   int(0)
-  ["correlationId":"AMQPBasicProperties":private]=>
+  ["correlationId":"AMQP\BasicProperties":private]=>
   NULL
-  ["replyTo":"AMQPBasicProperties":private]=>
+  ["replyTo":"AMQP\BasicProperties":private]=>
   NULL
-  ["expiration":"AMQPBasicProperties":private]=>
+  ["expiration":"AMQP\BasicProperties":private]=>
   NULL
-  ["messageId":"AMQPBasicProperties":private]=>
+  ["messageId":"AMQP\BasicProperties":private]=>
   NULL
-  ["timestamp":"AMQPBasicProperties":private]=>
+  ["timestamp":"AMQP\BasicProperties":private]=>
   int(0)
-  ["type":"AMQPBasicProperties":private]=>
+  ["type":"AMQP\BasicProperties":private]=>
   NULL
-  ["userId":"AMQPBasicProperties":private]=>
+  ["userId":"AMQP\BasicProperties":private]=>
   NULL
-  ["appId":"AMQPBasicProperties":private]=>
+  ["appId":"AMQP\BasicProperties":private]=>
   NULL
-  ["clusterId":"AMQPBasicProperties":private]=>
+  ["clusterId":"AMQP\BasicProperties":private]=>
   NULL
-  ["body":"AMQPEnvelope":private]=>
+  ["body":"AMQP\Envelope":private]=>
   string(7) "message"
-  ["consumerTag":"AMQPEnvelope":private]=>
+  ["consumerTag":"AMQP\Envelope":private]=>
   string(31) "amq.ctag-%s"
-  ["deliveryTag":"AMQPEnvelope":private]=>
+  ["deliveryTag":"AMQP\Envelope":private]=>
   int(2)
-  ["isRedelivery":"AMQPEnvelope":private]=>
+  ["isRedelivery":"AMQP\Envelope":private]=>
   bool(false)
-  ["exchangeName":"AMQPEnvelope":private]=>
+  ["exchangeName":"AMQP\Envelope":private]=>
   string(9) "exchange1"
-  ["routingKey":"AMQPEnvelope":private]=>
+  ["routingKey":"AMQP\Envelope":private]=>
   string(9) "routing.1"
 }

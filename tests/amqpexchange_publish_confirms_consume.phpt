@@ -22,21 +22,21 @@ $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->setReadTimeout(2);
 
 $cnn->connect();
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 $ch->confirmSelect();
 
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->setName("exchange-" . bin2hex(random_bytes(32)));
-$ex->setType(AMQP_EX_TYPE_FANOUT);
-$ex->setFlags(AMQP_AUTODELETE);
+$ex->setType(AMQP\ExchangeType::Fanout);
+$ex->setFlags(AMQP\Flags\AutoDelete::Flag);
 $ex->declareExchange();
 
-var_dump($ex->publish('message 1', 'routing.key', AMQP_MANDATORY));
+var_dump($ex->publish('message 1', 'routing.key', AMQP\Flags\Mandatory::Flag));
 
 // Create a new queue
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setName('queue-' . bin2hex(random_bytes(32)));
-$q->setFlags(AMQP_AUTODELETE);
+$q->setFlags(AMQP\Flags\AutoDelete::Flag);
 $q->declareQueue();
 
 $msg = $q->get();
@@ -52,10 +52,10 @@ try {
     echo get_class($e), "({$e->getCode()}): ", $e->getMessage(). PHP_EOL;
 }
 
-var_dump($ex->publish('message 2', 'routing.key', AMQP_MANDATORY));
+var_dump($ex->publish('message 2', 'routing.key', AMQP\Flags\Mandatory::Flag));
 
 /* callback(int $reply_code, string $reply_text, string $exchange, string $routing_key, AMQPBasicProperties $properties, string $body); */
-$ch->setReturnCallback(function ($reply_code, $reply_text, $exchange, $routing_key, AMQPBasicProperties $properties, $body) {
+$ch->setReturnCallback(function ($reply_code, $reply_text, $exchange, $routing_key, AMQP\BasicProperties $properties, $body) {
     echo 'Message returned: ', $reply_text, ', message body:', $body, PHP_EOL;
 });
 
@@ -87,9 +87,9 @@ $ex->delete();
 --EXPECT--
 NULL
 NULL
-Unhandled basic.return method from server received. Use AMQPChannel::setReturnCallback() to process it.
-Unhandled basic.ack method from server received. Use AMQPChannel::setConfirmCallback() to process it.
-AMQPQueueException(0): Consumer timeout exceed
+Unhandled basic.return method from server received. Use AMQP\Channel::setReturnCallback() to process it.
+Unhandled basic.ack method from server received. Use AMQP\Channel::setConfirmCallback() to process it.
+AMQP\Exceptions\QueueException(0): Consumer timeout exceed
 NULL
 Message returned: NO_ROUTE, message body:message 2
 Message acked
@@ -99,4 +99,4 @@ array(2) {
   [1]=>
   bool(false)
 }
-AMQPQueueException(0): Consumer timeout exceed
+AMQP\Exceptions\QueueException(0): Consumer timeout exceed

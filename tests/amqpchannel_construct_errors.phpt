@@ -10,32 +10,32 @@ elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable
 $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 try {
-    new AMQPChannel($cnn);
-} catch (AMQPException $e) {
+    new AMQP\Channel($cnn);
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), ': ', $e->getMessage(), PHP_EOL;
 }
 
 $cnn->connect();
 $cnn->disconnect();
 try {
-    new AMQPChannel($cnn);
-} catch (AMQPException $e) {
+    new AMQP\Channel($cnn);
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), ': ', $e->getMessage(), PHP_EOL;
 }
 
 $cnn = new AMQPConnection(['channel_max' => 1]);
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 try {
-    new AMQPChannel($cnn);
-} catch (AMQPException $e) {
+    new AMQP\Channel($cnn);
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), ': ', $e->getMessage(), PHP_EOL;
 }
 var_dump($ch->isConnected());
 ?>
 --EXPECT--
-AMQPConnectionException: Could not create channel. No connection available.
-AMQPConnectionException: Could not create channel. No connection available.
-AMQPChannelException: Could not create channel. Connection has no open channel slots remaining.
+AMQP\Exceptions\ConnectionException: Could not create channel. No connection available.
+AMQP\Exceptions\ConnectionException: Could not create channel. No connection available.
+AMQP\Exceptions\ChannelException: Could not create channel. Connection has no open channel slots remaining.
 bool(true)

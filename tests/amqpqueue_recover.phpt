@@ -11,22 +11,22 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->setName('testrecover-' . bin2hex(random_bytes(32)));
-$ex->setType(AMQP_EX_TYPE_FANOUT);
+$ex->setType(AMQP\ExchangeType::Fanout);
 $ex->declareExchange();
 $exchangeName = $ex->getName();
 
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->setName('testrecover-' . bin2hex(random_bytes(32)));
 $q->declareQueue();
 $q->bind($exchangeName);
 
 $ex->publish('message');
 
-function inspectMessage(AMQPQueue $q) {
+function inspectMessage(AMQP\Queue $q) {
     $msg = $q->get();
     echo $msg->getBody(), PHP_EOL;
     echo $msg->isRedelivery() ? 'true' : 'false';
@@ -43,7 +43,7 @@ inspectMessage($q);
 
 try {
     $q->recover(false);
-} catch (AMQPConnectionException $e) {
+} catch (AMQP\Exceptions\ConnectionException $e) {
     echo $e->getMessage(), PHP_EOL;
 }
 --EXPECT--

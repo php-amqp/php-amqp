@@ -12,15 +12,15 @@ class ConnectionMock extends  AMQPConnection {
     }
 }
 
-class ChannelMock extends AMQPChannel {
+class ChannelMock extends AMQP\Channel {
     public function __construct(AMQPConnection $amqp_connection)
     {
     }
 }
 
-class QueueMock extends \AMQPQueue
+class QueueMock extends \AMQP\Queue
 {
-    public function __construct(AMQPChannel $amqp_channel)
+    public function __construct(AMQP\Channel $amqp_channel)
     {
     }
 }
@@ -39,4 +39,4 @@ try {
 
 ?>
 --EXPECT--
-AMQPChannelException(0): Could not declare queue. Stale reference to the channel object.
+AMQP\Exceptions\ChannelException(0): Could not declare queue. Stale reference to the channel object.

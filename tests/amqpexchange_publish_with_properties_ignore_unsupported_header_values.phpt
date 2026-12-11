@@ -11,11 +11,11 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->setName("exchange-" . bin2hex(random_bytes(32)));
-$ex->setType(AMQP_EX_TYPE_FANOUT);
+$ex->setType(AMQP\ExchangeType::Fanout);
 $ex->declareExchange();
 
 $attrs = array(
@@ -26,14 +26,14 @@ $attrs = array(
     ),
 );
 
-var_dump($ex->publish('message', 'routing.key', AMQP_NOPARAM, $attrs));
+var_dump($ex->publish('message', 'routing.key', AMQP\Flags\None::Flag, $attrs));
 
 $ex->delete();
 
 
 ?>
 --EXPECTF--
-Warning: AMQPExchange::publish(): Ignoring field 'object' due to unsupported value type (object) in %s on line %d
+Warning: AMQP\Exchange::publish(): Ignoring field 'object' due to unsupported value type (object) in %s on line %d
 
-Warning: AMQPExchange::publish(): Ignoring field 'resource' due to unsupported value type (resource) in %s on line %d
+Warning: AMQP\Exchange::publish(): Ignoring field 'resource' due to unsupported value type (resource) in %s on line %d
 NULL

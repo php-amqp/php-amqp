@@ -13,14 +13,14 @@ $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$ch = new AMQPChannel($cnn);
+$ch = new AMQP\Channel($cnn);
 
-$ex = new AMQPExchange($ch);
+$ex = new AMQP\Exchange($ch);
 $ex->setName("exchange-" . bin2hex(random_bytes(32)));
-$ex->setType(AMQP_EX_TYPE_FANOUT);
+$ex->setType(AMQP\ExchangeType::Fanout);
 $ex->declareExchange();
 
-$q = new AMQPQueue($ch);
+$q = new AMQP\Queue($ch);
 $q->declareQueue();
 
 $q->bind($ex->getName());
@@ -57,13 +57,13 @@ $attrs_control = array(
     //'headers'          => 'not array', // should be array // NOTE: covered in tests/amqpexchange_publish_with_properties_ignore_num_header.phpt
 );
 
-var_dump($ex->publish('message', 'routing.key', AMQP_NOPARAM, $attrs));
+var_dump($ex->publish('message', 'routing.key', AMQP\Flags\None::Flag, $attrs));
 
 
 //var_dump($attrs, $attrs_control);
 echo 'Message attributes are ', $attrs === $attrs_control ? 'the same' : 'not the same', PHP_EOL;
 
-$msg = $q->get(AMQP_AUTOACK);
+$msg = $q->get(AMQP\Flags\AutoAck::Flag);
 
 
 dump_message($msg);
@@ -76,7 +76,7 @@ $q->delete();
 --EXPECTF--
 NULL
 Message attributes are the same
-AMQPEnvelope
+AMQP\Envelope
     getBody:
         string(7) "message"
     getContentType:

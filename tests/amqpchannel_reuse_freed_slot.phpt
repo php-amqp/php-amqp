@@ -11,21 +11,21 @@ $cnn = new AMQPConnection(['channel_max' => 2]);
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 
-$first = new AMQPChannel($cnn);
-$second = new AMQPChannel($cnn);
+$first = new AMQP\Channel($cnn);
+$second = new AMQP\Channel($cnn);
 var_dump($first->getChannelId(), $second->getChannelId());
 
 $first->close();
 unset($first);
 var_dump($cnn->getUsedChannels());
 
-$third = new AMQPChannel($cnn);
+$third = new AMQP\Channel($cnn);
 var_dump($third->getChannelId());
 var_dump($cnn->getUsedChannels());
 
 try {
-    new AMQPChannel($cnn);
-} catch (AMQPChannelException $e) {
+    new AMQP\Channel($cnn);
+} catch (AMQP\Exceptions\ChannelException $e) {
     echo $e->getMessage(), "\n";
 }
 ?>

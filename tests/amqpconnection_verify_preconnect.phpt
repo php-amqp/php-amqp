@@ -29,7 +29,7 @@ $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 try {
     $cnn->preconnect();
-} catch (AMQPException $e) {
+} catch (AMQP\Exceptions\Exception $e) {
     echo get_class($e), ': ', $e->getMessage(), PHP_EOL;
 }
 var_dump($cnn->isConnected(), $cnn->isPersistent());
@@ -42,6 +42,6 @@ bool(true)
 bool(true)
 bool(true)
 bool(true)
-AMQPConnectionException: Attempted to reconnect a persistent connection while a transient connection is established. Call 'reconnect' instead
+AMQP\Exceptions\ConnectionException: Attempted to reconnect a persistent connection while a transient connection is established. Call 'reconnect' instead
 bool(true)
 bool(false)

@@ -109,6 +109,9 @@ jobs:
       - name: Check stub coding style
         run: ./infra/tools/pamqp-stubs-format-check
 
+      - name: Test Rector set
+        run: ./infra/tools/pamqp-rector-test
+
       - name: Validate argument parsing
         run: ./infra/tools/pamqp-php-cli-deterministic -d extension=modules/amqp.so ./infra/tools/pamqp-arguments-validate
 

@@ -30,11 +30,7 @@
 #include "php_network.h"
 
 #ifdef PHP_WIN32
-    #if PHP_VERSION_ID >= 80000
-        #include <stdint.h>
-    #else
-        #include "win32/php_stdint.h"
-    #endif
+    #include <stdint.h>
     #include "win32/signal.h"
 #else
     #include <signal.h>
@@ -49,6 +45,7 @@
 #endif
 
 #include "php_amqp.h"
+#include "amqp_deprecated_aliases.h"
 #include "amqp_connection.h"
 #include "amqp_connection_io.h"
 
@@ -230,7 +227,7 @@ static PHP_METHOD(amqp_connection_io_class, sendHeartbeat)
 ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_connection_io_class__construct, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 0)
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_connection_io_class_getStream, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 0)
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_connection_io_class_getStream, 0, 0, IS_MIXED, 0)
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(
@@ -258,17 +255,13 @@ PHP_MINIT_FUNCTION(amqp_connection_io)
 {
     zend_class_entry ce;
 
-    INIT_CLASS_ENTRY(ce, "AMQPConnectionIO", amqp_connection_io_class_functions);
+    INIT_NS_CLASS_ENTRY(ce, "AMQP", "ConnectionIO", amqp_connection_io_class_functions);
     this_ce = zend_register_internal_class(&ce);
+    php_amqp_register_deprecated_alias("AMQPConnectionIO", this_ce);
     this_ce->ce_flags |= ZEND_ACC_FINAL;
-#if PHP_VERSION_ID >= 80100
     this_ce->ce_flags |= ZEND_ACC_NOT_SERIALIZABLE;
-#else
-    this_ce->serialize = zend_class_serialize_deny;
-    this_ce->unserialize = zend_class_unserialize_deny;
-#endif
 
-    PHP_AMQP_DECLARE_TYPED_PROPERTY_OBJ(this_ce, "connection", ZEND_ACC_PRIVATE, AMQPConnection, 0);
+    PHP_AMQP_DECLARE_TYPED_PROPERTY_CONNECTION(this_ce);
 
     return SUCCESS;
 }
