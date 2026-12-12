@@ -368,23 +368,27 @@ void php_amqp_restore_sigpipe(php_amqp_sigpipe_guard *guard, bool check_pending)
 #endif
 
 /* Socket-related functions */
+#ifdef PHP_WIN32
+/* SO_RCVTIMEO and SO_SNDTIMEO take milliseconds, 0 means no timeout. Windows used to wait 500 ms longer than
+ * requested, but Windows Server 2022, Windows Server 2025 and Windows 11 wait as requested, rounded up to the
+ * scheduler tick, see infra/tools/pamqp-socket-timeouts (#740) */
+static DWORD php_amqp_windows_socket_timeout(double timeout)
+{
+    if (timeout == 0.) {
+        return 0;
+    }
+
+    /* Do not round a short positive timeout down to no timeout, nor overflow a long one */
+    return (DWORD) min(max(timeout * 1.e+3, 1.), (double) MAXDWORD);
+}
+#endif
+
 int php_amqp_set_resource_read_timeout(amqp_connection_resource *resource, double timeout)
 {
     assert(timeout >= 0.0);
 
 #ifdef PHP_WIN32
-    DWORD read_timeout;
-    /*
-	In Windows, setsockopt with SO_RCVTIMEO sets actual timeout
-	to a value that's 500ms greater than specified value.
-	Also, it's not possible to set timeout to any value below 500ms.
-	Zero timeout works like it should, however.
-	*/
-    if (timeout == 0.) {
-        read_timeout = 0;
-    } else {
-        read_timeout = (DWORD) (max(timeout * 1.e+3 - .5e+3, 1.));
-    }
+    DWORD read_timeout = php_amqp_windows_socket_timeout(timeout);
 #else
     struct timeval read_timeout;
     read_timeout.tv_sec = (int) floor(timeout);
@@ -429,13 +433,7 @@ int php_amqp_set_resource_write_timeout(amqp_connection_resource *resource, doub
     assert(timeout >= 0.0);
 
 #ifdef PHP_WIN32
-    DWORD write_timeout;
-
-    if (timeout == 0.) {
-        write_timeout = 0;
-    } else {
-        write_timeout = (DWORD) (max(timeout * 1.e+3 - .5e+3, 1.));
-    }
+    DWORD write_timeout = php_amqp_windows_socket_timeout(timeout);
 #else
     struct timeval write_timeout;
     write_timeout.tv_sec = (int) floor(timeout);

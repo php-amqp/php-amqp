@@ -1,0 +1,115 @@
+#!/usr/bin/env php
+<?php
+/*
+ * Measures how long blocking reads and writes take with SO_RCVTIMEO and SO_SNDTIMEO, see
+ * https://github.com/php-amqp/php-amqp/issues/740
+ *
+ * Compares passing the requested timeout directly with the adjustment php-amqp applied on Windows before #740:
+ * 500 ms less, at least 1 ms. On Windows, ext/sockets passes the timeout to setsockopt() as milliseconds without adjusting it.
+ *
+ * Prints a Markdown table, e.g. for $GITHUB_STEP_SUMMARY.
+ */
+
+declare(strict_types=1);
+
+const REQUESTED_MS = [1, 100, 250, 400, 499, 500, 501, 600, 750, 1000, 1500, 2000];
+const SAMPLES = 3;
+// Upper bound for filling the send buffers before giving up on a blocking send
+const MAX_SEND_BYTES = 1 << 31;
+
+function adjusted(int $ms): int
+{
+    return max($ms - 500, 1);
+}
+
+/** @return array{Socket, Socket, Socket} listener, client, accepted peer */
+function connected_pair(): array
+{
+    $listener = socket_create(AF_INET, SOCK_STREAM, SOL_TCP);
+    // Small receive window, so the sender blocks soon. Accepted sockets inherit it
+    socket_set_option($listener, SOL_SOCKET, SO_RCVBUF, 4096);
+    socket_bind($listener, '127.0.0.1', 0);
+    socket_listen($listener);
+    socket_getsockname($listener, $address, $port);
+
+    $client = socket_create(AF_INET, SOCK_STREAM, SOL_TCP);
+    socket_set_option($client, SOL_SOCKET, SO_SNDBUF, 4096);
+    socket_connect($client, $address, $port);
+
+    return [$listener, $client, socket_accept($listener)];
+}
+
+function set_timeout(Socket $socket, int $option, int $ms): void
+{
+    if (!socket_set_option($socket, SOL_SOCKET, $option, ['sec' => intdiv($ms, 1000), 'usec' => $ms % 1000 * 1000])) {
+        throw new RuntimeException('setsockopt failed: ' . socket_strerror(socket_last_error($socket)));
+    }
+}
+
+/** @return array{float, int} elapsed milliseconds and error code of the call that timed out */
+function measure_read(int $optionMs): array
+{
+    [$listener, $client, $peer] = connected_pair();
+    set_timeout($client, SO_RCVTIMEO, $optionMs);
+
+    $start = hrtime(true);
+    $result = socket_recv($client, $buffer, 1, 0);
+    $elapsed = (hrtime(true) - $start) / 1e6;
+
+    if ($result !== false) {
+        throw new RuntimeException('recv() returned data, expected a timeout');
+    }
+
+    return [$elapsed, socket_last_error($client)];
+}
+
+/** @return array{float, int} elapsed milliseconds and error code of the call that timed out */
+function measure_write(int $optionMs): array
+{
+    [$listener, $client, $peer] = connected_pair();
+    set_timeout($client, SO_SNDTIMEO, $optionMs);
+
+    // The peer never reads: once the buffers are full, a send blocks until the timeout
+    $chunk = str_repeat('x', 65536);
+    for ($sent = 0; $sent < MAX_SEND_BYTES; $sent += $result) {
+        $start = hrtime(true);
+        $result = socket_send($client, $chunk, strlen($chunk), 0);
+        $elapsed = (hrtime(true) - $start) / 1e6;
+
+        if ($result === false) {
+            return [$elapsed, socket_last_error($client)];
+        }
+    }
+
+    throw new RuntimeException('send() never blocked');
+}
+
+function stats(array $values): string
+{
+    sort($values);
+
+    return sprintf('%.0f (%.0f–%.0f)', $values[intdiv(count($values), 2)], $values[0], $values[count($values) - 1]);
+}
+
+// On Windows, e.g. "Windows NT 10.0 build 26100 (Windows Server 2025) AMD64"
+$os = PHP_OS_FAMILY === 'Windows' ? php_uname() : php_uname('s') . ' ' . php_uname('r');
+$os = preg_replace('/^(Windows NT) \S+ /', '$1 ', $os);
+
+printf("### %s\n\nPHP %s. Median (min–max) elapsed ms of %d samples, error code of the timed out call.\n\n", $os, PHP_VERSION, SAMPLES);
+echo "| Direction | Requested ms | Direct | Adjusted option ms | Adjusted |\n";
+echo "|---|---:|---:|---:|---:|\n";
+
+foreach (['read' => 'measure_read', 'write' => 'measure_write'] as $direction => $measure) {
+    foreach (REQUESTED_MS as $ms) {
+        $cells = [];
+        foreach ([$ms, adjusted($ms)] as $optionMs) {
+            $elapsed = $errors = [];
+            for ($i = 0; $i < SAMPLES; $i++) {
+                [$elapsed[], $errors[]] = $measure($optionMs);
+            }
+            $cells[] = stats($elapsed) . ' [' . implode(', ', array_unique($errors)) . ']';
+        }
+        printf("| %s | %d | %s | %d | %s |\n", $direction, $ms, $cells[0], adjusted($ms), $cells[1]);
+    }
+}
+echo "\n";
