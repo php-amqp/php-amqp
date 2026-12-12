@@ -524,7 +524,7 @@ static zend_class_entry *php_amqp_flags_register_set_class(const char *name, uin
 
     INIT_CLASS_ENTRY_EX(ce, name, strlen(name), amqp_flag_set_functions);
     set_ce = zend_register_internal_class(&ce);
-    set_ce->ce_flags |= ZEND_ACC_FINAL | ZEND_ACC_NOT_SERIALIZABLE;
+    set_ce->ce_flags |= ZEND_ACC_FINAL | ZEND_ACC_NOT_SERIALIZABLE | ZEND_ACC_NO_DYNAMIC_PROPERTIES;
     set_ce->create_object = php_amqp_flag_set_new;
     set_ce->default_object_handlers = &php_amqp_flag_set_handlers;
     php_amqp_flags_implement_uses(set_ce, uses);
@@ -570,7 +570,8 @@ PHP_MINIT_FUNCTION(amqp_flags)
 
     INIT_NS_CLASS_ENTRY(ce, "AMQP\\Flags", "Complement", amqp_flags_complement_functions);
     amqp_flags_complement_class_entry = zend_register_internal_class(&ce);
-    amqp_flags_complement_class_entry->ce_flags |= ZEND_ACC_FINAL | ZEND_ACC_NOT_SERIALIZABLE;
+    amqp_flags_complement_class_entry->ce_flags |=
+        ZEND_ACC_FINAL | ZEND_ACC_NOT_SERIALIZABLE | ZEND_ACC_NO_DYNAMIC_PROPERTIES;
     amqp_flags_complement_class_entry->create_object = php_amqp_flag_set_new;
     amqp_flags_complement_class_entry->default_object_handlers = &php_amqp_flag_set_handlers;
 

@@ -234,6 +234,8 @@ $deliveryTag, NackFlags $flags = None::Flag)`. Passing a flag a method does not 
   true. `if ($flags & Durable::Flag)` works like it did with ints, `$flags->has(Durable::Flag)` reads better.
 - Every combination of flags is a single object, so equal combinations are identical: `(Durable::Flag | Exclusive::Flag)
   === (Exclusive::Flag | Durable::Flag)`.
+  Combined flags and complements are shared, so they cannot be cloned or serialized, and assigning a dynamic property
+  throws an `Error`.
 - `getFlags()` returns the flags, `None::Flag` when none is set, never `null` or an `int`. Methods do not accept `null`
   or `int` flags.
 - Without flags, `AMQP\Queue::get()` and `AMQP\Queue::consume()` do not acknowledge automatically. The
