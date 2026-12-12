@@ -69,29 +69,103 @@ try {
 }
 var_dump($unchanged === $flags);
 
-echo "--- every pair of flags implements exactly the interfaces both accept\n";
+echo "--- every subset of flags implements exactly the interfaces all of its flags accept\n";
 $interfaces = array_values(array_filter(get_declared_interfaces(), fn ($c) => is_subclass_of($c, Flag::class)));
 $enums = array_values(array_filter(get_declared_classes(), fn ($c) => enum_exists($c) && is_subclass_of($c, Flag::class) && $c !== None::class));
-echo count($enums), " flags, ", count($interfaces), " interfaces\n";
-$mismatches = 0;
-foreach ($enums as $a) {
-    foreach ($enums as $b) {
-        $expected = array_values(array_intersect(class_implements($a), class_implements($b), $interfaces));
-        try {
-            $combined = $a::Flag | $b::Flag;
-            $actual = array_values(array_intersect(class_implements($combined), $interfaces));
-        } catch (TypeError $e) {
-            $actual = [];
+$sets = array_values(array_filter(get_declared_classes(), fn ($c) => !enum_exists($c) && is_subclass_of($c, Flag::class)));
+echo count($enums), " flags, ", count($interfaces), " interfaces, ", count($sets), " flag set classes\n";
+$interfacesOf = function (string|object $class) use ($interfaces): array {
+    $implemented = array_values(array_intersect(class_implements($class), $interfaces));
+    sort($implemented);
+    return $implemented;
+};
+$setByInterfaces = [];
+foreach ($sets as $set) {
+    $setByInterfaces[implode(', ', $interfacesOf($set))][] = $set;
+}
+$combine = function (array $flags): Flag {
+    $combined = None::Flag;
+    foreach ($flags as $flag) {
+        $combined = $combined | $flag;
+    }
+    return $combined;
+};
+$combineRight = function (array $flags) use (&$combineRight): Flag {
+    return $flags ? $flags[0] | $combineRight(array_slice($flags, 1)) : None::Flag;
+};
+$mismatch = function (array $flags, string $problem, array $expected = [], array $actual = []) {
+    echo "mismatch: ", implode(' | ', array_map(fn ($f) => $f::class, $flags)) ?: 'no flags', ": $problem";
+    if ($expected || $actual) {
+        echo ", expected [", implode(', ', $expected), "], got [", implode(', ', $actual), "]";
+    }
+    echo PHP_EOL;
+};
+$valid = $invalid = $mismatches = 0;
+for ($subset = 0; $subset < 1 << count($enums); $subset++) {
+    $flags = [];
+    $expected = $interfaces;
+    foreach ($enums as $i => $enum) {
+        if ($subset & 1 << $i) {
+            $flags[] = $enum::Flag;
+            $expected = array_intersect($expected, $interfacesOf($enum));
         }
-        sort($expected);
-        sort($actual);
-        if ($expected !== $actual) {
-            echo "mismatch: $a | $b\n";
+    }
+    $expected = array_values($expected);
+    sort($expected);
+
+    if ($expected === []) {
+        $invalid++;
+        foreach ([$flags, array_reverse($flags)] as $order) {
+            try {
+                $combine($order);
+                $mismatch($order, 'no TypeError');
+                $mismatches++;
+            } catch (TypeError $e) {
+            }
+        }
+        continue;
+    }
+
+    $valid++;
+    try {
+        $combined = $combine($flags);
+    } catch (TypeError $e) {
+        $mismatch($flags, 'TypeError: ' . $e->getMessage(), $expected);
+        $mismatches++;
+        continue;
+    }
+    $actual = $interfacesOf($combined);
+    if ($actual !== $expected) {
+        $mismatch($flags, 'interfaces', $expected, $actual);
+        $mismatches++;
+    }
+    if (count($flags) === 0 && $combined !== None::Flag) {
+        $mismatch($flags, 'not ' . None::class . '::Flag');
+        $mismatches++;
+    }
+    if (count($flags) === 1 && $combined !== $flags[0]) {
+        $mismatch($flags, 'not the flag itself');
+        $mismatches++;
+    }
+    if (count($flags) > 1 && ($setByInterfaces[implode(', ', $expected)] ?? []) !== [$combined::class]) {
+        $mismatch($flags, 'class', $setByInterfaces[implode(', ', $expected)] ?? [], [$combined::class]);
+        $mismatches++;
+    }
+    foreach ($enums as $enum) {
+        if ($combined->has($enum::Flag) !== in_array($enum::Flag, $flags, true)) {
+            $mismatch($flags, 'has(' . $enum . '::Flag)');
+            $mismatches++;
+        }
+    }
+    $rotated = $flags ? [...array_slice($flags, 1), $flags[0]] : [];
+    foreach ([array_reverse($flags), $rotated] as $order) {
+        if ($combine($order) !== $combined || $combineRight($order) !== $combined) {
+            $mismatch($order, 'not identical to ' . implode(' | ', array_map(fn ($f) => $f::class, $flags)));
             $mismatches++;
         }
     }
 }
-echo $mismatches, " mismatches\n";
+echo 1 << count($enums), " subsets, $valid valid, $invalid without a common method, $mismatches mismatches\n";
 var_dump(class_implements(None::Flag) == array_combine(array_merge($interfaces, [Flag::class, UnitEnum::class]), array_merge($interfaces, [Flag::class, UnitEnum::class])));
 
 try {
@@ -162,9 +236,9 @@ dynamic property on complement: Error: Cannot create dynamic property AMQP\Flags
 bool(false)
 bool(false)
 bool(true)
---- every pair of flags implements exactly the interfaces both accept
-14 flags, 10 interfaces
-0 mismatches
+--- every subset of flags implements exactly the interfaces all of its flags accept
+14 flags, 10 interfaces, 6 flag set classes
+16384 subsets, 46 valid, 16338 without a common method, 0 mismatches
 bool(true)
 
 Fatal error: Enum Custom cannot implement interface AMQP\Flags\Flag, use the flags in the AMQP\Flags namespace instead in %s on line %d
