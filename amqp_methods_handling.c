@@ -247,6 +247,17 @@ int php_amqp_call_callback_with_params(zval params, amqp_callback_bucket *cb)
     return stop || EG(exception) ? PHP_AMQP_RESOURCE_RESPONSE_BREAK : PHP_AMQP_RESOURCE_RESPONSE_OK;
 }
 
+/* Whether a channel resource read again after a callback is still the open one it was before */
+static bool php_amqp_channel_resource_is_current(
+    amqp_channel_resource *channel_resource,
+    amqp_connection_resource *connection_resource,
+    uint64_t generation
+)
+{
+    return channel_resource && channel_resource->generation == generation && channel_resource->is_connected &&
+           channel_resource->connection_resource == connection_resource;
+}
+
 static void php_amqp_enqueue_confirm(
     amqp_channel_resource *channel_resource,
     amqp_method_number_t id,
@@ -297,13 +308,18 @@ void php_amqp_free_pending_confirms(amqp_channel_resource *channel_resource)
 int php_amqp_handle_pending_confirms(char **message, amqp_channel_object *channel)
 {
     amqp_channel_resource *channel_resource = channel->channel_resource;
+    amqp_connection_resource *connection_resource = channel_resource->connection_resource;
+    uint64_t generation = channel_resource->generation;
+    int status = PHP_AMQP_RESOURCE_RESPONSE_OK;
+
+    /* The callbacks may drop the last reference to the channel object */
+    GC_ADDREF(&channel->zo);
 
     while (channel_resource->pending_confirms_count > 0) {
         amqp_pending_confirm confirm = channel_resource->pending_confirms[channel_resource->pending_confirms_head];
         amqp_method_t method = {.id = confirm.id};
         amqp_basic_ack_t ack;
         amqp_basic_nack_t nack;
-        int status;
 
         channel_resource->pending_confirms_head++;
         channel_resource->pending_confirms_count--;
@@ -325,21 +341,28 @@ int php_amqp_handle_pending_confirms(char **message, amqp_channel_object *channe
         }
 
         if (EG(exception)) {
-            return PHP_AMQP_RESOURCE_RESPONSE_BREAK;
+            status = PHP_AMQP_RESOURCE_RESPONSE_BREAK;
+            break;
         }
 
-        /* The callback may have closed the channel */
-        if (PHP_AMQP_RESOURCE_RESPONSE_OK != status || !channel_resource->connection_resource) {
-            return status;
+        /* The callback may have closed or replaced the channel, leave it to the caller to verify it again */
+        channel_resource = channel->channel_resource;
+        if (PHP_AMQP_RESOURCE_RESPONSE_OK != status ||
+            !php_amqp_channel_resource_is_current(channel_resource, connection_resource, generation)) {
+            break;
         }
     }
 
-    return PHP_AMQP_RESOURCE_RESPONSE_OK;
+    OBJ_RELEASE(&channel->zo);
+
+    return status;
 }
 
 int php_amqp_handle_foreign_method(char **message, amqp_connection_resource *resource, amqp_frame_t *frame)
 {
     amqp_channel_resource *owner = NULL;
+    amqp_channel_object *owner_object;
+    uint64_t generation;
     int status;
 
     if (frame->channel > 0 && frame->channel <= resource->max_slots) {
@@ -369,12 +392,25 @@ int php_amqp_handle_foreign_method(char **message, amqp_connection_resource *res
             break;
         }
         case AMQP_BASIC_RETURN_METHOD:
-            status = php_amqp_handle_basic_return(message, owner->parent, &frame->payload.method);
+            /* The return callback may destroy or replace the owning channel, keep its object alive until it is verified */
+            owner_object = owner->parent;
+            generation = owner->generation;
+            GC_ADDREF(&owner_object->zo);
+
+            status = php_amqp_handle_basic_return(message, owner_object, &frame->payload.method);
             /* A stop request is meant for a wait loop on the owning channel, which is not the one running */
             if (PHP_AMQP_RESOURCE_RESPONSE_BREAK == status) {
                 status = PHP_AMQP_RESOURCE_RESPONSE_OK;
             }
-            break;
+
+            owner = owner_object->channel_resource;
+            if (php_amqp_channel_resource_is_current(owner, resource, generation)) {
+                php_amqp_maybe_release_buffers_on_channel(resource, owner);
+            }
+
+            /* Dropping the last reference frees the channel resource, so release only after it is done with */
+            OBJ_RELEASE(&owner_object->zo);
+            return status;
         default:
             if (*message != NULL) {
                 efree(*message);
@@ -384,10 +420,7 @@ int php_amqp_handle_foreign_method(char **message, amqp_connection_resource *res
             return PHP_AMQP_RESOURCE_RESPONSE_ERROR;
     }
 
-    /* The return callback may have closed the owning channel */
-    if (owner->connection_resource) {
-        php_amqp_maybe_release_buffers_on_channel(resource, owner);
-    }
+    php_amqp_maybe_release_buffers_on_channel(resource, owner);
 
     return status;
 }
