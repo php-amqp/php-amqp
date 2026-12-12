@@ -264,6 +264,7 @@ struct _amqp_connection_resource {
     amqp_channel_t max_slots;
     amqp_channel_t used_slots;
     amqp_channel_resource **slots;
+    bool *reserved_slots; /* channel ids closed without the broker's close-ok, never handed out again */
     amqp_connection_state_t connection_state;
     amqp_socket_t *socket;
     double read_timeout;                   /* last value applied with php_amqp_set_resource_read_timeout() */
