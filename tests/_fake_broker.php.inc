@@ -2,9 +2,15 @@
 /**
  * Minimal AMQP 0-9-1 broker that negotiates channel-max = 1 and answers a Basic.Consume with a Basic.Deliver on the
  * frame channel given as first argument. Prints the port it listens on to STDOUT.
+ *
+ * Optional arguments: the channel-max to negotiate, and a comma-separated list of channel ids whose Channel.Close is
+ * answered with a Channel.Close from the broker instead of a Channel.Close-Ok, so the client never sees its close
+ * confirmed.
  */
 
 $deliverChannel = (int) $argv[1];
+$channelMax = (int) ($argv[2] ?? 1);
+$crossedCloses = isset($argv[3]) ? array_map('intval', explode(',', $argv[3])) : [];
 
 $server = stream_socket_server('tcp://127.0.0.1:0', $errno, $errstr);
 if (!$server) {
@@ -73,8 +79,8 @@ while (true) {
     $channel = $header['channel'];
 
     switch ([$ids['class'], $ids['method']]) {
-        case [10, 11]: // Connection.Start-Ok -> Connection.Tune with channel-max = 1, no heartbeat
-            method($client, 0, 10, 30, pack('nNn', 1, 131072, 0));
+        case [10, 11]: // Connection.Start-Ok -> Connection.Tune with the channel-max, no heartbeat
+            method($client, 0, 10, 30, pack('nNn', $channelMax, 131072, 0));
             break;
         case [10, 40]: // Connection.Open
             method($client, 0, 10, 41, shortstr(''));
@@ -86,7 +92,11 @@ while (true) {
             method($client, $channel, 20, 11, longstr(''));
             break;
         case [20, 40]: // Channel.Close
-            method($client, $channel, 20, 41);
+            if (in_array($channel, $crossedCloses, true)) {
+                method($client, $channel, 20, 40, pack('n', 406) . shortstr('PRECONDITION_FAILED - crossed close') . pack('nn', 0, 0));
+            } else {
+                method($client, $channel, 20, 41);
+            }
             break;
         case [60, 10]: // Basic.Qos
             method($client, $channel, 60, 11);
