@@ -4,8 +4,8 @@
  * Measures how long blocking reads and writes take with SO_RCVTIMEO and SO_SNDTIMEO, see
  * https://github.com/php-amqp/php-amqp/issues/740
  *
- * Compares passing the requested timeout directly with the adjustment php-amqp applies on Windows: 500 ms less,
- * at least 1 ms. On Windows, ext/sockets passes the timeout to setsockopt() as milliseconds without adjusting it.
+ * Compares passing the requested timeout directly with the adjustment php-amqp applied on Windows before #740:
+ * 500 ms less, at least 1 ms. On Windows, ext/sockets passes the timeout to setsockopt() as milliseconds without adjusting it.
  *
  * Prints a Markdown table, e.g. for $GITHUB_STEP_SUMMARY.
  */
