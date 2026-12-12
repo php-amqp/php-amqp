@@ -528,12 +528,12 @@ amqp_channel_t php_amqp_connection_resource_get_available_channel_id(amqp_connec
     amqp_channel_t i;
     amqp_channel_t slot;
     /* Start at the used slots count so a just-freed channel id is not reused right away (see gh50), but wrap
-     * around as slots are freed in any order and used_slots may stay incremented after a failed close */
+     * around as slots are freed in any order. Reserved slots count as used and are never handed out */
     amqp_channel_t start = resource->used_slots < resource->max_slots ? resource->used_slots : 0;
 
     for (i = 0; i < resource->max_slots; i++) {
         slot = (amqp_channel_t) ((start + i) % resource->max_slots);
-        if (resource->slots[slot] == 0) {
+        if (resource->slots[slot] == 0 && !resource->reserved_slots[slot]) {
             return (amqp_channel_t) (slot + 1);
         }
     }
@@ -551,7 +551,7 @@ int php_amqp_connection_resource_register_channel(
     assert(resource->slots != NULL);
     assert(channel_id > 0 && channel_id <= resource->max_slots);
 
-    if (resource->slots[channel_id - 1] != 0) {
+    if (resource->slots[channel_id - 1] != 0 || resource->reserved_slots[channel_id - 1]) {
         return FAILURE;
     }
 
@@ -576,6 +576,33 @@ int php_amqp_connection_resource_unregister_channel(amqp_connection_resource *re
     }
 
     return SUCCESS;
+}
+
+/* Keep a channel id from being handed out while its channel.close is in flight. The broker may still associate the
+ * id with the previous channel, so it stays reserved for the connection's lifetime unless the close is confirmed */
+void php_amqp_connection_resource_reserve_channel(amqp_connection_resource *resource, amqp_channel_t channel_id)
+{
+    assert(resource != NULL);
+    assert(resource->reserved_slots != NULL);
+    assert(channel_id > 0 && channel_id <= resource->max_slots);
+    assert(resource->slots[channel_id - 1] == 0);
+
+    if (!resource->reserved_slots[channel_id - 1]) {
+        resource->reserved_slots[channel_id - 1] = true;
+        resource->used_slots++;
+    }
+}
+
+void php_amqp_connection_resource_release_channel(amqp_connection_resource *resource, amqp_channel_t channel_id)
+{
+    assert(resource != NULL);
+    assert(resource->reserved_slots != NULL);
+    assert(channel_id > 0 && channel_id <= resource->max_slots);
+
+    if (resource->reserved_slots[channel_id - 1]) {
+        resource->reserved_slots[channel_id - 1] = false;
+        resource->used_slots--;
+    }
 }
 
 
@@ -839,6 +866,7 @@ amqp_connection_resource *connection_resource_constructor(amqp_connection_params
 
     resource->slots =
         (amqp_channel_resource **) pecalloc(resource->max_slots + 1, sizeof(amqp_channel_object *), persistent);
+    resource->reserved_slots = (bool *) pecalloc(resource->max_slots, sizeof(bool), persistent);
 
     resource->is_connected = '\1';
 
@@ -917,6 +945,11 @@ static void connection_resource_destructor(amqp_connection_resource *resource, i
 
         pefree(resource->slots, persistent);
         resource->slots = NULL;
+    }
+
+    if (resource->reserved_slots) {
+        pefree(resource->reserved_slots, persistent);
+        resource->reserved_slots = NULL;
     }
 
     /* connection may be closed in case of previous failure */
