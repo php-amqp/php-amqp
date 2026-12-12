@@ -66,6 +66,7 @@
 
 #include "amqp_methods_handling.h"
 #include "amqp_connection_resource.h"
+#include "amqp_connection_io.h"
 #include "amqp_channel.h"
 #include "php_amqp.h"
 
@@ -896,6 +897,8 @@ static void connection_resource_destructor(amqp_connection_resource *resource, i
     if (resource->parent) {
         resource->parent->connection_resource = NULL;
     }
+
+    php_amqp_invalidate_streams(resource);
 
     bool destroy_connection = true;
 

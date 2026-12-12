@@ -41,6 +41,7 @@ typedef struct _amqp_channel_resource amqp_channel_resource;
 typedef struct _amqp_channel_callbacks amqp_channel_callbacks;
 typedef struct _amqp_callback_bucket amqp_callback_bucket;
 typedef struct _amqp_pending_confirm amqp_pending_confirm;
+typedef struct _amqp_stream_lifetime amqp_stream_lifetime;
 
 #if HAVE_LIBRABBITMQ_NEW_LAYOUT
     #include <rabbitmq-c/amqp.h>
@@ -265,9 +266,10 @@ struct _amqp_connection_resource {
     amqp_channel_resource **slots;
     amqp_connection_state_t connection_state;
     amqp_socket_t *socket;
-    double read_timeout;  /* last value applied with php_amqp_set_resource_read_timeout() */
-    double write_timeout; /* last value applied with php_amqp_set_resource_write_timeout() */
-    double rpc_timeout;   /* last value applied with php_amqp_set_resource_rpc_timeout() */
+    double read_timeout;                   /* last value applied with php_amqp_set_resource_read_timeout() */
+    double write_timeout;                  /* last value applied with php_amqp_set_resource_write_timeout() */
+    double rpc_timeout;                    /* last value applied with php_amqp_set_resource_rpc_timeout() */
+    amqp_stream_lifetime *stream_lifetime; /* shared with the streams from AMQPConnectionIO::getStream() */
 #ifndef PHP_WIN32
     pid_t owner_pid; /* process which opened the connection, see php_amqp_connection_resource_is_foreign() */
 #endif

@@ -269,6 +269,8 @@ static void php_amqp_cleanup_connection_resource(amqp_connection_resource *conne
 
     zend_resource *resource = connection_resource->resource;
 
+    php_amqp_invalidate_streams(connection_resource);
+
     connection_resource->parent->connection_resource = NULL;
     connection_resource->parent = NULL;
 

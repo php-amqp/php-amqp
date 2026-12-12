@@ -21,7 +21,10 @@
   +----------------------------------------------------------------------+
 */
 #include "php.h"
+#include "php_amqp.h"
 
 extern zend_class_entry *amqp_connection_io_class_entry;
+
+void php_amqp_invalidate_streams(amqp_connection_resource *resource);
 
 PHP_MINIT_FUNCTION(amqp_connection_io);

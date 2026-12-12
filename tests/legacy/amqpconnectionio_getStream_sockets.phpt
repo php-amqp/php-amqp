@@ -31,10 +31,26 @@ $q = new AMQPQueue($ch);
 $q->setFlags(AMQP_EXCLUSIVE);
 $q->declareQueue();
 var_dump($cnn->isConnected());
+
+// A stream retained across reconnecting is not imported, a new one is
+$stale = $io->getStream();
+$cnn->reconnect();
+set_error_handler(static function (int $errno, string $message): bool {
+    echo 'warning: ', $message, PHP_EOL;
+    return true;
+}, E_ALL & ~E_DEPRECATED);
+var_dump(socket_import_stream($stale));
+
+$read = [socket_import_stream($io->getStream())];
+var_dump(socket_select($read, $write, $except, 0));
 ?>
 ==DONE==
---EXPECT--
+--EXPECTF--
 bool(true)
 int(0)
 bool(true)
+warning: socket_import_stream(): The AMQP connection of this stream is closed, get a new stream
+warning: socket_import_stream(): %cannot represent a stream of type amqp_socket as a %s
+bool(false)
+int(0)
 ==DONE==
