@@ -64,6 +64,7 @@
 #include "amqp_connection_info.h"
 #include "amqp_connection_pool.h"
 #include "amqp_decimal.h"
+#include "amqp_header_table.h"
 
 #ifdef PHP_WIN32
     #include "win32/unistd.h"
@@ -376,6 +377,7 @@ static PHP_MINIT_FUNCTION(amqp) /* {{{ */
     PHP_MINIT(amqp_value)(INIT_FUNC_ARGS_PASSTHRU);
     PHP_MINIT(amqp_timestamp)(INIT_FUNC_ARGS_PASSTHRU);
     PHP_MINIT(amqp_decimal)(INIT_FUNC_ARGS_PASSTHRU);
+    PHP_MINIT(amqp_header_table)(INIT_FUNC_ARGS_PASSTHRU);
 
     REGISTER_INI_ENTRIES();
 
