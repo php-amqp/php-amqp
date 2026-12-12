@@ -24,4 +24,10 @@
 
 extern zend_class_entry *amqp_timestamp_class_entry;
 
+/* Creates an AMQP\Values\Timestamp holding the exact wire value */
+void php_amqp_timestamp_init(zval *result, uint64_t timestamp);
+
+/* Reads the exact wire value of an AMQP\Values\Timestamp, throws and returns false if it is not initialized */
+bool php_amqp_timestamp_get(zend_object *object, uint64_t *timestamp);
+
 PHP_MINIT_FUNCTION(amqp_timestamp);

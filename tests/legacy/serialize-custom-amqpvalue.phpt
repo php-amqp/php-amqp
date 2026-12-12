@@ -79,5 +79,5 @@ array(2) {
 }
 int(1)
 int(2345)
-float(987)
+string(3) "987"
 ==DONE==

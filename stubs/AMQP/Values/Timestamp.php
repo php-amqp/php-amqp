@@ -21,20 +21,34 @@ final readonly class Timestamp implements Value
      */
     public const MAX = 18446744073709551616;
 
-    private float $timestamp;
+    /**
+     * @var numeric-string
+     */
+    private string $timestamp;
 
     /**
+     * A float is rounded down and MAX is stored as 18446744073709551615, a string must only contain decimal digits.
+     * Pass a string or int to keep a value above 2^53 exact.
+     *
      * @throws ValueException
      */
-    public function __construct(float $timestamp)
+    public function __construct(int|float|string $timestamp)
     {
     }
 
+    /**
+     * @return numeric-string
+     */
     public function __toString(): string
     {
     }
 
-    public function getTimestamp(): float
+    /**
+     * The exact unsigned 64-bit value as a string of decimal digits
+     *
+     * @return numeric-string
+     */
+    public function getTimestamp(): string
     {
     }
 

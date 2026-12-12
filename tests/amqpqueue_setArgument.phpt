@@ -113,7 +113,7 @@ object(AMQP\Queue)#%d (%d) {
     ["x-timestamp"]=>
     object(AMQP\Values\Timestamp)#%d (%d) {
       ["timestamp":"AMQP\Values\Timestamp":private]=>
-      float(404)
+      string(3) "404"
     }
     ["x-decimal"]=>
     object(AMQP\Values\Decimal)#%d (%d) {
@@ -167,7 +167,7 @@ object(AMQP\Queue)#%d (%d) {
     ["x-timestamp"]=>
     object(AMQP\Values\Timestamp)#%d (%d) {
       ["timestamp":"AMQP\Values\Timestamp":private]=>
-      float(404)
+      string(3) "404"
     }
     ["x-decimal"]=>
     object(AMQP\Values\Decimal)#%d (%d) {

@@ -106,7 +106,7 @@ show(fn () => unserialize(
 ?>
 --EXPECT--
 O:19:"AMQP\Values\Decimal":2:{s:8:"exponent";i:2;s:11:"significand";i:12345;}
-O:21:"AMQP\Values\Timestamp":1:{s:9:"timestamp";d:1700000000;}
+O:21:"AMQP\Values\Timestamp":1:{s:9:"timestamp";s:10:"1700000000";}
 O:20:"AMQP\BasicProperties":14:{s:11:"contentType";s:10:"text/plain";s:15:"contentEncoding";N;s:7:"headers";a:0:{}s:12:"deliveryMode";i:1;s:8:"priority";i:0;s:13:"correlationId";N;s:7:"replyTo";N;s:10:"expiration";N;s:9:"messageId";N;s:9:"timestamp";N;s:4:"type";N;s:6:"userId";N;s:5:"appId";N;s:9:"clusterId";N;}
 wakeup inner: 1, nested none, body ""
 wakeup outer: 2, nested inner, body ""
