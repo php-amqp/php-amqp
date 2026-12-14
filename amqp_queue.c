@@ -627,6 +627,18 @@ static PHP_METHOD(amqp_queue_legacy_class, get)
 /* }}} */
 
 
+/* amqp_consume_message() puts a non-delivery frame back on the connection before returning UNEXPECTED_STATE. */
+static int php_amqp_consume_pending_frame(amqp_channel_resource *waiting, php_amqp_error *error)
+{
+    amqp_frame_t frame;
+    if (amqp_simple_wait_frame(waiting->connection_resource->connection_state, &frame) != AMQP_STATUS_OK) {
+        spprintf(&error->message, 0, "%s", amqp_error_string2(AMQP_STATUS_UNEXPECTED_STATE));
+        return PHP_AMQP_RESOURCE_RESPONSE_ERROR;
+    }
+
+    return php_amqp_connection_dispatch_frame(waiting, &frame, PHP_AMQP_CONSUME, error);
+}
+
 /* {{{ proto array AMQPQueue::consume([callback, flags = <bitmask>, consumer_tag]);
 consume the message
 */
@@ -806,7 +818,7 @@ static void php_amqp_queue_consume(
             php_amqp_error error = {0};
             if (res.reply_type == AMQP_RESPONSE_LIBRARY_EXCEPTION &&
                 res.library_error == AMQP_STATUS_UNEXPECTED_STATE) {
-                int status = php_amqp_connection_resource_error_advanced(res, &error, channel);
+                int status = php_amqp_consume_pending_frame(channel_resource, &error);
                 if (EG(exception)) {
                     php_amqp_error_clear(&error);
                     return;
@@ -833,7 +845,11 @@ static void php_amqp_queue_consume(
         }
 
         // The channel comes from the broker, validate it before using it as a slot index
-        if (envelope.channel == 0 || envelope.channel > channel_resource->connection_resource->max_slots) {
+        if (!php_amqp_connection_lookup_channel(
+                channel_resource->connection_resource,
+                envelope.channel,
+                &current_channel_resource
+            )) {
             zend_throw_exception_ex(
                 amqp_queue_exception_class_entry,
                 0,
@@ -850,23 +866,14 @@ static void php_amqp_queue_consume(
             RETURN_THROWS();
         }
 
-        ZVAL_UNDEF(&message);
-        convert_amqp_envelope_to_zval(&envelope, &message);
-
-        /* The channel id comes from the broker, only trust it within the negotiated range */
-        if (envelope.channel > 0 && envelope.channel <= channel_resource->connection_resource->max_slots) {
-            current_channel_resource = channel_resource->connection_resource->slots[envelope.channel - 1];
-        } else {
-            current_channel_resource = NULL;
-        }
-
         if (!current_channel_resource) {
-            // This should never happen, but just in case
             zend_throw_exception(amqp_queue_exception_class_entry, "Orphaned channel. Please, report a bug.", 0);
-            zval_ptr_dtor(&message);
             amqp_destroy_envelope(&envelope);
             break;
         }
+
+        ZVAL_UNDEF(&message);
+        convert_amqp_envelope_to_zval(&envelope, &message);
 
         ZVAL_UNDEF(&current_channel_zv);
         ZVAL_OBJ(&current_channel_zv, &current_channel_resource->parent->zo);
@@ -911,7 +918,7 @@ static void php_amqp_queue_consume(
                 reject_res.reply_type = AMQP_RESPONSE_LIBRARY_EXCEPTION;
                 reject_res.library_error = status;
 
-                php_amqp_handle_channel_error(reject_res, channel_resource, amqp_queue_exception_class_entry);
+                php_amqp_handle_channel_error(reject_res, current_channel_resource, amqp_queue_exception_class_entry);
                 break;
             }
 

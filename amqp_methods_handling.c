@@ -24,62 +24,12 @@
 #include "amqp_basic_properties.h"
 #include "amqp_methods_handling.h"
 
-/* taken from rabbbitmq-c */
-static int amqp_id_in_reply_list(amqp_method_number_t expected, amqp_method_number_t *list)
-{
-    while (*list != 0) {
-        if (*list == expected) {
-            return 1;
-        }
-        list++;
-    }
+static int php_amqp_call_callback_with_params(zval params, amqp_callback_bucket *cb);
+static int php_amqp_call_basic_return_callback(amqp_basic_return_t *m, amqp_message_t *msg, amqp_callback_bucket *cb);
+static int php_amqp_call_basic_ack_callback(amqp_basic_ack_t *m, amqp_callback_bucket *cb);
+static int php_amqp_call_basic_nack_callback(amqp_basic_nack_t *m, amqp_callback_bucket *cb);
 
-    return 0;
-}
-
-/* taken from rabbbitmq-c */
-int amqp_simple_wait_method_list_noblock(
-    amqp_connection_state_t state,
-    amqp_channel_t expected_channel,
-    amqp_method_number_t *expected_methods,
-    amqp_frame_t *frame,
-    struct timeval *timeout
-)
-{
-    int res = amqp_simple_wait_frame_noblock(state, frame, timeout);
-    if (res != AMQP_STATUS_OK) {
-        return res;
-    }
-    if (frame->frame_type != AMQP_FRAME_METHOD) {
-        return AMQP_STATUS_WRONG_METHOD;
-    }
-    if (frame->payload.method.id == AMQP_CHANNEL_CLOSE_METHOD ||
-        frame->payload.method.id == AMQP_CONNECTION_CLOSE_METHOD) {
-        return AMQP_RESPONSE_SERVER_EXCEPTION;
-    }
-    if (frame->channel != expected_channel || !amqp_id_in_reply_list(frame->payload.method.id, expected_methods)) {
-        return AMQP_STATUS_WRONG_METHOD;
-    }
-    return AMQP_STATUS_OK;
-}
-
-/* taken from rabbbitmq-c */
-int amqp_simple_wait_method_noblock(
-    amqp_connection_state_t state,
-    amqp_channel_t expected_channel,
-    amqp_method_number_t expected_method,
-    amqp_frame_t *frame,
-    struct timeval *timeout
-)
-{
-    amqp_method_number_t expected_methods[] = {0, 0};
-    expected_methods[0] = expected_method;
-
-    return amqp_simple_wait_method_list_noblock(state, expected_channel, expected_methods, frame, timeout);
-}
-
-
-int php_amqp_handle_basic_return(php_amqp_error *error, amqp_channel_object *channel, amqp_method_t *method)
+static int php_amqp_handle_basic_return(php_amqp_error *error, amqp_channel_object *channel, amqp_method_t *method)
 {
     amqp_rpc_reply_t ret;
     amqp_message_t msg;
@@ -120,7 +70,7 @@ int php_amqp_handle_basic_return(php_amqp_error *error, amqp_channel_object *cha
     return status;
 }
 
-int php_amqp_call_basic_return_callback(amqp_basic_return_t *m, amqp_message_t *msg, amqp_callback_bucket *cb)
+static int php_amqp_call_basic_return_callback(amqp_basic_return_t *m, amqp_message_t *msg, amqp_callback_bucket *cb)
 {
     zval params;
     zval basic_properties;
@@ -152,7 +102,7 @@ int php_amqp_call_basic_return_callback(amqp_basic_return_t *m, amqp_message_t *
     return status;
 }
 
-int php_amqp_handle_basic_ack(amqp_channel_object *channel, amqp_method_t *method)
+static int php_amqp_handle_basic_ack(amqp_channel_object *channel, amqp_method_t *method)
 {
     assert(AMQP_BASIC_ACK_METHOD == method->id);
 
@@ -170,7 +120,7 @@ int php_amqp_handle_basic_ack(amqp_channel_object *channel, amqp_method_t *metho
     return PHP_AMQP_RESOURCE_RESPONSE_BREAK;
 }
 
-int php_amqp_call_basic_ack_callback(amqp_basic_ack_t *m, amqp_callback_bucket *cb)
+static int php_amqp_call_basic_ack_callback(amqp_basic_ack_t *m, amqp_callback_bucket *cb)
 {
     zval params;
 
@@ -184,7 +134,7 @@ int php_amqp_call_basic_ack_callback(amqp_basic_ack_t *m, amqp_callback_bucket *
     return php_amqp_call_callback_with_params(params, cb);
 }
 
-int php_amqp_handle_basic_nack(amqp_channel_object *channel, amqp_method_t *method)
+static int php_amqp_handle_basic_nack(amqp_channel_object *channel, amqp_method_t *method)
 {
     int status = PHP_AMQP_RESOURCE_RESPONSE_OK;
 
@@ -205,7 +155,7 @@ int php_amqp_handle_basic_nack(amqp_channel_object *channel, amqp_method_t *meth
     return status;
 }
 
-int php_amqp_call_basic_nack_callback(amqp_basic_nack_t *m, amqp_callback_bucket *cb)
+static int php_amqp_call_basic_nack_callback(amqp_basic_nack_t *m, amqp_callback_bucket *cb)
 {
     zval params;
 
@@ -220,7 +170,7 @@ int php_amqp_call_basic_nack_callback(amqp_basic_nack_t *m, amqp_callback_bucket
     return php_amqp_call_callback_with_params(params, cb);
 }
 
-int php_amqp_call_callback_with_params(zval params, amqp_callback_bucket *cb)
+static int php_amqp_call_callback_with_params(zval params, amqp_callback_bucket *cb)
 {
     zend_fcall_info fci = cb->fci;
     zend_fcall_info_cache fcc = cb->fcc;
@@ -358,61 +308,56 @@ int php_amqp_handle_pending_confirms(amqp_channel_object *channel)
     return status;
 }
 
-int php_amqp_handle_foreign_method(php_amqp_error *error, amqp_connection_resource *resource, amqp_frame_t *frame)
+static int php_amqp_dispatch_foreign_return(php_amqp_error *error, amqp_channel_resource *owner, amqp_method_t *method)
 {
-    amqp_channel_resource *owner = NULL;
-    amqp_channel_object *owner_object;
-    uint64_t generation;
-    int status;
+    /* The callback may destroy or replace the owner. Pin its object until we have checked the resource again. */
+    amqp_connection_resource *connection = owner->connection_resource;
+    amqp_channel_object *channel = owner->parent;
+    uint64_t generation = owner->generation;
+    GC_ADDREF(&channel->zo);
 
-    if (frame->channel > 0 && frame->channel <= resource->max_slots) {
-        owner = resource->slots[frame->channel - 1];
+    int status = php_amqp_handle_basic_return(error, channel, method);
+
+    owner = channel->channel_resource;
+    if (php_amqp_channel_resource_is_current(owner, connection, generation)) {
+        php_amqp_maybe_release_buffers_on_channel(connection, owner);
     }
+    OBJ_RELEASE(&channel->zo);
 
-    if (AMQP_FRAME_METHOD != frame->frame_type || !owner || !owner->parent) {
-        spprintf(&error->message, 0, "Channel mismatch");
-        return PHP_AMQP_RESOURCE_RESPONSE_ERROR;
-    }
+    /* A false return only stops a wait on the owning channel. Exceptions still propagate. */
+    return status == PHP_AMQP_RESOURCE_RESPONSE_BREAK ? PHP_AMQP_RESOURCE_RESPONSE_OK : status;
+}
 
-    switch (frame->payload.method.id) {
+int php_amqp_dispatch_method(php_amqp_error *error, amqp_channel_resource *owner, amqp_method_t *method, bool foreign)
+{
+    /* Confirms can wait for their owner. A return must consume its content frames and invoke the callback now. */
+    switch (method->id) {
         case AMQP_BASIC_ACK_METHOD: {
-            amqp_basic_ack_t *m = (amqp_basic_ack_t *) frame->payload.method.decoded;
-            php_amqp_enqueue_confirm(owner, AMQP_BASIC_ACK_METHOD, m->delivery_tag, m->multiple, 0);
-            status = PHP_AMQP_RESOURCE_RESPONSE_OK;
+            if (!foreign) {
+                return php_amqp_handle_basic_ack(owner->parent, method);
+            }
+            amqp_basic_ack_t *m = (amqp_basic_ack_t *) method->decoded;
+            php_amqp_enqueue_confirm(owner, method->id, m->delivery_tag, m->multiple, 0);
             break;
         }
         case AMQP_BASIC_NACK_METHOD: {
-            amqp_basic_nack_t *m = (amqp_basic_nack_t *) frame->payload.method.decoded;
-            php_amqp_enqueue_confirm(owner, AMQP_BASIC_NACK_METHOD, m->delivery_tag, m->multiple, m->requeue);
-            status = PHP_AMQP_RESOURCE_RESPONSE_OK;
+            if (!foreign) {
+                return php_amqp_handle_basic_nack(owner->parent, method);
+            }
+            amqp_basic_nack_t *m = (amqp_basic_nack_t *) method->decoded;
+            php_amqp_enqueue_confirm(owner, method->id, m->delivery_tag, m->multiple, m->requeue);
             break;
         }
         case AMQP_BASIC_RETURN_METHOD:
-            /* The return callback may destroy or replace the owning channel, keep its object alive until it is verified */
-            owner_object = owner->parent;
-            generation = owner->generation;
-            GC_ADDREF(&owner_object->zo);
-
-            status = php_amqp_handle_basic_return(error, owner_object, &frame->payload.method);
-            /* A stop request is meant for a wait loop on the owning channel, which is not the one running */
-            if (PHP_AMQP_RESOURCE_RESPONSE_BREAK == status) {
-                status = PHP_AMQP_RESOURCE_RESPONSE_OK;
+            if (foreign) {
+                return php_amqp_dispatch_foreign_return(error, owner, method);
             }
-
-            owner = owner_object->channel_resource;
-            if (php_amqp_channel_resource_is_current(owner, resource, generation)) {
-                php_amqp_maybe_release_buffers_on_channel(resource, owner);
-            }
-
-            /* Dropping the last reference frees the channel resource, so release only after it is done with */
-            OBJ_RELEASE(&owner_object->zo);
-            return status;
+            return php_amqp_handle_basic_return(error, owner->parent, method);
         default:
-            spprintf(&error->message, 0, "An unexpected method was received 0x%08X\n", frame->payload.method.id);
-            return PHP_AMQP_RESOURCE_RESPONSE_ERROR;
+            spprintf(&error->message, 0, "An unexpected method was received 0x%08X\n", method->id);
+            return PHP_AMQP_RESOURCE_RESPONSE_UNEXPECTED;
     }
 
-    php_amqp_maybe_release_buffers_on_channel(resource, owner);
-
-    return status;
+    php_amqp_maybe_release_buffers_on_channel(owner->connection_resource, owner);
+    return PHP_AMQP_RESOURCE_RESPONSE_OK;
 }

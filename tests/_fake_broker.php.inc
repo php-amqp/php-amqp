@@ -2,6 +2,7 @@
 /**
  * Minimal AMQP 0-9-1 broker that negotiates channel-max = 1 and answers a Basic.Consume with a Basic.Deliver on the
  * frame channel given as first argument. Pass "close-on-login" to drop the socket during the handshake.
+ * Pass "mixed-frames" with channel-max = 2 to interleave publisher frames before the delivery on channel 1.
  * Prints the port it listens on to STDOUT.
  *
  * Optional arguments: the channel-max to negotiate, and a comma-separated list of channel ids whose Channel.Close is
@@ -62,6 +63,13 @@ function method($client, int $channel, int $class, int $method, string $args = '
     frame($client, 1, $channel, pack('nn', $class, $method) . $args);
 }
 
+function basic_return($client, int $channel, string $body): void
+{
+    method($client, $channel, 60, 50, pack('n', 312) . shortstr('NO_ROUTE') . shortstr('') . shortstr('key'));
+    frame($client, 2, $channel, pack('nnNNn', 60, 0, 0, strlen($body), 0));
+    frame($client, 3, $channel, $body);
+}
+
 read_exactly($client, 8);
 
 // Connection.Start: version 0-9, empty server properties, PLAIN mechanism, en_US locale
@@ -108,6 +116,17 @@ while (true) {
         case [60, 20]: // Basic.Consume
             $consumerTag = 'ctag-fake';
             method($client, $channel, 60, 21, shortstr($consumerTag));
+
+            if ($argv[1] === 'mixed-frames') {
+                $deliverChannel = 1;
+                method($client, 2, 60, 80, pack('NNC', 0, 1, 0)); // Basic.Ack
+                basic_return($client, 2, 'during wait');
+                basic_return($client, 1, 'local');
+                method($client, 2, 60, 120, pack('NNC', 0, 2, 2)); // Basic.Nack, requeue
+                method($client, 1, 60, 80, pack('NNC', 0, 1, 0));
+                method($client, 2, 60, 80, pack('NNC', 0, 3, 1)); // Basic.Ack, multiple
+                basic_return($client, 2, 'during consume');
+            }
 
             $body = 'payload';
             method(
