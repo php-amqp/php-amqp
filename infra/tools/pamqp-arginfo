@@ -7,6 +7,7 @@ use PhpParser\NodeFinder;
 use PhpParser\NodeTraverser;
 use PhpParser\NodeVisitor\NameResolver;
 use PhpParser\ParserFactory;
+use PhpParser\PhpVersion;
 use PhpParser\PrettyPrinter\Standard;
 
 const ROOT = __DIR__ . '/../..';
@@ -18,29 +19,18 @@ function prepareGenerator(): void
     if (!is_file(GENERATOR)) {
         throw new RuntimeException('Run phpize to install build/gen_stub.php');
     }
-    if (!is_file(ROOT . '/vendor/nikic/php-parser/lib/PhpParser/ParserFactory.php')) {
-        throw new RuntimeException('Run composer install to provide nikic/php-parser');
-    }
-    require ROOT . '/vendor/autoload.php';
-
     if (!is_dir(BUILD . '/stubs')) {
         mkdir(BUILD . '/stubs', 0777, true);
     }
 
-    // gen_stub.php downloads its own parser even when an autoloader is registered.
-    // Redirect that lookup in a working copy, leaving the phpize files untouched.
-    $generator = str_replace(
-        '__DIR__ . "/PHP-Parser-$version"',
-        '__DIR__ . "/../../vendor/nikic/php-parser"',
-        file_get_contents(GENERATOR),
-        $replacements
-    );
-    if ($replacements !== 1) {
-        throw new RuntimeException('Unrecognized PHP-Parser lookup in build/gen_stub.php');
-    }
-    if (file_put_contents(BUILD . '/gen_stub.php', $generator) !== strlen($generator)) {
-        throw new RuntimeException('Cannot prepare gen_stub.php');
-    }
+    // gen_stub.php scans the current directory when loaded without arguments.
+    // Load it here, away from any generated *.stub.php files.
+    $cwd = getcwd();
+    chdir(__DIR__);
+    $argv = [];
+    require GENERATOR;
+    chdir($cwd);
+    initPhpParser();
 }
 
 // gen_stub.php expects resolved names and a restricted PHPDoc dialect. Work on
@@ -86,7 +76,10 @@ function coreStub(string $path): string
         $code .= 'namespace ' . str_replace('/', '\\', dirname($path)) . ";\n";
     }
 
-    return $code . (new Standard())->prettyPrint([$class]) . "\n";
+    // Target PHP 8 so PHP-Parser versions agree on inline parameter attributes.
+    $printer = new Standard(['phpVersion' => PhpVersion::fromString('8.3')]);
+
+    return $code . $printer->prettyPrint([$class]) . "\n";
 }
 
 prepareGenerator();
@@ -113,18 +106,17 @@ $paths = [
     'AMQPQueue',
 ];
 
+$context = new Context();
+$context->forceParse = true;
+$context->forceRegeneration = true;
 foreach ($paths as $path) {
     $name = str_replace('/', '_', $path);
     $stub = coreStub($path);
-    if (file_put_contents(BUILD . "/stubs/$name.stub.php", $stub) !== strlen($stub)) {
+    $file = BUILD . "/stubs/$name.stub.php";
+    if (file_put_contents($file, $stub) !== strlen($stub)) {
         throw new RuntimeException("Cannot prepare $path");
     }
-}
-
-$generator = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(BUILD . '/gen_stub.php');
-passthru($generator . ' -f ' . escapeshellarg(BUILD . '/stubs'), $status);
-if ($status !== 0) {
-    exit($status);
+    processStubFile($file, $context);
 }
 
 $check = in_array('--check', $argv, true);

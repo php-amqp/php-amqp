@@ -94,13 +94,9 @@ jobs:
         env:
           debug: true
 
-      - name: Prepare development tools
-        run: |
-          composer install --no-interaction --no-progress
-          phpize
-
       - name: Check generated C code
         run: |
+          phpize
           ./infra/tools/pamqp-connection-info-withers --check
           ./infra/tools/pamqp-arginfo --check
 

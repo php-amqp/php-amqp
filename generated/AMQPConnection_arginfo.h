@@ -1,5 +1,5 @@
 /* This is a generated file, edit stubs/AMQPConnection.php instead.
- * Stub hash: af06545a4612950069791a8e8605433909f58a46 */
+ * Stub hash: 2d95d8d88e26808c52adafddff16fff924ee949f */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_AMQPConnection___construct, 0, 0, 0)
 	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, credentials, IS_ARRAY, 0, "[]")

@@ -3,11 +3,6 @@
 set -o errexit
 set -o nounset
 
-base_dir=$(dirname "$0")/../..
-if test ! -f "$base_dir/vendor/nikic/php-parser/lib/PhpParser/ParserFactory.php"; then
-  composer --working-dir="$base_dir" install
-fi
-
 pamqp-connection-info-withers --check
 pamqp-arginfo --check
 make test
