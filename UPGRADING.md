@@ -220,10 +220,11 @@ $exchange->publish($envelope->getBody(), $envelope->getRoutingKey(), headers: ['
 | `V` | `_Void`                | `null`                                       |
 
 The classes are final and readonly and implement `AMQP\Values\Value`, so they can be used wherever plain values are,
-e.g. as queue arguments. PHP reserves `Void`, hence `_Void`. `getValue()` returns the plain value, a `UInt64`
-beyond `PHP_INT_MAX` as a string of decimal digits. `HeaderTable` and `FieldArray` take plain values as well and infer
-their types like publishing does, see the table above. `HeaderTable::encode()` and `HeaderTable::decode()` write and
-read the AMQP field table wire format.
+e.g. as queue arguments. PHP reserves `Void`, hence `_Void`. The integer types declare their range as `MIN` and `MAX`,
+a bound beyond `PHP_INT_MAX` as a string of decimal digits, e.g. `UInt64::MAX`. `getValue()` returns the plain value,
+a `UInt64` beyond `PHP_INT_MAX` as a string of decimal digits. `HeaderTable` and `FieldArray` take plain values as
+well and infer their types like publishing does, see the table above. `HeaderTable::encode()` and
+`HeaderTable::decode()` write and read the AMQP field table wire format.
 
 RabbitMQ reads the `L` tag as a signed 64-bit integer and forwards a `UInt64` as `Int64`. Other brokers may differ.
 
