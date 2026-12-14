@@ -38,4 +38,8 @@ PHP_MINIT_FUNCTION(amqp_type);
 amqp_bytes_t php_amqp_type_char_to_amqp_long(char const *cstr, size_t len);
 
 amqp_table_t *php_amqp_type_convert_zval_to_amqp_table(zval *php_array, zval *channel, uint64_t generation);
+/* Encodes an array or an AMQP\Values\HeaderTable, throws and returns NULL on failure */
+amqp_table_t *php_amqp_type_zval_to_amqp_table(zval *value);
+/* Copies a received table, rabbitmq-c releases its memory with the frame */
+amqp_table_t *php_amqp_type_copy_amqp_table(const amqp_table_t *table);
 void php_amqp_type_free_amqp_table(amqp_table_t *object);

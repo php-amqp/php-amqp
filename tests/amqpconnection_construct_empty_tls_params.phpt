@@ -5,6 +5,7 @@ AMQPConnection constructor - explicit empty or null TLS parameters override INI 
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 ?>
 --INI--
+amqp.deprecate_aliases=0
 amqp.cacert=/ini/cacert.pem
 amqp.cert=/ini/cert.pem
 amqp.key=/ini/key.pem

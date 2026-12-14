@@ -72,11 +72,20 @@ function normalizeValue(mixed $value): mixed
     return $value instanceof UnitEnum ? get_class($value) . '::' . $value->name : $value;
 }
 
+function getAttributeMetadata(Reflector $reflection): array
+{
+    return array_map(static fn (ReflectionAttribute $attribute) => [
+        'name' => $attribute->getName(),
+        'arguments' => array_map('normalizeValue', $attribute->getArguments()),
+    ], $reflection->getAttributes());
+}
+
 function getClassMetadata(string $class): array
 {
     $refl = new ReflectionClass($class);
     $classMetadata = [
         'name' => $refl->getName(),
+        'attributes' => getAttributeMetadata($refl),
         'constants' => [],
         'properties' => [],
         'methods' => [],
@@ -98,6 +107,8 @@ function getClassMetadata(string $class): array
 
         $classMetadata['constants'][] = [
             'name' => $class . '::' . $constant->getName(),
+            'attributes' => getAttributeMetadata($constant),
+            'deprecated' => PHP_VERSION_ID >= 80400 && $constant->isDeprecated(),
             'value' => normalizeValue($constant->getValue()),
             'visibility' => $constant->isPublic() ? 'public' : ($constant->isProtected() ? 'protected' : ($constant->isPrivate() ? 'private' : 'unknown')),
         ];
@@ -110,8 +121,13 @@ function getClassMetadata(string $class): array
 
         $methodMetadata = [
             'name' => $class . '::' . $method->getName(),
+            'attributes' => getAttributeMetadata($method),
             'visibility' => $method->isPublic() ? 'public' : ($method->isProtected() ? 'protected' : ($method->isPrivate() ? 'private' : 'unknown')),
             'final' => $method->isFinal(),
+            // PHP 8.3 exposes the stub attribute but only internal methods have a deprecation flag.
+            'deprecated' => PHP_VERSION_ID < 80400 && $method->isUserDefined()
+                ? $method->getAttributes(Deprecated::class) !== []
+                : $method->isDeprecated(),
             'static' => $method->isStatic(),
             'parameterCount' => $method->getNumberOfParameters(),
             'requiredParameterCount' => $method->getNumberOfRequiredParameters(),
@@ -196,6 +212,7 @@ function getClassMetadata(string $class): array
             $methodMetadata['parameters'][] = [
                 'method' => $class . '::' . $method->getName(),
                 'name' => sprintf('$%s', $parameter->getName()),
+                'attributes' => getAttributeMetadata($parameter),
                 'default' => $default,
                 'type' => getTypeMetadata($parameter->getType(), $refl->getName()),
                 'byRef' => $parameter->isPassedByReference(),
@@ -212,13 +229,14 @@ function getClassMetadata(string $class): array
         if (strpos($property->getName(), '_') !== false) {
             error('Property %s::%s contains underscore', $class, $property->getName());
         }
-        $default = $property->isDefault() ? normalizeValue($property->getDefaultValue()) : 'none';
+        $default = $property->hasDefaultValue() ? normalizeValue($property->getDefaultValue()) : null;
         $propertyTypeMetadata = getTypeMetadata($property->getType(), $refl->getName());
         if ($propertyTypeMetadata === null) {
             error('Property %s::%s has no type declared', $class, $property->getName());
         }
         $propertyMetadata = [
             'name' => $class . '::' . $property->getName(),
+            'attributes' => getAttributeMetadata($property),
             'visibility' => $property->isPublic() ? 'public' : ($property->isProtected() ? 'protected' : ($property->isPrivate() ? 'private' : 'unknown')),
             'type' => $propertyTypeMetadata,
             'default' => $default,
@@ -240,7 +258,12 @@ spl_autoload_register(function (string $class) {
 });
 
 if (!extension_loaded('amqp')) {
-    require_once __DIR__ . '/../../stubs/AMQP.php';
+    $constantsFile = __DIR__ . '/../../stubs/AMQP.php';
+    require_once $constantsFile;
+
+    // Global constants only support attributes from PHP 8.5. Read the PHPDoc on each stub declaration.
+    preg_match_all('/@deprecated[^\n]*\n\s*\*\/\s*const\s+(\w+)/', file_get_contents($constantsFile), $matches);
+    $deprecatedConstants = array_flip($matches[1]);
 }
 
 const NON_DETERMINISTIC_CONSTANTS = [
@@ -259,9 +282,12 @@ foreach (get_defined_constants() as $constant => $value) {
         $value = 0xDEADBEEF;
     }
 
-    if (strpos($constant, 'AMQP_') === 0) {
+    if (str_starts_with($constant, 'AMQP_') || $constant === 'PHP_AMQP_MAX_CHANNELS') {
         $symbols['constants'][] = [
             'name' => $constant,
+            'deprecated' => PHP_VERSION_ID >= 80400 && (extension_loaded('amqp')
+                ? (new ReflectionConstant($constant))->isDeprecated()
+                : isset($deprecatedConstants[$constant])),
             'value' => $value,
         ];
     }
@@ -320,9 +346,25 @@ const CLASSES = [
     'AMQP\\Flags\\Requeue',
     'AMQP\\Queue',
     'AMQP\\SaslMethod',
+    'AMQP\\Values\\Boolean',
+    'AMQP\\Values\\Bytes',
     'AMQP\\Values\\Decimal',
+    'AMQP\\Values\\FieldArray',
+    'AMQP\\Values\\Float32',
+    'AMQP\\Values\\Float64',
+    'AMQP\\Values\\HeaderTable',
+    'AMQP\\Values\\Int16',
+    'AMQP\\Values\\Int32',
+    'AMQP\\Values\\Int64',
+    'AMQP\\Values\\Int8',
+    'AMQP\\Values\\LongString',
     'AMQP\\Values\\Timestamp',
+    'AMQP\\Values\\UInt16',
+    'AMQP\\Values\\UInt32',
+    'AMQP\\Values\\UInt64',
+    'AMQP\\Values\\UInt8',
     'AMQP\\Values\\Value',
+    'AMQP\\Values\\_Void',
     'AMQPConnection',
     'AMQPExchange',
     'AMQPQueue',

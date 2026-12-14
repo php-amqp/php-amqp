@@ -55,11 +55,11 @@ class AMQPConnection
      * AMQPConnection::connect() is called.
      *
      *  $credentials = array(
-     *      'host'  => amqp.host The host to connect too. Note: Max 1024 characters.
+     *      'host'  => amqp.host The host to connect to. Maximum 512 bytes.
      *      'port'  => amqp.port Port on the host.
-     *      'vhost' => amqp.vhost The virtual host on the host. Note: Max 128 characters.
-     *      'login' => amqp.login The login name to use. Note: Max 128 characters.
-     *      'password' => amqp.password Password. Note: Max 128 characters.
+     *      'vhost' => amqp.vhost The virtual host on the host. Maximum 512 bytes.
+     *      'login' => amqp.login The login name to use. Maximum 1024 bytes.
+     *      'password' => amqp.password Password. Maximum 1024 bytes.
      *      'read_timeout'  => Timeout in for consume. Note: 0 or greater seconds. May be fractional.
      *      'write_timeout' => Timeout in for publish. Note: 0 or greater seconds. May be fractional.
      *      'connect_timeout' => Connection timeout. Note: 0 or greater seconds. May be fractional.
@@ -88,8 +88,10 @@ class AMQPConnection
      *
      * @param array $credentials Optional array of credential information for
      *                           connecting to the AMQP broker.
+     *
+     * @throws AMQPConnectionException If a value is out of range or a string setting contains a NUL byte.
      */
-    public function __construct(array $credentials = [])
+    public function __construct(#[SensitiveParameter] array $credentials = [])
     {
     }
 
@@ -231,7 +233,7 @@ class AMQPConnection
      *
      * @param string $host The hostname of the AMQP broker.
      *
-     * @throws AMQPConnectionException If host is longer then 1024 characters.
+     * @throws AMQPConnectionException If the host exceeds 512 bytes or contains a NUL byte.
      */
     public function setHost(string $host): void
     {
@@ -243,7 +245,7 @@ class AMQPConnection
      * @param string $login The login string used to authenticate
      *                      with the AMQP broker.
      *
-     * @throws AMQPConnectionException If login is longer then 32 characters.
+     * @throws AMQPConnectionException If the login exceeds 1024 bytes or contains a NUL byte.
      */
     public function setLogin(string $login): void
     {
@@ -255,9 +257,9 @@ class AMQPConnection
      * @param string $password The password string used to authenticate
      *                         with the AMQP broker.
      *
-     * @throws AMQPConnectionException If password is longer then 32characters.
+     * @throws AMQPConnectionException If the password exceeds 1024 bytes or contains a NUL byte.
      */
-    public function setPassword(string $password): void
+    public function setPassword(#[SensitiveParameter] string $password): void
     {
     }
 
@@ -279,7 +281,7 @@ class AMQPConnection
      * @param string $vhost The virtual host to use on the AMQP
      *                      broker.
      *
-     * @throws AMQPConnectionException If host is longer then 32 characters.
+     * @throws AMQPConnectionException If the virtual host exceeds 512 bytes or contains a NUL byte.
      */
     public function setVhost(string $vhost): void
     {
@@ -292,6 +294,7 @@ class AMQPConnection
      *
      * @throws AMQPConnectionException If timeout is less than 0.
      */
+    #[Deprecated(message: 'use AMQPConnection::setReadTimeout($timeout) instead')]
     public function setTimeout(float $timeout): void
     {
     }
@@ -302,6 +305,7 @@ class AMQPConnection
      *
      * @deprecated use AMQPConnection::getReadTimeout() instead
      */
+    #[Deprecated(message: 'use AMQPConnection::getReadTimeout() instead')]
     public function getTimeout(): float
     {
     }
@@ -410,6 +414,8 @@ class AMQPConnection
 
     /**
      * Set path to the CA cert file in PEM format
+     *
+     * @throws AMQPConnectionException If the path contains a NUL byte.
      */
     public function setCACert(?string $cacert): void
     {
@@ -424,6 +430,8 @@ class AMQPConnection
 
     /**
      * Set path to the client certificate in PEM format
+     *
+     * @throws AMQPConnectionException If the path contains a NUL byte.
      */
     public function setCert(?string $cert): void
     {
@@ -438,6 +446,8 @@ class AMQPConnection
 
     /**
      * Set path to the client key in PEM format
+     *
+     * @throws AMQPConnectionException If the path contains a NUL byte.
      */
     public function setKey(?string $key): void
     {
@@ -491,6 +501,9 @@ class AMQPConnection
     {
     }
 
+    /**
+     * @throws AMQPConnectionException If the name contains a NUL byte.
+     */
     public function setConnectionName(?string $connectionName): void
     {
     }

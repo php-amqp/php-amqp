@@ -48,7 +48,7 @@ try {
 
 ?>
 --EXPECT--
-AMQP\BasicProperties: readonly, 14/14 readonly properties
+AMQP\BasicProperties: readonly, 13/13 readonly properties
 AMQP\Envelope: readonly, 6/6 readonly properties
 AMQP\Values\Decimal: readonly, 2/2 readonly properties
 AMQP\Values\Timestamp: readonly, 1/1 readonly properties

@@ -4,6 +4,8 @@ AMQPConnection and AMQPChannel cannot be serialized
 <?php
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 ?>
+--INI--
+amqp.deprecate_aliases=0
 --FILE--
 <?php
 try {

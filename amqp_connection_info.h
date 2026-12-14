@@ -64,6 +64,8 @@ zend_string *php_amqp_connection_info_key(zend_object *info);
 /* Copy of info with one field replaced, value must already be valid */
 void php_amqp_connection_info_with(zend_object *info, php_amqp_connection_info_field field, zval *value, zval *result);
 
+void php_amqp_mark_parameter_sensitive(zend_class_entry *ce, const char *method, uint32_t offset);
+
 PHP_MINIT_FUNCTION(amqp_connection_info);
 
 #endif

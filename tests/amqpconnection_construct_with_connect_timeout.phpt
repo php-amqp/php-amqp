@@ -6,6 +6,8 @@ if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 elseif (getenv("SKIP_ONLINE_TESTS")) die('skip online test and SKIP_ONLINE_TESTS is set');
 elseif (getenv("SKIP_SLOW_TESTS")) die('skip slow test and SKIP_SLOW_TESTS is set');
 ?>
+--INI--
+amqp.deprecate_aliases=0
 --FILE--
 <?php
 try {

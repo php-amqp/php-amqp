@@ -57,6 +57,7 @@
 #include "amqp_channel.h"
 #include "amqp_exchange.h"
 #include "amqp_flags.h"
+#include "amqp_header_table.h"
 #include "amqp_type.h"
 
 zend_class_entry *amqp_exchange_class_entry;
@@ -731,10 +732,18 @@ static void php_amqp_exchange_publish(
     amqp_table_t *headers = NULL;
 
     if (ini_arr && (tmp = zend_hash_str_find(HASH_OF(ini_arr), ZEND_STRL("headers"))) != NULL) {
-        SEPARATE_ZVAL(tmp);
-        convert_to_array(tmp);
-        if (EG(exception)) {
-            RETURN_THROWS();
+        zval *header_table = tmp;
+        ZVAL_DEREF(header_table);
+
+        /* An AMQP\Values\HeaderTable keeps the field types, e.g. of headers received with a message */
+        if (Z_TYPE_P(header_table) == IS_OBJECT && Z_OBJCE_P(header_table) == amqp_header_table_class_entry) {
+            tmp = header_table;
+        } else {
+            SEPARATE_ZVAL(tmp);
+            convert_to_array(tmp);
+            if (EG(exception)) {
+                RETURN_THROWS();
+            }
         }
 
         headers = php_amqp_type_convert_zval_to_amqp_table(tmp, PHP_AMQP_READ_THIS_PROP("channel"), generation);
@@ -1014,179 +1023,57 @@ static PHP_METHOD(amqp_exchange_class, getConnection)
 }
 /* }}} */
 
-/* amqp_exchange ARG_INFO definition */
-ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_exchange_class__construct, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 1)
-    ZEND_ARG_OBJ_INFO(0, channel, AMQP\\Channel, 0)
-ZEND_END_ARG_INFO()
+#include "generated/AMQP_Exchange_arginfo.h"
+#include "generated/AMQPExchange_arginfo.h"
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_exchange_class_getName, ZEND_SEND_BY_VAL, 0, IS_STRING, 1)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_exchange_class_setName, ZEND_SEND_BY_VAL, 1, IS_VOID, 0)
-    ZEND_ARG_TYPE_INFO(0, exchangeName, IS_STRING, 1)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(
-    arginfo_amqp_exchange_class_getFlags,
-    ZEND_SEND_BY_VAL,
-    0,
-    AMQP\\Flags\\ExchangeFlags,
-    0
-)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_exchange_legacy_class_getFlags, ZEND_SEND_BY_VAL, 0, IS_LONG, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_exchange_class_setFlags, ZEND_SEND_BY_VAL, 0, IS_VOID, 0)
-    ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, flags, AMQP\\Flags\\ExchangeFlags, 0, "AMQP\\Flags\\None::Flag")
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_exchange_legacy_class_setFlags, ZEND_SEND_BY_VAL, 1, IS_VOID, 0)
-    ZEND_ARG_TYPE_INFO(0, flags, IS_LONG, 1)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_exchange_class_getType, ZEND_SEND_BY_VAL, 0, IS_STRING, 1)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_exchange_class_setType, ZEND_SEND_BY_VAL, 1, IS_VOID, 0)
-    ZEND_ARG_OBJ_TYPE_MASK(0, exchangeType, AMQP\\ExchangeType, MAY_BE_STRING | MAY_BE_NULL, NULL)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_exchange_class_getArgument, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 1)
-    ZEND_ARG_TYPE_INFO(0, argumentName, IS_STRING, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_exchange_class_hasArgument, ZEND_SEND_BY_VAL, 1, _IS_BOOL, 0)
-    ZEND_ARG_TYPE_INFO(0, argumentName, IS_STRING, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_exchange_class_getArguments, ZEND_SEND_BY_VAL, 0, IS_ARRAY, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_exchange_class_setArgument, ZEND_SEND_BY_VAL, 2, IS_VOID, 0)
-    ZEND_ARG_TYPE_INFO(0, argumentName, IS_STRING, 0)
-    ZEND_ARG_INFO(0, argumentValue)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_exchange_class_removeArgument, ZEND_SEND_BY_VAL, 1, IS_VOID, 0)
-    ZEND_ARG_TYPE_INFO(0, argumentName, IS_STRING, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_exchange_class_setArguments, ZEND_SEND_BY_VAL, 1, IS_VOID, 0)
-    ZEND_ARG_ARRAY_INFO(0, arguments, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_exchange_class_declareExchange, ZEND_SEND_BY_VAL, 0, IS_VOID, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_exchange_class_bind, ZEND_RETURN_VALUE, 1, IS_VOID, 0)
-    ZEND_ARG_TYPE_INFO(0, exchangeName, IS_STRING, 0)
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, routingKey, IS_STRING, 1, "null")
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, arguments, IS_ARRAY, 0, "[]")
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_exchange_class_unbind, ZEND_RETURN_VALUE, 1, IS_VOID, 0)
-    ZEND_ARG_TYPE_INFO(0, exchangeName, IS_STRING, 0)
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, routingKey, IS_STRING, 1, "null")
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, arguments, IS_ARRAY, 0, "[]")
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_exchange_class_delete, ZEND_RETURN_VALUE, 0, IS_VOID, 0)
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, exchangeName, IS_STRING, 1, "null")
-    ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, flags, AMQP\\Flags\\ExchangeDeleteFlags, 0, "AMQP\\Flags\\None::Flag")
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_exchange_legacy_class_delete, ZEND_RETURN_VALUE, 0, IS_VOID, 0)
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, exchangeName, IS_STRING, 1, "null")
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, flags, IS_LONG, 1, "null")
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_exchange_class_publish, ZEND_RETURN_VALUE, 1, IS_VOID, 0)
-    ZEND_ARG_TYPE_INFO(0, message, IS_STRING, 0)
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, routingKey, IS_STRING, 1, "null")
-    ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, flags, AMQP\\Flags\\PublishFlags, 0, "AMQP\\Flags\\None::Flag")
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, headers, IS_ARRAY, 0, "[]")
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_exchange_legacy_class_publish, ZEND_RETURN_VALUE, 1, IS_VOID, 0)
-    ZEND_ARG_TYPE_INFO(0, message, IS_STRING, 0)
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, routingKey, IS_STRING, 1, "null")
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, flags, IS_LONG, 1, "null")
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, headers, IS_ARRAY, 0, "[]")
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO(arginfo_amqp_exchange_class_getChannel, AMQP\\Channel, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_TYPE_MASK_EX(arginfo_amqp_exchange_class_getConnection, 0, 0, AMQPConnection|AMQP\\Connection, 0)
-ZEND_END_ARG_INFO
-()
-
-    zend_function_entry amqp_exchange_class_functions[] = {
-    PHP_ME(amqp_exchange_class, __construct,	arginfo_amqp_exchange_class__construct, 	ZEND_ACC_PUBLIC)
-
-    PHP_ME(amqp_exchange_class, getName,		arginfo_amqp_exchange_class_getName,		ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_exchange_class, setName,		arginfo_amqp_exchange_class_setName,		ZEND_ACC_PUBLIC)
-
-    PHP_ME(amqp_exchange_class, getFlags,		arginfo_amqp_exchange_class_getFlags,		ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_exchange_class, setFlags,		arginfo_amqp_exchange_class_setFlags,		ZEND_ACC_PUBLIC)
-
-    PHP_ME(amqp_exchange_class, getType,		arginfo_amqp_exchange_class_getType,		ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_exchange_class, setType,		arginfo_amqp_exchange_class_setType,		ZEND_ACC_PUBLIC)
-
-    PHP_ME(amqp_exchange_class, getArgument,	arginfo_amqp_exchange_class_getArgument,	ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_exchange_class, getArguments,	arginfo_amqp_exchange_class_getArguments,	ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_exchange_class, setArgument,	arginfo_amqp_exchange_class_setArgument,	ZEND_ACC_PUBLIC)
-	PHP_ME(amqp_exchange_class, removeArgument,	arginfo_amqp_exchange_class_removeArgument,	ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_exchange_class, setArguments,	arginfo_amqp_exchange_class_setArguments,	ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_exchange_class, hasArgument,	arginfo_amqp_exchange_class_hasArgument,	ZEND_ACC_PUBLIC)
-
-    PHP_ME(amqp_exchange_class, declareExchange, arginfo_amqp_exchange_class_declareExchange, ZEND_ACC_PUBLIC)
-    PHP_MALIAS(amqp_exchange_class, declare, declareExchange, arginfo_amqp_exchange_class_declareExchange, ZEND_ACC_PUBLIC)
-
-    PHP_ME(amqp_exchange_class, bind,			arginfo_amqp_exchange_class_bind,			ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_exchange_class, unbind,			arginfo_amqp_exchange_class_unbind,			ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_exchange_class, delete,			arginfo_amqp_exchange_class_delete,			ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_exchange_class, publish,		arginfo_amqp_exchange_class_publish,		ZEND_ACC_PUBLIC)
-
-    PHP_ME(amqp_exchange_class, getChannel,		arginfo_amqp_exchange_class_getChannel,		ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_exchange_class, getConnection,	arginfo_amqp_exchange_class_getConnection,	ZEND_ACC_PUBLIC)
-
-        {NULL, NULL, NULL}
+static const zend_function_entry amqp_exchange_class_functions[] = {
+    PHP_ME(amqp_exchange_class, __construct, arginfo_class_AMQP_Exchange___construct, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_exchange_class, getName, arginfo_class_AMQP_Exchange_getName, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_exchange_class, setName, arginfo_class_AMQP_Exchange_setName, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_exchange_class, getFlags, arginfo_class_AMQP_Exchange_getFlags, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_exchange_class, setFlags, arginfo_class_AMQP_Exchange_setFlags, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_exchange_class, getType, arginfo_class_AMQP_Exchange_getType, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_exchange_class, setType, arginfo_class_AMQP_Exchange_setType, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_exchange_class, getArgument, arginfo_class_AMQP_Exchange_getArgument, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_exchange_class, getArguments, arginfo_class_AMQP_Exchange_getArguments, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_exchange_class, setArgument, arginfo_class_AMQP_Exchange_setArgument, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_exchange_class, removeArgument, arginfo_class_AMQP_Exchange_removeArgument, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_exchange_class, setArguments, arginfo_class_AMQP_Exchange_setArguments, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_exchange_class, hasArgument, arginfo_class_AMQP_Exchange_hasArgument, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_exchange_class, declareExchange, arginfo_class_AMQP_Exchange_declareExchange, ZEND_ACC_PUBLIC)
+    PHP_MALIAS(amqp_exchange_class, declare, declareExchange, arginfo_class_AMQP_Exchange_declare, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_exchange_class, bind, arginfo_class_AMQP_Exchange_bind, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_exchange_class, unbind, arginfo_class_AMQP_Exchange_unbind, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_exchange_class, delete, arginfo_class_AMQP_Exchange_delete, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_exchange_class, publish, arginfo_class_AMQP_Exchange_publish, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_exchange_class, getChannel, arginfo_class_AMQP_Exchange_getChannel, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_exchange_class, getConnection, arginfo_class_AMQP_Exchange_getConnection, ZEND_ACC_PUBLIC)
+    ZEND_FE_END
 };
 
-zend_function_entry amqp_exchange_legacy_class_functions[] = {
-    PHP_ME(amqp_exchange_class, __construct,	arginfo_amqp_exchange_class__construct, 	ZEND_ACC_PUBLIC)
-
-    PHP_ME(amqp_exchange_class, getName,		arginfo_amqp_exchange_class_getName,		ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_exchange_class, setName,		arginfo_amqp_exchange_class_setName,		ZEND_ACC_PUBLIC)
-
-    PHP_ME(amqp_exchange_legacy_class, getFlags,		arginfo_amqp_exchange_legacy_class_getFlags,		ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_exchange_legacy_class, setFlags,		arginfo_amqp_exchange_legacy_class_setFlags,		ZEND_ACC_PUBLIC)
-
-    PHP_ME(amqp_exchange_class, getType,		arginfo_amqp_exchange_class_getType,		ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_exchange_class, setType,		arginfo_amqp_exchange_class_setType,		ZEND_ACC_PUBLIC)
-
-    PHP_ME(amqp_exchange_class, getArgument,	arginfo_amqp_exchange_class_getArgument,	ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_exchange_class, getArguments,	arginfo_amqp_exchange_class_getArguments,	ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_exchange_class, setArgument,	arginfo_amqp_exchange_class_setArgument,	ZEND_ACC_PUBLIC)
-	PHP_ME(amqp_exchange_class, removeArgument,	arginfo_amqp_exchange_class_removeArgument,	ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_exchange_class, setArguments,	arginfo_amqp_exchange_class_setArguments,	ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_exchange_class, hasArgument,	arginfo_amqp_exchange_class_hasArgument,	ZEND_ACC_PUBLIC)
-
-    PHP_ME(amqp_exchange_class, declareExchange, arginfo_amqp_exchange_class_declareExchange, ZEND_ACC_PUBLIC)
-    PHP_MALIAS(amqp_exchange_class, declare, declareExchange, arginfo_amqp_exchange_class_declareExchange, ZEND_ACC_PUBLIC)
-
-    PHP_ME(amqp_exchange_class, bind,			arginfo_amqp_exchange_class_bind,			ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_exchange_class, unbind,			arginfo_amqp_exchange_class_unbind,			ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_exchange_legacy_class, delete,			arginfo_amqp_exchange_legacy_class_delete,			ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_exchange_legacy_class, publish,		arginfo_amqp_exchange_legacy_class_publish,		ZEND_ACC_PUBLIC)
-
-    PHP_ME(amqp_exchange_class, getChannel,		arginfo_amqp_exchange_class_getChannel,		ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_exchange_class, getConnection,	arginfo_amqp_exchange_class_getConnection,	ZEND_ACC_PUBLIC)
-
-    {NULL, NULL, NULL}
+static const zend_function_entry amqp_exchange_legacy_class_functions[] = {
+    PHP_ME(amqp_exchange_class, __construct, arginfo_class_AMQPExchange___construct, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_exchange_class, getName, arginfo_class_AMQPExchange_getName, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_exchange_class, setName, arginfo_class_AMQPExchange_setName, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_exchange_legacy_class, getFlags, arginfo_class_AMQPExchange_getFlags, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_exchange_legacy_class, setFlags, arginfo_class_AMQPExchange_setFlags, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_exchange_class, getType, arginfo_class_AMQPExchange_getType, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_exchange_class, setType, arginfo_class_AMQPExchange_setType, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_exchange_class, getArgument, arginfo_class_AMQPExchange_getArgument, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_exchange_class, getArguments, arginfo_class_AMQPExchange_getArguments, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_exchange_class, setArgument, arginfo_class_AMQPExchange_setArgument, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_exchange_class, removeArgument, arginfo_class_AMQPExchange_removeArgument, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_exchange_class, setArguments, arginfo_class_AMQPExchange_setArguments, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_exchange_class, hasArgument, arginfo_class_AMQPExchange_hasArgument, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_exchange_class, declareExchange, arginfo_class_AMQPExchange_declareExchange, ZEND_ACC_PUBLIC)
+    PHP_MALIAS(amqp_exchange_class, declare, declareExchange, arginfo_class_AMQPExchange_declare, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_exchange_class, bind, arginfo_class_AMQPExchange_bind, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_exchange_class, unbind, arginfo_class_AMQPExchange_unbind, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_exchange_legacy_class, delete, arginfo_class_AMQPExchange_delete, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_exchange_legacy_class, publish, arginfo_class_AMQPExchange_publish, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_exchange_class, getChannel, arginfo_class_AMQPExchange_getChannel, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_exchange_class, getConnection, arginfo_class_AMQPExchange_getConnection, ZEND_ACC_PUBLIC)
+    ZEND_FE_END
 };
 
 static void php_amqp_exchange_declare_properties(zend_class_entry *ce)

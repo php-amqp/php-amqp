@@ -7,6 +7,8 @@ elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable
 elseif (getenv("SKIP_SLOW_TESTS")) print "skip slow test and SKIP_SLOW_TESTS is set";
 elseif (!in_array(PHP_OS_FAMILY, ['Linux', 'Windows'], true)) print "skip peer close behind pending input is only detected on Linux and Windows";
 ?>
+--INI--
+amqp.deprecate_aliases=0
 --FILE--
 <?php
 $heartbeat = 2;

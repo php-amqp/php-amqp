@@ -14,7 +14,7 @@ use AMQP\ConnectionPool;
 $info = ConnectionInfo::create(['host' => getenv('PHP_AMQP_HOST'), 'heartbeatInterval' => 10]);
 $pool = new ConnectionPool();
 
-$connection = $pool->connect($info);
+$connection = $pool->connect(connectionInfo: $info);
 var_dump(get_class($connection), $connection->isConnected(), $connection->getConnectionInfo() === $info);
 
 echo 'same info: ', $connection === $pool->connect($info) ? 'same' : 'other', PHP_EOL;
@@ -28,7 +28,7 @@ var_dump($connection->getHeartbeatInterval(), $connection->getMaxChannels(), $co
 $channel = new Channel($connection);
 var_dump($channel->getConnection() === $connection, $connection->getUsedChannels());
 
-$pool->disconnect($connection);
+$pool->disconnect(connection: $connection);
 var_dump($connection->isConnected(), $channel->isConnected(), $connection->getUsedChannels(), $connection->getHeartbeatInterval());
 var_dump($other->isConnected());
 

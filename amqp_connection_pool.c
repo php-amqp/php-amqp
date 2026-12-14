@@ -357,63 +357,21 @@ static PHP_METHOD(amqp_pooled_connection_class, io)
 }
 /* }}} */
 
-ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_pooled_connection_class__construct, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 0)
-ZEND_END_ARG_INFO()
+#include "generated/AMQP_Connection_arginfo.h"
 
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(
-    arginfo_amqp_pooled_connection_class_getConnectionInfo,
-    ZEND_SEND_BY_VAL,
-    0,
-    AMQP\\ConnectionInfo,
-    0
-)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(
-    arginfo_amqp_pooled_connection_class_isConnected,
-    ZEND_SEND_BY_VAL,
-    0,
-    _IS_BOOL,
-    0
-)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(
-    arginfo_amqp_pooled_connection_class_adjustTimeout,
-    ZEND_SEND_BY_VAL,
-    1,
-    IS_VOID,
-    0
-)
-    ZEND_ARG_TYPE_INFO(0, timeout, IS_DOUBLE, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_pooled_connection_class_getLong, ZEND_SEND_BY_VAL, 0, IS_LONG, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(
-    arginfo_amqp_pooled_connection_class_io,
-    ZEND_SEND_BY_VAL,
-    0,
-    AMQP\\ConnectionIO,
-    0
-)
-ZEND_END_ARG_INFO()
-
-zend_function_entry amqp_pooled_connection_class_functions[] = {
-    PHP_ME(amqp_pooled_connection_class, __construct, arginfo_amqp_pooled_connection_class__construct, ZEND_ACC_PRIVATE)
-    PHP_ME(amqp_pooled_connection_class, getConnectionInfo, arginfo_amqp_pooled_connection_class_getConnectionInfo, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_pooled_connection_class, isConnected, arginfo_amqp_pooled_connection_class_isConnected, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_pooled_connection_class, adjustReadTimeout, arginfo_amqp_pooled_connection_class_adjustTimeout, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_pooled_connection_class, adjustWriteTimeout, arginfo_amqp_pooled_connection_class_adjustTimeout, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_pooled_connection_class, adjustRpcTimeout, arginfo_amqp_pooled_connection_class_adjustTimeout, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_pooled_connection_class, getUsedChannels, arginfo_amqp_pooled_connection_class_getLong, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_pooled_connection_class, getMaxChannels, arginfo_amqp_pooled_connection_class_getLong, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_pooled_connection_class, getMaxFrameSize, arginfo_amqp_pooled_connection_class_getLong, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_pooled_connection_class, getHeartbeatInterval, arginfo_amqp_pooled_connection_class_getLong, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_pooled_connection_class, io, arginfo_amqp_pooled_connection_class_io, ZEND_ACC_PUBLIC)
-
-    {NULL, NULL, NULL}
+static const zend_function_entry amqp_pooled_connection_class_functions[] = {
+    PHP_ME(amqp_pooled_connection_class, __construct, arginfo_class_AMQP_Connection___construct, ZEND_ACC_PRIVATE)
+    PHP_ME(amqp_pooled_connection_class, getConnectionInfo, arginfo_class_AMQP_Connection_getConnectionInfo, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_pooled_connection_class, isConnected, arginfo_class_AMQP_Connection_isConnected, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_pooled_connection_class, adjustReadTimeout, arginfo_class_AMQP_Connection_adjustReadTimeout, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_pooled_connection_class, adjustWriteTimeout, arginfo_class_AMQP_Connection_adjustWriteTimeout, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_pooled_connection_class, adjustRpcTimeout, arginfo_class_AMQP_Connection_adjustRpcTimeout, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_pooled_connection_class, getUsedChannels, arginfo_class_AMQP_Connection_getUsedChannels, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_pooled_connection_class, getMaxChannels, arginfo_class_AMQP_Connection_getMaxChannels, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_pooled_connection_class, getMaxFrameSize, arginfo_class_AMQP_Connection_getMaxFrameSize, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_pooled_connection_class, getHeartbeatInterval, arginfo_class_AMQP_Connection_getHeartbeatInterval, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_pooled_connection_class, io, arginfo_class_AMQP_Connection_io, ZEND_ACC_PUBLIC)
+    ZEND_FE_END
 };
 
 /* AMQP\ConnectionPool */
@@ -464,12 +422,12 @@ static HashTable *amqp_connection_pool_gc(zend_object *object, zval **table, int
 }
 
 /* {{{ proto AMQP\ConnectionPool::__construct() */
-static PHP_METHOD(amqp_connection_pool_class, __construct) { PHP_AMQP_NOPARAMS() }
+static PHP_METHOD(AMQP_ConnectionPool, __construct) { PHP_AMQP_NOPARAMS() }
 /* }}} */
 
 /* {{{ proto AMQP\Connection AMQP\ConnectionPool::connect(AMQP\ConnectionInfo connectionInfo)
 Returns the open connection of this pool for an equal connection info, or opens a new one */
-static PHP_METHOD(amqp_connection_pool_class, connect)
+static PHP_METHOD(AMQP_ConnectionPool, connect)
 {
     zend_object *info;
     amqp_connection_pool_object *pool;
@@ -533,7 +491,7 @@ static PHP_METHOD(amqp_connection_pool_class, connect)
 
 /* {{{ proto void AMQP\ConnectionPool::disconnect(AMQP\Connection connection)
 Closes the connection, including a persistent one, and removes it from the pool */
-static PHP_METHOD(amqp_connection_pool_class, disconnect)
+static PHP_METHOD(AMQP_ConnectionPool, disconnect)
 {
     zval *connection_zv;
     amqp_connection_object *connection;
@@ -571,30 +529,7 @@ static PHP_METHOD(amqp_connection_pool_class, disconnect)
 }
 /* }}} */
 
-ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_connection_pool_class__construct, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(
-    arginfo_amqp_connection_pool_class_connect,
-    ZEND_SEND_BY_VAL,
-    1,
-    AMQP\\Connection,
-    0
-)
-    ZEND_ARG_OBJ_INFO(0, connectionInfo, AMQP\\ConnectionInfo, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_connection_pool_class_disconnect, ZEND_SEND_BY_VAL, 1, IS_VOID, 0)
-    ZEND_ARG_OBJ_INFO(0, connection, AMQP\\Connection, 0)
-ZEND_END_ARG_INFO()
-
-zend_function_entry amqp_connection_pool_class_functions[] = {
-    PHP_ME(amqp_connection_pool_class, __construct, arginfo_amqp_connection_pool_class__construct, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_connection_pool_class, connect, arginfo_amqp_connection_pool_class_connect, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_connection_pool_class, disconnect, arginfo_amqp_connection_pool_class_disconnect, ZEND_ACC_PUBLIC)
-
-    {NULL, NULL, NULL}
-};
+#include "generated/AMQP_ConnectionPool_arginfo.h"
 
 PHP_MINIT_FUNCTION(amqp_connection_pool)
 {
@@ -618,10 +553,9 @@ PHP_MINIT_FUNCTION(amqp_connection_pool)
     amqp_pooled_connection_object_handlers.free_obj = amqp_connection_free;
     amqp_pooled_connection_object_handlers.clone_obj = NULL;
 
-    INIT_NS_CLASS_ENTRY(ce, "AMQP", "ConnectionPool", amqp_connection_pool_class_functions);
-    ce.create_object = amqp_connection_pool_ctor;
-    amqp_connection_pool_class_entry = zend_register_internal_class(&ce);
-    amqp_connection_pool_class_entry->ce_flags |= ZEND_ACC_FINAL | ZEND_ACC_NOT_SERIALIZABLE;
+    amqp_connection_pool_class_entry = register_class_AMQP_ConnectionPool();
+    amqp_connection_pool_class_entry->create_object = amqp_connection_pool_ctor;
+    amqp_connection_pool_class_entry->ce_flags |= ZEND_ACC_NOT_SERIALIZABLE;
 
     memcpy(&amqp_connection_pool_object_handlers, zend_get_std_object_handlers(), sizeof(zend_object_handlers));
     amqp_connection_pool_object_handlers.offset = offsetof(amqp_connection_pool_object, zo);

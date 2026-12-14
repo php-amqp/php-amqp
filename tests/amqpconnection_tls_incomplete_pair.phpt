@@ -4,6 +4,8 @@ TLS requires both the client certificate and its private key at connect time
 <?php
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 ?>
+--INI--
+amqp.deprecate_aliases=0
 --FILE--
 <?php
 use AMQP\ConnectionInfo;

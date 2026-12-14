@@ -30,13 +30,11 @@
 zend_class_entry *amqp_value_class_entry;
 #define this_ce amqp_value_class_entry
 
-ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_value_class_toAmqpValue, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 0)
-ZEND_END_ARG_INFO()
+#include "generated/AMQP_Values_Value_arginfo.h"
 
-zend_function_entry amqp_value_class_functions[] = {
-    PHP_ABSTRACT_ME(amqp_value_class, toAmqpValue, arginfo_amqp_value_class_toAmqpValue)
-
-    {NULL, NULL, NULL}
+static const zend_function_entry amqp_value_class_functions[] = {
+    PHP_ABSTRACT_ME(amqp_value_class, toAmqpValue, arginfo_class_AMQP_Values_Value_toAmqpValue)
+    ZEND_FE_END
 };
 
 PHP_MINIT_FUNCTION(amqp_value)

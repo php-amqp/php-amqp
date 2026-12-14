@@ -277,31 +277,14 @@ static PHP_METHOD(amqp_connection_io_class, sendHeartbeat)
 }
 /* }}} */
 
-ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_connection_io_class__construct, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 0)
-ZEND_END_ARG_INFO()
+#include "generated/AMQP_ConnectionIO_arginfo.h"
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_connection_io_class_getStream, 0, 0, IS_MIXED, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(
-    arginfo_amqp_connection_io_class_hasBufferedInput,
-    ZEND_SEND_BY_VAL,
-    0,
-    _IS_BOOL,
-    0
-)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_connection_io_class_sendHeartbeat, ZEND_SEND_BY_VAL, 0, IS_VOID, 0)
-ZEND_END_ARG_INFO()
-
-zend_function_entry amqp_connection_io_class_functions[] = {
-    PHP_ME(amqp_connection_io_class, __construct, 	arginfo_amqp_connection_io_class__construct,	ZEND_ACC_PRIVATE)
-    PHP_ME(amqp_connection_io_class, getStream, 	arginfo_amqp_connection_io_class_getStream,	ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_connection_io_class, hasBufferedInput, 	arginfo_amqp_connection_io_class_hasBufferedInput,	ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_connection_io_class, sendHeartbeat, 	arginfo_amqp_connection_io_class_sendHeartbeat,	ZEND_ACC_PUBLIC)
-
-    {NULL, NULL, NULL}
+static const zend_function_entry amqp_connection_io_class_functions[] = {
+    PHP_ME(amqp_connection_io_class, __construct, arginfo_class_AMQP_ConnectionIO___construct, ZEND_ACC_PRIVATE)
+    PHP_ME(amqp_connection_io_class, getStream, arginfo_class_AMQP_ConnectionIO_getStream, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_connection_io_class, hasBufferedInput, arginfo_class_AMQP_ConnectionIO_hasBufferedInput, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_connection_io_class, sendHeartbeat, arginfo_class_AMQP_ConnectionIO_sendHeartbeat, ZEND_ACC_PUBLIC)
+    ZEND_FE_END
 };
 
 PHP_MINIT_FUNCTION(amqp_connection_io)

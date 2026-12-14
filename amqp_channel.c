@@ -1135,176 +1135,34 @@ static PHP_METHOD(amqp_channel_class, getConsumers)
 }
 /* }}} */
 
+#include "generated/AMQP_Channel_arginfo.h"
 
-ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_channel_class__construct, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 1)
-    ZEND_ARG_OBJ_TYPE_MASK(0, connection, AMQPConnection|AMQP\\Connection, 0, NULL)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_channel_class_isConnected, ZEND_SEND_BY_VAL, 0, _IS_BOOL, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_channel_class_close, ZEND_SEND_BY_VAL, 0, IS_VOID, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_channel_class_getChannelId, ZEND_SEND_BY_VAL, 0, IS_LONG, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_channel_class_setPrefetchSize, ZEND_SEND_BY_VAL, 1, IS_VOID, 0)
-    ZEND_ARG_TYPE_INFO(0, size, IS_LONG, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_channel_class_getPrefetchSize, ZEND_SEND_BY_VAL, 0, IS_LONG, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_channel_class_setPrefetchCount, ZEND_SEND_BY_VAL, 1, IS_VOID, 0)
-    ZEND_ARG_TYPE_INFO(0, count, IS_LONG, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_channel_class_getPrefetchCount, ZEND_SEND_BY_VAL, 0, IS_LONG, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(
-    arginfo_amqp_channel_class_setGlobalPrefetchSize,
-    ZEND_SEND_BY_VAL,
-    1,
-    IS_VOID,
-    0
-)
-    ZEND_ARG_TYPE_INFO(0, size, IS_LONG, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(
-    arginfo_amqp_channel_class_getGlobalPrefetchSize,
-    ZEND_SEND_BY_VAL,
-    0,
-    IS_LONG,
-    0
-)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(
-    arginfo_amqp_channel_class_setGlobalPrefetchCount,
-    ZEND_SEND_BY_VAL,
-    1,
-    IS_VOID,
-    0
-)
-    ZEND_ARG_TYPE_INFO(0, count, IS_LONG, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(
-    arginfo_amqp_channel_class_getGlobalPrefetchCount,
-    ZEND_SEND_BY_VAL,
-    0,
-    IS_LONG,
-    0
-)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_channel_class_qos, ZEND_SEND_BY_VAL, 2, IS_VOID, 0)
-    ZEND_ARG_TYPE_INFO(0, size, IS_LONG, 0)
-    ZEND_ARG_TYPE_INFO(0, count, IS_LONG, 0)
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, global, _IS_BOOL, 0, "false")
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_channel_class_startTransaction, ZEND_SEND_BY_VAL, 0, IS_VOID, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_channel_class_commitTransaction, ZEND_SEND_BY_VAL, 0, IS_VOID, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_channel_class_rollbackTransaction, ZEND_SEND_BY_VAL, 0, IS_VOID, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_TYPE_MASK_EX(arginfo_amqp_channel_class_getConnection, 0, 0, AMQPConnection|AMQP\\Connection, 0)
-ZEND_END_ARG_INFO
-()
-
-    ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_channel_class_basicRecover, ZEND_SEND_BY_VAL, 0, IS_VOID, 0)
-        ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, requeue, _IS_BOOL, 0, "true")
-ZEND_END_ARG_INFO
-()
-
-    ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_channel_class_confirmSelect, ZEND_SEND_BY_VAL, 0, IS_VOID, 0)
-ZEND_END_ARG_INFO
-()
-
-    ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(
-        arginfo_amqp_channel_class_setConfirmCallback,
-        ZEND_SEND_BY_VAL,
-        1,
-        IS_VOID,
-        0
-    ) ZEND_ARG_CALLABLE_INFO(0, ackCallback, 1)
-        ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, nackCallback, IS_CALLABLE, 1, "null")
-ZEND_END_ARG_INFO
-()
-
-    ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_channel_class_waitForConfirm, ZEND_SEND_BY_VAL, 0, IS_VOID, 0)
-        ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, timeout, IS_DOUBLE, 0, "0.0")
-ZEND_END_ARG_INFO
-()
-
-    ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(
-        arginfo_amqp_channel_class_setReturnCallback,
-        ZEND_SEND_BY_VAL,
-        1,
-        IS_VOID,
-        0
-    ) ZEND_ARG_CALLABLE_INFO(0, returnCallback, 1)
-ZEND_END_ARG_INFO
-()
-
-    ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(
-        arginfo_amqp_channel_class_waitForBasicReturn,
-        ZEND_SEND_BY_VAL,
-        0,
-        IS_VOID,
-        0
-    ) ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, timeout, IS_DOUBLE, 0, "0.0")
-ZEND_END_ARG_INFO
-()
-
-    ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_channel_class_getConsumers, ZEND_SEND_BY_VAL, 0, IS_ARRAY, 0)
-ZEND_END_ARG_INFO
-()
-
-
-    zend_function_entry amqp_channel_class_functions[] = {
-    PHP_ME(amqp_channel_class, __construct, 	arginfo_amqp_channel_class__construct,		ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_channel_class, isConnected, 	arginfo_amqp_channel_class_isConnected,		ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_channel_class, close,       	arginfo_amqp_channel_class_close,			ZEND_ACC_PUBLIC)
-
-    PHP_ME(amqp_channel_class, getChannelId,    arginfo_amqp_channel_class_getChannelId,    ZEND_ACC_PUBLIC)
-
-    PHP_ME(amqp_channel_class, setPrefetchSize, 		arginfo_amqp_channel_class_setPrefetchSize,			ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_channel_class, getPrefetchSize, 		arginfo_amqp_channel_class_getPrefetchSize,			ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_channel_class, setPrefetchCount,		arginfo_amqp_channel_class_setPrefetchCount,		ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_channel_class, getPrefetchCount,		arginfo_amqp_channel_class_getPrefetchCount,		ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_channel_class, setGlobalPrefetchSize, 	arginfo_amqp_channel_class_setGlobalPrefetchSize,	ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_channel_class, getGlobalPrefetchSize, 	arginfo_amqp_channel_class_getGlobalPrefetchSize,	ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_channel_class, setGlobalPrefetchCount,	arginfo_amqp_channel_class_setGlobalPrefetchCount,	ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_channel_class, getGlobalPrefetchCount,	arginfo_amqp_channel_class_getGlobalPrefetchCount,	ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_channel_class, qos,						arginfo_amqp_channel_class_qos,						ZEND_ACC_PUBLIC)
-
-    PHP_ME(amqp_channel_class, startTransaction,	arginfo_amqp_channel_class_startTransaction,	ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_channel_class, commitTransaction,	arginfo_amqp_channel_class_commitTransaction,	ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_channel_class, rollbackTransaction,	arginfo_amqp_channel_class_rollbackTransaction,	ZEND_ACC_PUBLIC)
-
-    PHP_ME(amqp_channel_class, getConnection,	arginfo_amqp_channel_class_getConnection, ZEND_ACC_PUBLIC)
-
-    PHP_ME(amqp_channel_class, basicRecover,	arginfo_amqp_channel_class_basicRecover, ZEND_ACC_PUBLIC)
-
-    PHP_ME(amqp_channel_class, confirmSelect,	arginfo_amqp_channel_class_confirmSelect, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_channel_class, waitForConfirm,	arginfo_amqp_channel_class_waitForConfirm, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_channel_class, setConfirmCallback,	arginfo_amqp_channel_class_setConfirmCallback, ZEND_ACC_PUBLIC)
-
-    PHP_ME(amqp_channel_class, setReturnCallback, arginfo_amqp_channel_class_setReturnCallback, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_channel_class, waitForBasicReturn, arginfo_amqp_channel_class_waitForBasicReturn, ZEND_ACC_PUBLIC)
-
-    PHP_ME(amqp_channel_class, getConsumers, 	arginfo_amqp_channel_class_getConsumers,		ZEND_ACC_PUBLIC)
-
-        {NULL, NULL, NULL}
+static const zend_function_entry amqp_channel_class_functions[] = {
+    PHP_ME(amqp_channel_class, __construct, arginfo_class_AMQP_Channel___construct, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_channel_class, isConnected, arginfo_class_AMQP_Channel_isConnected, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_channel_class, close, arginfo_class_AMQP_Channel_close, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_channel_class, getChannelId, arginfo_class_AMQP_Channel_getChannelId, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_channel_class, setPrefetchSize, arginfo_class_AMQP_Channel_setPrefetchSize, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_channel_class, getPrefetchSize, arginfo_class_AMQP_Channel_getPrefetchSize, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_channel_class, setPrefetchCount, arginfo_class_AMQP_Channel_setPrefetchCount, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_channel_class, getPrefetchCount, arginfo_class_AMQP_Channel_getPrefetchCount, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_channel_class, setGlobalPrefetchSize, arginfo_class_AMQP_Channel_setGlobalPrefetchSize, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_channel_class, getGlobalPrefetchSize, arginfo_class_AMQP_Channel_getGlobalPrefetchSize, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_channel_class, setGlobalPrefetchCount, arginfo_class_AMQP_Channel_setGlobalPrefetchCount, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_channel_class, getGlobalPrefetchCount, arginfo_class_AMQP_Channel_getGlobalPrefetchCount, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_channel_class, qos, arginfo_class_AMQP_Channel_qos, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_channel_class, startTransaction, arginfo_class_AMQP_Channel_startTransaction, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_channel_class, commitTransaction, arginfo_class_AMQP_Channel_commitTransaction, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_channel_class, rollbackTransaction, arginfo_class_AMQP_Channel_rollbackTransaction, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_channel_class, getConnection, arginfo_class_AMQP_Channel_getConnection, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_channel_class, basicRecover, arginfo_class_AMQP_Channel_basicRecover, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_channel_class, confirmSelect, arginfo_class_AMQP_Channel_confirmSelect, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_channel_class, waitForConfirm, arginfo_class_AMQP_Channel_waitForConfirm, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_channel_class, setConfirmCallback, arginfo_class_AMQP_Channel_setConfirmCallback, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_channel_class, setReturnCallback, arginfo_class_AMQP_Channel_setReturnCallback, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_channel_class, waitForBasicReturn, arginfo_class_AMQP_Channel_waitForBasicReturn, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_channel_class, getConsumers, arginfo_class_AMQP_Channel_getConsumers, ZEND_ACC_PUBLIC)
+    ZEND_FE_END
 };
 
 PHP_MINIT_FUNCTION(amqp_channel)

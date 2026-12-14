@@ -5,6 +5,8 @@ AMQPExchange publish with properties - nested header values
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable is not set";
 ?>
+--INI--
+amqp.deprecate_aliases=0
 --FILE--
 <?php
 $cnn = new AMQPConnection();
@@ -139,7 +141,7 @@ array(1) {
       ["queue"]=>
       string(8) "my_queue"
       ["time"]=>
-      object(AMQP\Values\Timestamp)#10 (1) {
+      object(AMQP\Values\Timestamp)#8 (1) {
         ["timestamp":"AMQP\Values\Timestamp":private]=>
         string(10) "1410527691"
       }

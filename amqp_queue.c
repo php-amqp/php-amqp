@@ -1550,233 +1550,70 @@ static PHP_METHOD(amqp_queue_class, getConsumerTag)
 }
 
 /* }}} */
-/* amqp_queue_class ARG_INFO definition */
-ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_queue_class__construct, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 1)
-    ZEND_ARG_OBJ_INFO(0, channel, AMQP\\Channel, 0)
-ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_class_getName, ZEND_SEND_BY_VAL, 0, IS_STRING, 1)
-ZEND_END_ARG_INFO()
+#include "generated/AMQP_Queue_arginfo.h"
+#include "generated/AMQPQueue_arginfo.h"
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_class_setName, ZEND_SEND_BY_VAL, 1, IS_VOID, 0)
-    ZEND_ARG_TYPE_INFO(0, name, IS_STRING, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(
-    arginfo_amqp_queue_class_getFlags,
-    ZEND_SEND_BY_VAL,
-    0,
-    AMQP\\Flags\\QueueFlags,
-    0
-)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_legacy_class_getFlags, ZEND_SEND_BY_VAL, 0, IS_LONG, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_class_setFlags, ZEND_SEND_BY_VAL, 0, IS_VOID, 0)
-    ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, flags, AMQP\\Flags\\QueueFlags, 0, "AMQP\\Flags\\None::Flag")
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_legacy_class_setFlags, ZEND_SEND_BY_VAL, 1, IS_VOID, 0)
-    ZEND_ARG_TYPE_INFO(0, flags, IS_LONG, 1)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_queue_class_getArgument, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 1)
-    ZEND_ARG_TYPE_INFO(0, argumentName, IS_STRING, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_class_getArguments, ZEND_SEND_BY_VAL, 0, IS_ARRAY, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_class_setArgument, ZEND_SEND_BY_VAL, 2, IS_VOID, 0)
-    ZEND_ARG_TYPE_INFO(0, argumentName, IS_STRING, 0)
-    ZEND_ARG_INFO(0, argumentValue)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_class_removeArgument, ZEND_SEND_BY_VAL, 1, IS_VOID, 0)
-    ZEND_ARG_TYPE_INFO(0, argumentName, IS_STRING, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_class_hasArgument, ZEND_SEND_BY_VAL, 1, _IS_BOOL, 0)
-    ZEND_ARG_TYPE_INFO(0, argumentName, IS_STRING, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_class_setArguments, ZEND_SEND_BY_VAL, 1, IS_VOID, 0)
-    ZEND_ARG_ARRAY_INFO(0, arguments, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_class_declareQueue, ZEND_SEND_BY_VAL, 0, IS_LONG, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_class_bind, ZEND_RETURN_VALUE, 1, IS_VOID, 0)
-    ZEND_ARG_TYPE_INFO(0, exchangeName, IS_STRING, 0)
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, routingKey, IS_STRING, 1, "null")
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, arguments, IS_ARRAY, 0, "[]")
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_amqp_queue_class_get, ZEND_SEND_BY_VAL, 0, AMQP\\Envelope, 1)
-    ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, flags, AMQP\\Flags\\GetFlags, 0, "AMQP\\Flags\\None::Flag")
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_amqp_queue_legacy_class_get, ZEND_SEND_BY_VAL, 0, AMQP\\Envelope, 1)
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, flags, IS_LONG, 1, "null")
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_class_consume, ZEND_SEND_BY_VAL, 0, IS_VOID, 0)
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, callback, IS_CALLABLE, 1, "null")
-    ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, flags, AMQP\\Flags\\ConsumeFlags, 0, "AMQP\\Flags\\None::Flag")
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, consumerTag, IS_STRING, 1, "null")
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_legacy_class_consume, ZEND_SEND_BY_VAL, 0, IS_VOID, 0)
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, callback, IS_CALLABLE, 1, "null")
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, flags, IS_LONG, 1, "null")
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, consumerTag, IS_STRING, 1, "null")
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_class_ack, ZEND_SEND_BY_VAL, 1, IS_VOID, 0)
-    ZEND_ARG_TYPE_INFO(0, deliveryTag, IS_LONG, 0)
-    ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, flags, AMQP\\Flags\\AckFlags, 0, "AMQP\\Flags\\None::Flag")
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_legacy_class_ack, ZEND_SEND_BY_VAL, 1, IS_VOID, 0)
-    ZEND_ARG_TYPE_INFO(0, deliveryTag, IS_LONG, 0)
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, flags, IS_LONG, 1, "null")
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_class_nack, ZEND_SEND_BY_VAL, 1, IS_VOID, 0)
-    ZEND_ARG_TYPE_INFO(0, deliveryTag, IS_LONG, 0)
-    PHP_AMQP_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, flags, "AMQP\\Flags\\NackFlags", 0, "AMQP\\Flags\\None::Flag")
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_legacy_class_nack, ZEND_SEND_BY_VAL, 1, IS_VOID, 0)
-    ZEND_ARG_TYPE_INFO(0, deliveryTag, IS_LONG, 0)
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, flags, IS_LONG, 1, "null")
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_class_reject, ZEND_SEND_BY_VAL, 1, IS_VOID, 0)
-    ZEND_ARG_TYPE_INFO(0, deliveryTag, IS_LONG, 0)
-    ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, flags, AMQP\\Flags\\RejectFlags, 0, "AMQP\\Flags\\None::Flag")
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_legacy_class_reject, ZEND_SEND_BY_VAL, 1, IS_VOID, 0)
-    ZEND_ARG_TYPE_INFO(0, deliveryTag, IS_LONG, 0)
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, flags, IS_LONG, 1, "null")
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_class_recover, ZEND_SEND_BY_VAL, 0, IS_VOID, 0)
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, requeue, _IS_BOOL, 0, "true")
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_class_purge, ZEND_SEND_BY_VAL, 0, IS_LONG, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_class_cancel, ZEND_SEND_BY_VAL, 0, IS_VOID, 0)
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, consumerTag, IS_STRING, 0, "\"\"")
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_class_unbind, ZEND_RETURN_VALUE, 1, IS_VOID, 0)
-    ZEND_ARG_TYPE_INFO(0, exchangeName, IS_STRING, 0)
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, routingKey, IS_STRING, 1, "null")
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, arguments, IS_ARRAY, 0, "[]")
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_class_delete, ZEND_SEND_BY_VAL, 0, IS_LONG, 0)
-    ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, flags, AMQP\\Flags\\QueueDeleteFlags, 0, "AMQP\\Flags\\None::Flag")
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_legacy_class_delete, ZEND_SEND_BY_VAL, 0, IS_LONG, 0)
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, flags, IS_LONG, 1, "null")
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO(arginfo_amqp_queue_class_getChannel, AMQP\\Channel, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_TYPE_MASK_EX(arginfo_amqp_queue_class_getConnection, 0, 0, AMQPConnection|AMQP\\Connection, 0)
-ZEND_END_ARG_INFO
-()
-
-    ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_queue_class_getConsumerTag, ZEND_SEND_BY_VAL, 0, IS_STRING, 1)
-ZEND_END_ARG_INFO
-()
-
-    zend_function_entry amqp_queue_class_functions[] = {
-    PHP_ME(amqp_queue_class, __construct,		arginfo_amqp_queue_class__construct,		ZEND_ACC_PUBLIC)
-
-    PHP_ME(amqp_queue_class, getName,			arginfo_amqp_queue_class_getName,			ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_queue_class, setName,			arginfo_amqp_queue_class_setName,			ZEND_ACC_PUBLIC)
-
-    PHP_ME(amqp_queue_class, getFlags,			arginfo_amqp_queue_class_getFlags,			ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_queue_class, setFlags,			arginfo_amqp_queue_class_setFlags,			ZEND_ACC_PUBLIC)
-
-    PHP_ME(amqp_queue_class, getArgument,		arginfo_amqp_queue_class_getArgument,		ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_queue_class, getArguments,		arginfo_amqp_queue_class_getArguments,		ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_queue_class, setArgument,		arginfo_amqp_queue_class_setArgument,		ZEND_ACC_PUBLIC)
-	PHP_ME(amqp_queue_class, removeArgument,		arginfo_amqp_queue_class_removeArgument,		ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_queue_class, setArguments,		arginfo_amqp_queue_class_setArguments,		ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_queue_class, hasArgument,		arginfo_amqp_queue_class_hasArgument,		ZEND_ACC_PUBLIC)
-
-    PHP_ME(amqp_queue_class, declareQueue,		arginfo_amqp_queue_class_declareQueue,			ZEND_ACC_PUBLIC)
-    PHP_MALIAS(amqp_queue_class, declare, declareQueue,		arginfo_amqp_queue_class_declareQueue,			ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_queue_class, bind,				arginfo_amqp_queue_class_bind,				ZEND_ACC_PUBLIC)
-
-    PHP_ME(amqp_queue_class, get,				arginfo_amqp_queue_class_get,				ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_queue_class, consume,			arginfo_amqp_queue_class_consume,			ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_queue_class, ack,				arginfo_amqp_queue_class_ack,				ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_queue_class, nack,				arginfo_amqp_queue_class_nack,				ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_queue_class, reject,			arginfo_amqp_queue_class_reject,			ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_queue_class, recover,				arginfo_amqp_queue_class_recover,				ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_queue_class, purge,				arginfo_amqp_queue_class_purge,				ZEND_ACC_PUBLIC)
-
-    PHP_ME(amqp_queue_class, cancel,			arginfo_amqp_queue_class_cancel,			ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_queue_class, delete,			arginfo_amqp_queue_class_delete,			ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_queue_class, unbind,			arginfo_amqp_queue_class_unbind,			ZEND_ACC_PUBLIC)
-
-    PHP_ME(amqp_queue_class, getChannel,		arginfo_amqp_queue_class_getChannel,		ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_queue_class, getConnection,		arginfo_amqp_queue_class_getConnection,		ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_queue_class, getConsumerTag,	arginfo_amqp_queue_class_getConsumerTag,	ZEND_ACC_PUBLIC)
-
-        {NULL, NULL, NULL}
+static const zend_function_entry amqp_queue_class_functions[] = {
+    PHP_ME(amqp_queue_class, __construct, arginfo_class_AMQP_Queue___construct, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, getName, arginfo_class_AMQP_Queue_getName, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, setName, arginfo_class_AMQP_Queue_setName, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, getFlags, arginfo_class_AMQP_Queue_getFlags, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, setFlags, arginfo_class_AMQP_Queue_setFlags, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, getArgument, arginfo_class_AMQP_Queue_getArgument, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, getArguments, arginfo_class_AMQP_Queue_getArguments, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, setArgument, arginfo_class_AMQP_Queue_setArgument, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, removeArgument, arginfo_class_AMQP_Queue_removeArgument, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, setArguments, arginfo_class_AMQP_Queue_setArguments, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, hasArgument, arginfo_class_AMQP_Queue_hasArgument, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, declareQueue, arginfo_class_AMQP_Queue_declareQueue, ZEND_ACC_PUBLIC)
+    PHP_MALIAS(amqp_queue_class, declare, declareQueue, arginfo_class_AMQP_Queue_declare, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, bind, arginfo_class_AMQP_Queue_bind, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, get, arginfo_class_AMQP_Queue_get, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, consume, arginfo_class_AMQP_Queue_consume, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, ack, arginfo_class_AMQP_Queue_ack, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, nack, arginfo_class_AMQP_Queue_nack, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, reject, arginfo_class_AMQP_Queue_reject, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, recover, arginfo_class_AMQP_Queue_recover, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, purge, arginfo_class_AMQP_Queue_purge, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, cancel, arginfo_class_AMQP_Queue_cancel, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, delete, arginfo_class_AMQP_Queue_delete, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, unbind, arginfo_class_AMQP_Queue_unbind, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, getChannel, arginfo_class_AMQP_Queue_getChannel, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, getConnection, arginfo_class_AMQP_Queue_getConnection, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, getConsumerTag, arginfo_class_AMQP_Queue_getConsumerTag, ZEND_ACC_PUBLIC)
+    ZEND_FE_END
 };
 
-zend_function_entry amqp_queue_legacy_class_functions[] = {
-    PHP_ME(amqp_queue_class, __construct,		arginfo_amqp_queue_class__construct,		ZEND_ACC_PUBLIC)
-
-    PHP_ME(amqp_queue_class, getName,			arginfo_amqp_queue_class_getName,			ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_queue_class, setName,			arginfo_amqp_queue_class_setName,			ZEND_ACC_PUBLIC)
-
-    PHP_ME(amqp_queue_legacy_class, getFlags,			arginfo_amqp_queue_legacy_class_getFlags,			ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_queue_legacy_class, setFlags,			arginfo_amqp_queue_legacy_class_setFlags,			ZEND_ACC_PUBLIC)
-
-    PHP_ME(amqp_queue_class, getArgument,		arginfo_amqp_queue_class_getArgument,		ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_queue_class, getArguments,		arginfo_amqp_queue_class_getArguments,		ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_queue_class, setArgument,		arginfo_amqp_queue_class_setArgument,		ZEND_ACC_PUBLIC)
-	PHP_ME(amqp_queue_class, removeArgument,		arginfo_amqp_queue_class_removeArgument,		ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_queue_class, setArguments,		arginfo_amqp_queue_class_setArguments,		ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_queue_class, hasArgument,		arginfo_amqp_queue_class_hasArgument,		ZEND_ACC_PUBLIC)
-
-    PHP_ME(amqp_queue_class, declareQueue,		arginfo_amqp_queue_class_declareQueue,			ZEND_ACC_PUBLIC)
-    PHP_MALIAS(amqp_queue_class, declare, declareQueue,		arginfo_amqp_queue_class_declareQueue,			ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_queue_class, bind,				arginfo_amqp_queue_class_bind,				ZEND_ACC_PUBLIC)
-
-    PHP_ME(amqp_queue_legacy_class, get,				arginfo_amqp_queue_legacy_class_get,				ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_queue_legacy_class, consume,			arginfo_amqp_queue_legacy_class_consume,			ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_queue_legacy_class, ack,				arginfo_amqp_queue_legacy_class_ack,				ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_queue_legacy_class, nack,				arginfo_amqp_queue_legacy_class_nack,				ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_queue_legacy_class, reject,			arginfo_amqp_queue_legacy_class_reject,			ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_queue_class, recover,				arginfo_amqp_queue_class_recover,				ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_queue_class, purge,				arginfo_amqp_queue_class_purge,				ZEND_ACC_PUBLIC)
-
-    PHP_ME(amqp_queue_class, cancel,			arginfo_amqp_queue_class_cancel,			ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_queue_legacy_class, delete,			arginfo_amqp_queue_legacy_class_delete,			ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_queue_class, unbind,			arginfo_amqp_queue_class_unbind,			ZEND_ACC_PUBLIC)
-
-    PHP_ME(amqp_queue_class, getChannel,		arginfo_amqp_queue_class_getChannel,		ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_queue_class, getConnection,		arginfo_amqp_queue_class_getConnection,		ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_queue_class, getConsumerTag,	arginfo_amqp_queue_class_getConsumerTag,	ZEND_ACC_PUBLIC)
-
-    {NULL, NULL, NULL}
+static const zend_function_entry amqp_queue_legacy_class_functions[] = {
+    PHP_ME(amqp_queue_class, __construct, arginfo_class_AMQPQueue___construct, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, getName, arginfo_class_AMQPQueue_getName, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, setName, arginfo_class_AMQPQueue_setName, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_legacy_class, getFlags, arginfo_class_AMQPQueue_getFlags, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_legacy_class, setFlags, arginfo_class_AMQPQueue_setFlags, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, getArgument, arginfo_class_AMQPQueue_getArgument, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, getArguments, arginfo_class_AMQPQueue_getArguments, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, setArgument, arginfo_class_AMQPQueue_setArgument, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, removeArgument, arginfo_class_AMQPQueue_removeArgument, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, setArguments, arginfo_class_AMQPQueue_setArguments, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, hasArgument, arginfo_class_AMQPQueue_hasArgument, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, declareQueue, arginfo_class_AMQPQueue_declareQueue, ZEND_ACC_PUBLIC)
+    PHP_MALIAS(amqp_queue_class, declare, declareQueue, arginfo_class_AMQPQueue_declare, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, bind, arginfo_class_AMQPQueue_bind, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_legacy_class, get, arginfo_class_AMQPQueue_get, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_legacy_class, consume, arginfo_class_AMQPQueue_consume, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_legacy_class, ack, arginfo_class_AMQPQueue_ack, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_legacy_class, nack, arginfo_class_AMQPQueue_nack, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_legacy_class, reject, arginfo_class_AMQPQueue_reject, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, recover, arginfo_class_AMQPQueue_recover, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, purge, arginfo_class_AMQPQueue_purge, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, cancel, arginfo_class_AMQPQueue_cancel, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_legacy_class, delete, arginfo_class_AMQPQueue_delete, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, unbind, arginfo_class_AMQPQueue_unbind, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, getChannel, arginfo_class_AMQPQueue_getChannel, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, getConnection, arginfo_class_AMQPQueue_getConnection, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_queue_class, getConsumerTag, arginfo_class_AMQPQueue_getConsumerTag, ZEND_ACC_PUBLIC)
+    ZEND_FE_END
 };
 
 static void php_amqp_queue_declare_properties(zend_class_entry *ce)
