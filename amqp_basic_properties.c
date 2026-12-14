@@ -116,6 +116,40 @@ static zend_object *amqp_basic_properties_clone(zend_object *object)
     return clone;
 }
 
+/* var_dump() shows the headers where the headers property used to be, right after contentEncoding */
+static HashTable *amqp_basic_properties_get_properties_for(zend_object *object, zend_prop_purpose purpose)
+{
+    HashTable *properties, *result;
+    zend_property_info *after;
+    zend_string *key;
+    zval *value;
+
+    if (purpose != ZEND_PROP_PURPOSE_DEBUG) {
+        return zend_std_get_properties_for(object, purpose);
+    }
+
+    properties = zend_std_get_properties(object);
+    after = zend_hash_str_find_ptr(&this_ce->properties_info, ZEND_STRL("contentEncoding"));
+    result = zend_new_array(zend_hash_num_elements(properties) + 1);
+
+    ZEND_HASH_FOREACH_STR_KEY_VAL_IND(properties, key, value)
+    Z_TRY_ADDREF_P(value);
+    zend_hash_add_new(result, key, value);
+
+    if (after && key && zend_string_equals(key, after->name)) {
+        zval headers;
+        zend_string *headers_key =
+            zend_mangle_property_name(ZSTR_VAL(this_ce->name), ZSTR_LEN(this_ce->name), ZEND_STRL("headers"), 0);
+
+        php_amqp_basic_properties_headers(object, &headers);
+        zend_hash_add_new(result, headers_key, &headers);
+        zend_string_release(headers_key);
+    }
+ZEND_HASH_FOREACH_END ();
+
+return result;
+}
+
 void php_amqp_basic_properties_to_zval(amqp_basic_properties_t *props, zval *obj)
 {
     object_init_ex(obj, this_ce);
@@ -138,18 +172,59 @@ static void php_amqp_basic_properties_set_string_or_null(
     }
 }
 
-static void php_amqp_basic_properties_set_headers(zend_object *obj, zval *headers)
+static void php_amqp_basic_properties_set_header_table(zend_object *obj, amqp_table_t *table)
 {
-    zval empty;
+    amqp_basic_properties_object *properties = php_amqp_basic_properties_object_fetch(obj);
 
-    if (headers) {
-        zend_update_property(this_ce, obj, ZEND_STRL("headers"), headers);
-        return;
+    if (properties->header_table) {
+        php_amqp_type_free_amqp_table(properties->header_table);
+    }
+    properties->header_table = table;
+}
+
+void php_amqp_basic_properties_headers(zend_object *obj, zval *result)
+{
+    amqp_basic_properties_object *properties = php_amqp_basic_properties_object_fetch(obj);
+
+    array_init(result);
+    if (properties->header_table) {
+        php_amqp_basic_properties_table_to_zval_internal(properties->header_table, result, 0);
+    }
+}
+
+/* The last field of a name wins, like in the array of getHeaders() */
+static amqp_field_value_t *php_amqp_basic_properties_find_header(zend_object *obj, const char *name, size_t name_len)
+{
+    amqp_table_t *table = php_amqp_basic_properties_object_fetch(obj)->header_table;
+
+    if (!table) {
+        return NULL;
     }
 
-    array_init(&empty);
-    zend_update_property(this_ce, obj, ZEND_STRL("headers"), &empty);
-    zval_ptr_dtor(&empty);
+    for (int i = table->num_entries - 1; i >= 0; i--) {
+        amqp_table_entry_t *entry = &table->entries[i];
+        if (entry->key.len == name_len && memcmp(entry->key.bytes, name, name_len) == 0) {
+            return &entry->value;
+        }
+    }
+
+    return NULL;
+}
+
+bool php_amqp_basic_properties_has_header(zend_object *obj, const char *name, size_t name_len)
+{
+    return php_amqp_basic_properties_find_header(obj, name, name_len) != NULL;
+}
+
+void php_amqp_basic_properties_get_header(zend_object *obj, const char *name, size_t name_len, zval *result)
+{
+    amqp_field_value_t *value = php_amqp_basic_properties_find_header(obj, name, name_len);
+
+    ZVAL_UNDEF(result);
+    if (value && !php_amqp_basic_properties_value_to_zval_internal(value, result, 1) && !Z_ISUNDEF_P(result)) {
+        zval_ptr_dtor(result);
+        ZVAL_UNDEF(result);
+    }
 }
 
 /* The properties are readonly, an AMQP\Envelope created with new initializes them to the constructor defaults */
@@ -159,7 +234,6 @@ void php_amqp_basic_properties_set_defaults(zval *obj)
 
     zend_update_property_null(this_ce, object, ZEND_STRL("contentType"));
     zend_update_property_null(this_ce, object, ZEND_STRL("contentEncoding"));
-    php_amqp_basic_properties_set_headers(object, NULL);
     zend_update_property_long(this_ce, object, ZEND_STRL("deliveryMode"), AMQP_DELIVERY_NONPERSISTENT);
     zend_update_property_long(this_ce, object, ZEND_STRL("priority"), 0);
     zend_update_property_null(this_ce, object, ZEND_STRL("correlationId"));
@@ -254,6 +328,15 @@ static PHP_METHOD(AMQPBasicProperties, __construct)
         RETURN_THROWS();
     }
 
+    /* The headers get the AMQP types publishing them would, before any property is written */
+    amqp_table_t *header_table = NULL;
+    if (headers && zend_hash_num_elements(Z_ARRVAL_P(headers)) > 0) {
+        header_table = php_amqp_type_zval_to_amqp_table(headers);
+        if (!header_table) {
+            RETURN_THROWS();
+        }
+    }
+
     /* Every property is readonly and written exactly once, absent values as null */
     php_amqp_basic_properties_set_string_or_null(object, ZEND_STRL("contentType"), content_type, content_type_len);
     php_amqp_basic_properties_set_string_or_null(
@@ -262,7 +345,7 @@ static PHP_METHOD(AMQPBasicProperties, __construct)
         content_encoding,
         content_encoding_len
     );
-    php_amqp_basic_properties_set_headers(object, headers);
+    php_amqp_basic_properties_set_header_table(object, header_table);
 
     if (delivery_mode_zv) {
         zend_object *delivery_mode_case;
@@ -340,29 +423,25 @@ static PHP_METHOD(AMQPBasicProperties, getContentEncoding)
 /* {{{ proto AMQPBasicProperties::getHeaders() */
 static PHP_METHOD(AMQPBasicProperties, getHeaders)
 {
-    zval rv;
     PHP_AMQP_NOPARAMS()
-    PHP_AMQP_RETURN_THIS_PROP("headers");
+    php_amqp_basic_properties_headers(Z_OBJ_P(getThis()), return_value);
 }
 /* }}} */
 
 /* {{{ proto AMQP\\Values\\HeaderTable AMQPBasicProperties::getHeaderTable()
-The received headers keep their AMQP types, otherwise the types are inferred from the headers like publishing does */
+Received headers keep their AMQP types, headers passed to the constructor have the types publishing them would */
 static PHP_METHOD(AMQPBasicProperties, getHeaderTable)
 {
     amqp_basic_properties_object *properties = php_amqp_basic_properties_object_fetch(Z_OBJ_P(getThis()));
-    zval rv;
+    amqp_table_t empty = {0};
 
     PHP_AMQP_NOPARAMS()
 
-    if (properties->header_table) {
-        if (!php_amqp_header_table_from_amqp(properties->header_table, return_value, 0)) {
-            RETURN_THROWS();
-        }
-        return;
-    }
-
-    if (!php_amqp_header_table_from_array(PHP_AMQP_READ_THIS_PROP("headers"), return_value, 0)) {
+    if (!php_amqp_header_table_from_amqp(
+            properties->header_table ? properties->header_table : &empty,
+            return_value,
+            0
+        )) {
         RETURN_THROWS();
     }
 }
@@ -468,8 +547,37 @@ static PHP_METHOD(AMQPBasicProperties, getClusterId)
 }
 /* }}} */
 
+/* A plain name, or one mangled with this class like 2.x does, unless a subclass declares a property of that name */
+static bool php_amqp_basic_properties_is_headers_key(zend_object *object, zend_string *key, const char *name)
+{
+    const char *class_name, *property_name;
+    size_t property_name_len;
+    bool result;
+
+    zend_unmangle_property_name_ex(key, &class_name, &property_name, &property_name_len);
+
+    if (property_name_len != strlen(name) || memcmp(property_name, name, property_name_len) != 0) {
+        return false;
+    }
+
+    if (!class_name) {
+        return !zend_hash_str_exists(&object->ce->properties_info, name, property_name_len);
+    }
+
+    if (class_name[0] == '*') {
+        return false;
+    }
+
+    zend_string *declaring_class = zend_string_init(class_name, strlen(class_name), 0);
+    result = zend_lookup_class_ex(declaring_class, NULL, ZEND_FETCH_CLASS_NO_AUTOLOAD) == this_ce;
+    zend_string_release(declaring_class);
+
+    return result;
+}
+
 /* {{{ proto array AMQP\\BasicProperties::__serialize()
-Writes the properties under their plain names, see __unserialize() */
+Writes the properties under their plain names and the headers with their AMQP types under headerTable, see
+__unserialize() */
 static PHP_METHOD(AMQPBasicProperties, __serialize)
 {
     amqp_basic_properties_object *properties = php_amqp_basic_properties_object_fetch(Z_OBJ_P(getThis()));
@@ -479,7 +587,6 @@ static PHP_METHOD(AMQPBasicProperties, __serialize)
 
     php_amqp_serialize_properties(Z_OBJ_P(getThis()), return_value);
 
-    /* Keeps the field types of received headers */
     if (!EG(exception) && properties->header_table) {
         if (!php_amqp_header_table_from_amqp(properties->header_table, &header_table, 0)) {
             zval_ptr_dtor(return_value);
@@ -491,47 +598,82 @@ static PHP_METHOD(AMQPBasicProperties, __serialize)
 /* }}} */
 
 /* {{{ proto void AMQP\\BasicProperties::__unserialize(array data)
-Also accepts data serialized by 2.x, which mangles the properties with the deprecated class name */
+Also accepts data serialized before the headers moved to the header table, and data serialized by 2.x, which mangles the
+properties with the deprecated class name */
 static PHP_METHOD(AMQPBasicProperties, __unserialize)
 {
     HashTable *data;
-
-    amqp_basic_properties_object *properties = php_amqp_basic_properties_object_fetch(Z_OBJ_P(getThis()));
-    zval *header_table, rest;
-    amqp_table_t *table;
+    zend_object *object = Z_OBJ_P(getThis());
+    zval *header_table = NULL, *headers = NULL, rest;
+    zend_string *key;
+    zval *value;
+    amqp_table_t *table = NULL;
 
     if (zend_parse_parameters(ZEND_NUM_ARGS(), "h", &data) == FAILURE) {
         RETURN_THROWS();
     }
 
-    header_table = zend_hash_str_find_deref(data, ZEND_STRL("headerTable"));
-    if (!header_table) {
-        php_amqp_unserialize_properties(Z_OBJ_P(getThis()), data);
-        return;
-    }
-
-    if (Z_TYPE_P(header_table) != IS_OBJECT || Z_OBJCE_P(header_table) != amqp_header_table_class_entry) {
-        zend_value_error(
-            "%s::__unserialize(): Argument #1 ($data) must hold an AMQP\\Values\\HeaderTable as headerTable",
-            ZSTR_VAL(Z_OBJCE_P(getThis())->name)
-        );
+    if (php_amqp_readonly_property_initialized(object, this_ce, ZEND_STRL("contentType"))) {
         RETURN_THROWS();
     }
 
-    ZVAL_ARR(&rest, zend_array_dup(data));
-    zend_hash_str_del(Z_ARRVAL(rest), ZEND_STRL("headerTable"));
-    php_amqp_unserialize_properties(Z_OBJ_P(getThis()), Z_ARRVAL(rest));
+    /* The headers are no property, take them out before restoring the properties */
+    array_init_size(&rest, zend_hash_num_elements(data));
+    ZEND_HASH_FOREACH_STR_KEY_VAL(data, key, value)
+        if (key && php_amqp_basic_properties_is_headers_key(object, key, "headerTable")) {
+            header_table = value;
+            continue;
+        }
+        if (key && php_amqp_basic_properties_is_headers_key(object, key, "headers")) {
+            headers = value;
+            continue;
+        }
+        Z_TRY_ADDREF_P(value);
+        if (key) {
+            zend_hash_add_new(Z_ARRVAL(rest), key, value);
+        } else {
+            zend_hash_next_index_insert_new(Z_ARRVAL(rest), value);
+        }
+    ZEND_HASH_FOREACH_END();
+
+    php_amqp_unserialize_properties(object, Z_ARRVAL(rest));
     zval_ptr_dtor(&rest);
 
-    /* Restoring the readonly properties fails on an initialized object already, so this only runs once */
-    if (EG(exception) || !(table = php_amqp_type_zval_to_amqp_table(header_table))) {
+    if (EG(exception)) {
         RETURN_THROWS();
     }
 
-    if (properties->header_table) {
-        php_amqp_type_free_amqp_table(properties->header_table);
+    if (header_table) {
+        ZVAL_DEREF(header_table);
+        if (Z_TYPE_P(header_table) != IS_OBJECT || Z_OBJCE_P(header_table) != amqp_header_table_class_entry) {
+            zend_value_error(
+                "%s::__unserialize(): Argument #1 ($data) must hold an AMQP\\Values\\HeaderTable as headerTable",
+                ZSTR_VAL(object->ce->name)
+            );
+            RETURN_THROWS();
+        }
+    } else if (headers) {
+        ZVAL_DEREF(headers);
+        if (Z_TYPE_P(headers) != IS_ARRAY) {
+            zend_value_error(
+                "%s::__unserialize(): Argument #1 ($data) must hold an array as headers",
+                ZSTR_VAL(object->ce->name)
+            );
+            RETURN_THROWS();
+        }
+        if (zend_hash_num_elements(Z_ARRVAL_P(headers)) == 0) {
+            headers = NULL;
+        }
     }
-    properties->header_table = table;
+
+    if (header_table || headers) {
+        table = php_amqp_type_zval_to_amqp_table(header_table ? header_table : headers);
+        if (!table) {
+            RETURN_THROWS();
+        }
+    }
+
+    php_amqp_basic_properties_set_header_table(object, table);
 }
 /* }}} */
 
@@ -732,11 +874,11 @@ PHP_MINIT_FUNCTION(amqp_basic_properties)
     amqp_basic_properties_object_handlers.offset = offsetof(amqp_basic_properties_object, zo);
     amqp_basic_properties_object_handlers.free_obj = amqp_basic_properties_free;
     amqp_basic_properties_object_handlers.clone_obj = amqp_basic_properties_clone;
+    amqp_basic_properties_object_handlers.get_properties_for = amqp_basic_properties_get_properties_for;
     php_amqp_register_deprecated_alias("AMQPBasicProperties", this_ce);
 
     PHP_AMQP_DECLARE_READONLY_PROPERTY(this_ce, "contentType", IS_STRING, 1);
     PHP_AMQP_DECLARE_READONLY_PROPERTY(this_ce, "contentEncoding", IS_STRING, 1);
-    PHP_AMQP_DECLARE_READONLY_PROPERTY(this_ce, "headers", IS_ARRAY, 0);
     PHP_AMQP_DECLARE_READONLY_PROPERTY(this_ce, "deliveryMode", IS_LONG, 0);
     PHP_AMQP_DECLARE_READONLY_PROPERTY(this_ce, "priority", IS_LONG, 0);
     PHP_AMQP_DECLARE_READONLY_PROPERTY(this_ce, "correlationId", IS_STRING, 1);
@@ -915,11 +1057,6 @@ void php_amqp_basic_properties_table_to_zval_internal(amqp_table_t *table, zval 
 
 void php_amqp_basic_properties_extract(amqp_basic_properties_t *props, zval *obj)
 {
-    zval headers;
-
-    ZVAL_UNDEF(&headers);
-    array_init(&headers);
-
     if (props->_flags & AMQP_BASIC_CONTENT_TYPE_FLAG) {
         zend_update_property_stringl(
             this_ce,
@@ -946,18 +1083,10 @@ void php_amqp_basic_properties_extract(amqp_basic_properties_t *props, zval *obj
         zend_update_property_null(this_ce, Z_OBJ_P(obj), ZEND_STRL("contentEncoding"));
     }
 
-    if (props->_flags & AMQP_BASIC_HEADERS_FLAG) {
-        amqp_basic_properties_object *properties = php_amqp_basic_properties_object_fetch(Z_OBJ_P(obj));
-
-        php_amqp_basic_properties_table_to_zval_internal(&(props->headers), &headers, 0);
-
-        if (properties->header_table) {
-            php_amqp_type_free_amqp_table(properties->header_table);
-        }
-        properties->header_table = php_amqp_type_copy_amqp_table(&props->headers);
+    /* Copied as received, getHeaders() and getHeaderTable() convert it when called */
+    if ((props->_flags & AMQP_BASIC_HEADERS_FLAG) && props->headers.num_entries > 0) {
+        php_amqp_basic_properties_set_header_table(Z_OBJ_P(obj), php_amqp_type_copy_amqp_table(&props->headers));
     }
-
-    zend_update_property(this_ce, Z_OBJ_P(obj), ZEND_STRL("headers"), &headers);
 
     if (props->_flags & AMQP_BASIC_DELIVERY_MODE_FLAG) {
         zend_update_property_long(this_ce, Z_OBJ_P(obj), ZEND_STRL("deliveryMode"), (zend_long) props->delivery_mode);
@@ -1083,6 +1212,4 @@ void php_amqp_basic_properties_extract(amqp_basic_properties_t *props, zval *obj
         /* BC */
         zend_update_property_null(this_ce, Z_OBJ_P(obj), ZEND_STRL("clusterId"));
     }
-
-    zval_ptr_dtor(&headers);
 }

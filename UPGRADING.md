@@ -227,8 +227,18 @@ read the AMQP field table wire format.
 
 RabbitMQ reads the `L` tag as a signed 64-bit integer and forwards a `UInt64` as `Int64`. Other brokers may differ.
 
-`getHeaders()`, `getHeader()` and publishing arrays are unchanged. A received `AMQP\Envelope` serializes its header
-table under `headerTable` in addition to its properties, so it keeps the types after unserializing.
+`AMQP\BasicProperties` keeps the headers only as a header table, there is no `headers` property any more.
+`getHeaders()`, `getHeader()` and `hasHeader()` read the table and return the same plain values as before:
+
+- Received headers are kept as received and converted when `getHeaders()` or `getHeaderTable()` is called. A header
+  that cannot be converted, e.g. nested deeper than `amqp.deserialization_depth` or a decimal beyond `PHP_INT_MAX` on
+  32-bit PHP, now throws from these methods instead of on receive.
+- Headers passed to the constructor get the types publishing them would. Fields publishing ignores, e.g. objects that
+  are no `AMQP\Values\Value` or numeric names, are dropped with a warning in the constructor, and a value object such
+  as `new Int32(2)` reads back from `getHeaders()` as its plain value.
+- `var_dump()` still shows the headers, `(array)` casts and `var_export()` no longer do.
+- `serialize()` writes the headers under `headerTable` as an `AMQP\Values\HeaderTable`, so they keep their types.
+  `unserialize()` also reads data with a `headers` array, written by 2.x or before this change.
 
 ## Enums
 

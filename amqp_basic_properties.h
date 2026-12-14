@@ -27,7 +27,7 @@
 extern zend_class_entry *amqp_basic_properties_class_entry;
 
 typedef struct _amqp_basic_properties_object {
-    /* The header table as received, keeps the field types the headers property loses. NULL unless received */
+    /* The headers with their AMQP types, the source of getHeaders() and getHeaderTable(). NULL without headers */
     amqp_table_t *header_table;
     zend_object zo;
 } amqp_basic_properties_object;
@@ -35,5 +35,13 @@ typedef struct _amqp_basic_properties_object {
 void php_amqp_basic_properties_extract(amqp_basic_properties_t *props, zval *obj);
 void php_amqp_basic_properties_to_zval(amqp_basic_properties_t *props, zval *obj);
 void php_amqp_basic_properties_set_defaults(zval *obj);
+
+/* Converts the header table to the PHP array getHeaders() returns */
+void php_amqp_basic_properties_headers(zend_object *obj, zval *result);
+
+bool php_amqp_basic_properties_has_header(zend_object *obj, const char *name, size_t name_len);
+
+/* Converts the value of a header field like getHeaders() does, leaves result undefined if there is no such field */
+void php_amqp_basic_properties_get_header(zend_object *obj, const char *name, size_t name_len, zval *result);
 
 PHP_MINIT_FUNCTION(amqp_basic_properties);

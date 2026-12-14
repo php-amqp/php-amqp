@@ -11,8 +11,6 @@ readonly class BasicProperties
 
     private ?string $contentEncoding;
 
-    private array $headers;
-
     private int $deliveryMode;
 
     private int $priority;
@@ -74,7 +72,13 @@ readonly class BasicProperties
     /**
      * Get the headers of the message.
      *
+     * Converts the header table to PHP values on every call, which loses the AMQP types. Use getHeaderTable() to
+     * keep them.
+     *
      * @return array An array of key value pairs associated with the message.
+     *
+     * @throws Exceptions\Exception If the headers nest deeper than amqp.deserialization_depth.
+     * @throws Exceptions\ValueException If a value cannot be represented, e.g. a decimal on 32-bit PHP.
      */
     public function getHeaders(): array
     {
@@ -84,7 +88,7 @@ readonly class BasicProperties
      * Get the headers of the message with their AMQP types.
      *
      * Received headers keep the types and exact values they arrived with, so publishing the table forwards them
-     * unchanged. Otherwise the types are inferred from getHeaders() like publishing them would.
+     * unchanged. Headers passed to the constructor have the types publishing them would give them.
      *
      * @throws Exceptions\ValueException If a received value cannot be represented, e.g. a decimal on 32-bit PHP.
      */
