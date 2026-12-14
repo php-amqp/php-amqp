@@ -93,13 +93,13 @@ void php_amqp_close_channel(amqp_channel_resource *channel_resource, bool throw_
     if (connection_resource && connection_resource->is_connected && channel_resource->channel_id > 0) {
         assert(connection_resource != NULL);
 
-        // assume below methods will fail and mark slot as used
-        // If PHP_AMQP_MAYBE_ERROR fails it may free the connection_resource by calling php_amqp_disconnect_force
-        // So we cannot increment the used slots after the error as some code paths result in `use after free` on
-        // the connection_resource.
-        // In other code paths (error but not free) the connection_resource object is still valid and only the channels
-        // slot should be marked as used.
-        connection_resource->used_slots++;
+        // Reserve the channel id until the broker confirms the close, assuming the methods below fail.
+        // If PHP_AMQP_MAYBE_ERROR fails it may free the connection_resource by calling php_amqp_disconnect_force,
+        // so the reservation cannot be made after the error as some code paths result in `use after free` on the
+        // connection_resource.
+        // In other code paths (error but not free) the connection stays open and the broker may still associate the
+        // id with this channel, so it stays reserved for the rest of the connection's lifetime.
+        php_amqp_connection_resource_reserve_channel(connection_resource, channel_resource->channel_id);
 
         amqp_rpc_reply_t close_res =
             amqp_channel_close(connection_resource->connection_state, channel_resource->channel_id, AMQP_REPLY_SUCCESS);
@@ -124,9 +124,9 @@ void php_amqp_close_channel(amqp_channel_resource *channel_resource, bool throw_
         }
 
         php_amqp_maybe_release_buffers_on_channel(connection_resource, channel_resource);
-        // was successful, let the slot be used again
+        // was successful, let the channel id be used again
         // we know connection_resource is still valid at this point
-        connection_resource->used_slots--;
+        php_amqp_connection_resource_release_channel(connection_resource, channel_resource->channel_id);
     }
 }
 
