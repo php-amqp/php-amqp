@@ -131,6 +131,7 @@ static php_amqp_flag_set_definition php_amqp_flag_sets[] = {
 
 typedef struct {
     zend_long mask;
+    bool initialized;
     zend_object std;
 } php_amqp_flag_set_object;
 
@@ -207,7 +208,7 @@ static zend_object *php_amqp_flag_set_new(zend_class_entry *ce)
     return &intern->std;
 }
 
-/* One object per set of flags and request, so equal sets are identical */
+/* Only operator results and flags returned by the extension are interned. */
 static void php_amqp_flag_set_get(zval *return_value, zend_class_entry *ce, zend_long mask)
 {
     HashTable **cache =
@@ -223,7 +224,9 @@ static void php_amqp_flag_set_get(zval *return_value, zend_class_entry *ce, zend
     if (cached == NULL) {
         zval set;
         ZVAL_OBJ(&set, php_amqp_flag_set_new(ce));
-        php_amqp_flag_set_object_fetch(Z_OBJ(set))->mask = mask;
+        php_amqp_flag_set_object *intern = php_amqp_flag_set_object_fetch(Z_OBJ(set));
+        intern->mask = mask;
+        intern->initialized = true;
         cached = zend_hash_index_add_new(*cache, (zend_ulong) mask, &set);
     }
 
@@ -246,10 +249,22 @@ static void php_amqp_flags_describe(smart_str *names, zend_long mask)
     smart_str_0(names);
 }
 
+/* The concrete class must implement exactly the interfaces shared by all members. */
+static zend_class_entry *php_amqp_flag_set_class(zend_long mask)
+{
+    uint32_t uses = php_amqp_flags_uses(mask);
+    for (size_t i = 0; i < sizeof(php_amqp_flag_sets) / sizeof(php_amqp_flag_sets[0]); i++) {
+        if (uses == php_amqp_flag_sets[i].uses) {
+            return php_amqp_flag_sets[i].ce;
+        }
+    }
+
+    ZEND_ASSERT(uses == 0 && "Every set of shared interfaces needs a flag set class");
+    return NULL;
+}
+
 bool php_amqp_flags_from_long(zval *return_value, zend_long mask)
 {
-    uint32_t uses;
-
     if (mask == 0) {
         ZVAL_OBJ_COPY(return_value, zend_enum_get_case_cstr(amqp_flags_none_class_entry, PHP_AMQP_FLAG_CASE));
         return true;
@@ -262,15 +277,11 @@ bool php_amqp_flags_from_long(zval *return_value, zend_long mask)
         }
     }
 
-    uses = php_amqp_flags_uses(mask);
-    for (size_t i = 0; i < sizeof(php_amqp_flag_sets) / sizeof(php_amqp_flag_sets[0]); i++) {
-        if (uses == php_amqp_flag_sets[i].uses) {
-            php_amqp_flag_set_get(return_value, php_amqp_flag_sets[i].ce, mask);
-            return true;
-        }
+    zend_class_entry *ce = php_amqp_flag_set_class(mask);
+    if (ce) {
+        php_amqp_flag_set_get(return_value, ce, mask);
+        return true;
     }
-
-    ZEND_ASSERT(uses == 0 && "Every set of shared interfaces needs a flag set class");
 
     smart_str names = {0};
     php_amqp_flags_describe(&names, mask);
@@ -400,24 +411,25 @@ static void php_amqp_flags_to_array(zval *list, zend_long mask)
     }
 }
 
-static HashTable *php_amqp_flag_set_get_debug_info(zend_object *obj, int *is_temp)
+static HashTable *php_amqp_flag_set_data(zend_object *obj)
 {
-    HashTable *debug_info;
+    HashTable *data = zend_new_array(1);
     zval list;
 
-    ALLOC_HASHTABLE(debug_info);
-    zend_hash_init(debug_info, 1, NULL, ZVAL_PTR_DTOR, 0);
-
     php_amqp_flags_to_array(&list, php_amqp_flag_set_object_fetch(obj)->mask);
-    zend_hash_str_add_new(
-        debug_info,
-        obj->ce == amqp_flags_complement_class_entry ? "except" : "flags",
-        obj->ce == amqp_flags_complement_class_entry ? sizeof("except") - 1 : sizeof("flags") - 1,
-        &list
-    );
+    if (obj->ce == amqp_flags_complement_class_entry) {
+        zend_hash_str_add_new(data, ZEND_STRL("except"), &list);
+    } else {
+        zend_hash_str_add_new(data, ZEND_STRL("flags"), &list);
+    }
 
+    return data;
+}
+
+static HashTable *php_amqp_flag_set_get_debug_info(zend_object *obj, int *is_temp)
+{
     *is_temp = 1;
-    return debug_info;
+    return php_amqp_flag_set_data(obj);
 }
 
 /* Only the flags of this extension may implement the flag interfaces */
@@ -455,6 +467,69 @@ static PHP_METHOD(amqp_flags_class, has)
 }
 /* }}} */
 
+/* Complements enumerate the excluded cases. */
+static PHP_METHOD(amqp_flags_class, toArray)
+{
+    PHP_AMQP_NOPARAMS()
+
+    zend_object *obj = Z_OBJ_P(ZEND_THIS);
+    zend_long mask =
+        php_amqp_is_flag_set_object(obj) ? php_amqp_flag_set_object_fetch(obj)->mask : php_amqp_flags_to_long(obj);
+    php_amqp_flags_to_array(return_value, mask);
+}
+
+static PHP_METHOD(amqp_flags_class, __serialize)
+{
+    PHP_AMQP_NOPARAMS()
+
+    RETURN_ARR(php_amqp_flag_set_data(Z_OBJ_P(ZEND_THIS)));
+}
+
+static PHP_METHOD(amqp_flags_class, __unserialize)
+{
+    HashTable *data;
+    zend_object *obj = Z_OBJ_P(ZEND_THIS);
+    php_amqp_flag_set_object *intern = php_amqp_flag_set_object_fetch(obj);
+    bool complement = obj->ce == amqp_flags_complement_class_entry;
+    zend_long mask = 0;
+    zval *list, *flag;
+
+    if (zend_parse_parameters(ZEND_NUM_ARGS(), "h", &data) == FAILURE) {
+        RETURN_THROWS();
+    }
+
+    if (intern->initialized) {
+        zend_throw_error(NULL, "%s is already initialized", ZSTR_VAL(obj->ce->name));
+        RETURN_THROWS();
+    }
+
+    list = complement ? zend_hash_str_find(data, ZEND_STRL("except")) : zend_hash_str_find(data, ZEND_STRL("flags"));
+    if (zend_hash_num_elements(data) != 1 || !list || Z_TYPE_P(list) != IS_ARRAY ||
+        !zend_array_is_list(Z_ARRVAL_P(list))) {
+        zend_argument_value_error(1, "must contain only a list named \"%s\"", complement ? "except" : "flags");
+        RETURN_THROWS();
+    }
+
+    ZEND_HASH_FOREACH_VAL(Z_ARRVAL_P(list), flag)
+        zend_long bit;
+        if (Z_TYPE_P(flag) != IS_OBJECT || !(Z_OBJCE_P(flag)->ce_flags & ZEND_ACC_ENUM) ||
+            !php_amqp_flags_mask(Z_OBJ_P(flag), &bit) || !bit || (mask & bit)) {
+            zend_argument_value_error(1, "must list distinct AMQP flag cases other than None");
+            RETURN_THROWS();
+        }
+        mask |= bit;
+    ZEND_HASH_FOREACH_END();
+
+    /* ~None excludes nothing, and ~A & ~B is valid even when A | B is not. */
+    if (!complement && (zend_hash_num_elements(Z_ARRVAL_P(list)) < 2 || php_amqp_flag_set_class(mask) != obj->ce)) {
+        zend_argument_value_error(1, "must describe a valid %s", ZSTR_VAL(obj->ce->name));
+        RETURN_THROWS();
+    }
+
+    intern->mask = mask;
+    intern->initialized = true;
+}
+
 /* {{{ proto AMQP\Flags\QueueFlagSet::__construct()
 Flag sets are created by combining flags */
 static PHP_METHOD(amqp_flags_class, __construct) { PHP_AMQP_NOPARAMS() }
@@ -464,22 +539,26 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_flags_class_has, ZEND_SEND_
     ZEND_ARG_OBJ_INFO(0, flag, AMQP\\Flags\\Flag, 0)
 ZEND_END_ARG_INFO()
 
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_flags_class_array, ZEND_SEND_BY_VAL, 0, IS_ARRAY, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_flags_class_unserialize, ZEND_SEND_BY_VAL, 1, IS_VOID, 0)
+    ZEND_ARG_TYPE_INFO(0, data, IS_ARRAY, 0)
+ZEND_END_ARG_INFO()
+
 ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_flags_class__construct, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 0)
 ZEND_END_ARG_INFO()
 
 static const zend_function_entry amqp_flag_interface_functions[] = {
-    ZEND_ABSTRACT_ME_WITH_FLAGS(
-        amqp_flags_class,
-        has,
-        arginfo_amqp_flags_class_has,
-        ZEND_ACC_PUBLIC | ZEND_ACC_ABSTRACT
-    )
+    PHP_ABSTRACT_ME(amqp_flags_class, has, arginfo_amqp_flags_class_has)
+        PHP_ABSTRACT_ME(amqp_flags_class, toArray, arginfo_amqp_flags_class_array)
 
-        {NULL, NULL, NULL}
+    {NULL, NULL, NULL}
 };
 
 static const zend_function_entry amqp_flag_enum_functions[] = {
     PHP_ME(amqp_flags_class, has, arginfo_amqp_flags_class_has, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_flags_class, toArray, arginfo_amqp_flags_class_array, ZEND_ACC_PUBLIC)
 
     {NULL, NULL, NULL}
 };
@@ -487,12 +566,18 @@ static const zend_function_entry amqp_flag_enum_functions[] = {
 static const zend_function_entry amqp_flag_set_functions[] = {
     PHP_ME(amqp_flags_class, __construct, arginfo_amqp_flags_class__construct, ZEND_ACC_PRIVATE)
     PHP_ME(amqp_flags_class, has, arginfo_amqp_flags_class_has, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_flags_class, toArray, arginfo_amqp_flags_class_array, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_flags_class, __serialize, arginfo_amqp_flags_class_array, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_flags_class, __unserialize, arginfo_amqp_flags_class_unserialize, ZEND_ACC_PUBLIC)
 
     {NULL, NULL, NULL}
 };
 
 static const zend_function_entry amqp_flags_complement_functions[] = {
     PHP_ME(amqp_flags_class, __construct, arginfo_amqp_flags_class__construct, ZEND_ACC_PRIVATE)
+    PHP_ME(amqp_flags_class, toArray, arginfo_amqp_flags_class_array, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_flags_class, __serialize, arginfo_amqp_flags_class_array, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_flags_class, __unserialize, arginfo_amqp_flags_class_unserialize, ZEND_ACC_PUBLIC)
 
     {NULL, NULL, NULL}
 };
@@ -524,7 +609,7 @@ static zend_class_entry *php_amqp_flags_register_set_class(const char *name, uin
 
     INIT_CLASS_ENTRY_EX(ce, name, strlen(name), amqp_flag_set_functions);
     set_ce = zend_register_internal_class(&ce);
-    set_ce->ce_flags |= ZEND_ACC_FINAL | ZEND_ACC_NOT_SERIALIZABLE | ZEND_ACC_NO_DYNAMIC_PROPERTIES;
+    set_ce->ce_flags |= ZEND_ACC_FINAL | ZEND_ACC_NO_DYNAMIC_PROPERTIES;
     set_ce->create_object = php_amqp_flag_set_new;
     set_ce->default_object_handlers = &php_amqp_flag_set_handlers;
     php_amqp_flags_implement_uses(set_ce, uses);
@@ -570,8 +655,7 @@ PHP_MINIT_FUNCTION(amqp_flags)
 
     INIT_NS_CLASS_ENTRY(ce, "AMQP\\Flags", "Complement", amqp_flags_complement_functions);
     amqp_flags_complement_class_entry = zend_register_internal_class(&ce);
-    amqp_flags_complement_class_entry->ce_flags |=
-        ZEND_ACC_FINAL | ZEND_ACC_NOT_SERIALIZABLE | ZEND_ACC_NO_DYNAMIC_PROPERTIES;
+    amqp_flags_complement_class_entry->ce_flags |= ZEND_ACC_FINAL | ZEND_ACC_NO_DYNAMIC_PROPERTIES;
     amqp_flags_complement_class_entry->create_object = php_amqp_flag_set_new;
     amqp_flags_complement_class_entry->default_object_handlers = &php_amqp_flag_set_handlers;
 

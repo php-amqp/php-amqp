@@ -48,7 +48,6 @@ $errors = [
     'shift' => fn () => Durable::Flag << 1,
     'has(complement)' => fn () => $flags->has(~Durable::Flag),
     'cast to int' => fn () => (int) Durable::Flag,
-    'serialize set' => fn () => serialize($flags),
     'clone set' => fn () => clone $flags,
     'new set' => fn () => new AMQP\Flags\QueueFlagSet(),
     'dynamic property on set' => function () use ($flags) { $flags->metadata = 'leaked'; },
@@ -134,6 +133,11 @@ for ($subset = 0; $subset < 1 << count($enums); $subset++) {
         $mismatches++;
         continue;
     }
+    $restored = unserialize(serialize($combined));
+    if ($restored::class !== $combined::class || $restored->toArray() !== $flags || ($restored | None::Flag) !== $combined) {
+        $mismatch($flags, 'serialization');
+        $mismatches++;
+    }
     $actual = $interfacesOf($combined);
     if ($actual !== $expected) {
         $mismatch($flags, 'interfaces', $expected, $actual);
@@ -169,7 +173,7 @@ echo 1 << count($enums), " subsets, $valid valid, $invalid without a common meth
 var_dump(class_implements(None::Flag) == array_combine(array_merge($interfaces, [Flag::class, UnitEnum::class]), array_merge($interfaces, [Flag::class, UnitEnum::class])));
 
 try {
-    eval('enum Custom implements AMQP\Flags\QueueFlags { case A; public function has(AMQP\Flags\Flag $flag): bool { return true; } }');
+    eval('enum Custom implements AMQP\Flags\QueueFlags { case A; public function toArray(): array { return []; } public function has(AMQP\Flags\Flag $flag): bool { return true; } }');
 } catch (Throwable $e) {
 }
 ?>
@@ -228,7 +232,6 @@ has(complement): TypeError: AMQP\Flags\QueueFlagSet::has(): Argument #1 ($flag) 
 
 Warning: Object of class AMQP\Flags\Durable could not be converted to int in %s on line %d
 int(1)
-serialize set: Exception: Serialization of 'AMQP\Flags\QueueFlagSet' is not allowed
 clone set: Error: Trying to clone an uncloneable object of class AMQP\Flags\QueueFlagSet
 new set: Error: Call to private AMQP\Flags\QueueFlagSet::__construct() from global scope
 dynamic property on set: Error: Cannot create dynamic property AMQP\Flags\QueueFlagSet::$metadata

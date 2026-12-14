@@ -256,10 +256,14 @@ $deliveryTag, NackFlags $flags = None::Flag)`. Passing a flag a method does not 
   `&`: `$flags &= ~Exclusive::Flag`.
 - `None::Flag`, also the result of a combination without flags left, is false in a boolean context, every other flag is
   true. `if ($flags & Durable::Flag)` works like it did with ints, `$flags->has(Durable::Flag)` reads better.
-- Every combination of flags is a single object, so equal combinations are identical: `(Durable::Flag | Exclusive::Flag)
-  === (Exclusive::Flag | Durable::Flag)`.
-  Combined flags and complements are shared, so they cannot be cloned or serialized, and assigning a dynamic property
-  throws an `Error`.
+- `toArray()` lists the enum cases in declaration order regardless of operand order. `None::Flag->toArray()`
+  returns `[]`. A complement lists the excluded cases.
+- Operators share identical combinations within a request. For example, `(Durable::Flag | Exclusive::Flag)
+  === (Exclusive::Flag | Durable::Flag)`. Cloning and adding dynamic properties throw an `Error`.
+- `serialize()` stores the enum cases under `flags` for sets and `except` for complements. `unserialize()`
+  returns the original case for a single enum and a fresh object for a set or complement. A restored set is
+  therefore `!==` the original. Compare their `toArray()` results for membership. Operators still return shared
+  objects, so `($restored | None::Flag) === $original` for a set originally built with `|`.
 - `getFlags()` returns the flags, `None::Flag` when none is set, never `null` or an `int`. Methods do not accept `null`
   or `int` flags.
 - Without flags, `AMQP\Queue::get()` and `AMQP\Queue::consume()` do not acknowledge automatically. The

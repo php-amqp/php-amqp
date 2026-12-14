@@ -11,4 +11,19 @@ final class Complement
     private function __construct()
     {
     }
+
+    /**
+     * @return list<Flag> Excluded flags in declaration order.
+     */
+    public function toArray(): array
+    {
+    }
+
+    public function __serialize(): array
+    {
+    }
+
+    public function __unserialize(array $data): void
+    {
+    }
 }
