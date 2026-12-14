@@ -38,7 +38,7 @@ $changes = [
 
 $info = $original;
 foreach ($changes as $property => $value) {
-    $changed = $info->$property($value);
+    $changed = $info->$property(...[$property => $value]);
     if ($changed === $info || $changed->$property !== $value) {
         echo 'Not changed: ', $property, PHP_EOL;
     }
@@ -48,7 +48,12 @@ foreach ($changes as $property => $value) {
 var_dump($info == ConnectionInfo::create($changes));
 var_dump($original == ConnectionInfo::create());
 
-var_dump($info->connectionName(null)->connectionName, $info->tlsCaCertificate(null)->tlsCaCertificate);
+var_dump(
+    $info->connectionName(null)->connectionName,
+    $info->tlsCaCertificate(null)->tlsCaCertificate,
+    $info->tlsClientCertificate(null)->tlsClientCertificate,
+    $info->tlsClientCertificateKey(null)->tlsClientCertificateKey,
+);
 
 $invalid = [
     ['host', ''],
@@ -70,10 +75,12 @@ foreach ($invalid as [$method, $value]) {
     }
 }
 
-try {
-    $original->port('5672');
-} catch (TypeError $e) {
-    echo $e->getMessage(), PHP_EOL;
+foreach (['port' => '5672', 'saslMethod' => 'External'] as $method => $value) {
+    try {
+        $original->$method($value);
+    } catch (TypeError $e) {
+        echo $e->getMessage(), PHP_EOL;
+    }
 }
 
 foreach (['password', 'parse', 'create'] as $method) {
@@ -86,6 +93,8 @@ bool(true)
 bool(true)
 NULL
 NULL
+NULL
+NULL
 AMQP\ConnectionInfo::host(): Argument #1 ($host) must be a non-empty string of at most 512 characters
 AMQP\ConnectionInfo::port(): Argument #1 ($port) must be between 1 and 65535
 AMQP\ConnectionInfo::vhost(): Argument #1 ($vhost) must be a string of at most 512 characters
@@ -95,6 +104,7 @@ AMQP\ConnectionInfo::heartbeatInterval(): Argument #1 ($heartbeatInterval) must 
 AMQP\ConnectionInfo::maximumFrameSize(): Argument #1 ($maximumFrameSize) must be between 1 and 2147483647
 AMQP\ConnectionInfo::maximumChannelCount(): Argument #1 ($maximumChannelCount) must be between 1 and 256
 AMQP\ConnectionInfo::port(): Argument #1 ($port) must be of type int, string given
+AMQP\ConnectionInfo::saslMethod(): Argument #1 ($saslMethod) must be of type AMQP\SaslMethod, string given
 password: 1
 parse: 1
 create: 1

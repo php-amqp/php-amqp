@@ -94,6 +94,9 @@ jobs:
         env:
           debug: true
 
+      - name: Check generated ConnectionInfo methods
+        run: ./infra/tools/pamqp-connection-info-withers --check
+
       - name: Check stubs
         run: ./infra/tools/pamqp-stubs-lint
 

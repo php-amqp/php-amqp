@@ -94,6 +94,13 @@ Run this to format the stubs:
 pamqp-stubs-format
 ```
 
+### Generating ConnectionInfo methods
+
+After changing the field table in `amqp_connection_info.c`, run `infra/tools/pamqp-connection-info-withers`.
+It updates the methods that return a copy with one field changed. Keep one field per line in the table.
+Commit the generated C code with the field change. Both `pamqp-check` and CI run the generator with `--check`
+to catch stale methods.
+
 ### Validating stubs
 
 When PHP AMQP’s API changes, it is very important that reflection info is correct and in sync with the stubs. For that
