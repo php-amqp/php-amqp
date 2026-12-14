@@ -9,7 +9,7 @@ elseif (!file_exists(__DIR__ . "/../infra/tls/certificates/sasl-client/cert.pem"
 elseif (!file_exists(__DIR__ . "/../infra/tls/certificates/sasl-client/key.pem")) print "skip SASL client certificate key is not available";
 ?>
 --INI--
-amqp.deprecate_aliases=0
+auto_prepend_file={PWD}/_legacy_connection.php.inc
 --FILE--
 <?php
 $credentials = array(

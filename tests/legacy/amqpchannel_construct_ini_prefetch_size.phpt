@@ -20,7 +20,6 @@ if (!extension_loaded("amqp")) {
 }
 ?>
 --INI--
-amqp.deprecate_aliases=0
 error_reporting=E_ALL & ~E_DEPRECATED
 amqp.prefetch_size=123
 --FILE--

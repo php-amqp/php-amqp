@@ -8,7 +8,7 @@ elseif (getenv("SKIP_SLOW_TESTS")) print "skip slow test and SKIP_SLOW_TESTS is 
 elseif (!in_array(PHP_OS_FAMILY, ['Linux', 'Windows'], true)) print "skip peer close behind pending input is only detected on Linux and Windows";
 ?>
 --INI--
-amqp.deprecate_aliases=0
+auto_prepend_file={PWD}/_legacy_connection.php.inc
 --FILE--
 <?php
 $heartbeat = 2;

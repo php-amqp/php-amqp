@@ -47,7 +47,6 @@
 #endif
 
 #include "php_amqp.h"
-#include "amqp_deprecated_aliases.h"
 #include "amqp_connection.h"
 #include "amqp_basic_properties.h"
 #include "amqp_connection_resource.h"
@@ -284,15 +283,6 @@ PHP_INI_BEGIN()
         zend_amqp_globals,
         amqp_globals
     )
-    STD_PHP_INI_BOOLEAN(
-        "amqp.deprecate_aliases",
-        "1",
-        PHP_INI_ALL,
-        OnUpdateBool,
-        deprecate_aliases,
-        zend_amqp_globals,
-        amqp_globals
-    )
 PHP_INI_END()
 
 ZEND_DECLARE_MODULE_GLOBALS(amqp)
@@ -334,32 +324,30 @@ static PHP_MINIT_FUNCTION(amqp) /* {{{ */
         module_number
     );
 
-    PHP_MINIT(amqp_deprecated_aliases)(INIT_FUNC_ARGS_PASSTHRU);
-
     /* Exceptions */
     INIT_NS_CLASS_ENTRY(ce, "AMQP\\Exceptions", "Exception", NULL);
     amqp_exception_class_entry = zend_register_internal_class_ex(&ce, zend_ce_exception);
-    php_amqp_register_deprecated_alias("AMQPException", amqp_exception_class_entry);
+    zend_register_class_alias("AMQPException", amqp_exception_class_entry);
 
     INIT_NS_CLASS_ENTRY(ce, "AMQP\\Exceptions", "ConnectionException", NULL);
     amqp_connection_exception_class_entry = zend_register_internal_class_ex(&ce, amqp_exception_class_entry);
-    php_amqp_register_deprecated_alias("AMQPConnectionException", amqp_connection_exception_class_entry);
+    zend_register_class_alias("AMQPConnectionException", amqp_connection_exception_class_entry);
 
     INIT_NS_CLASS_ENTRY(ce, "AMQP\\Exceptions", "ChannelException", NULL);
     amqp_channel_exception_class_entry = zend_register_internal_class_ex(&ce, amqp_exception_class_entry);
-    php_amqp_register_deprecated_alias("AMQPChannelException", amqp_channel_exception_class_entry);
+    zend_register_class_alias("AMQPChannelException", amqp_channel_exception_class_entry);
 
     INIT_NS_CLASS_ENTRY(ce, "AMQP\\Exceptions", "QueueException", NULL);
     amqp_queue_exception_class_entry = zend_register_internal_class_ex(&ce, amqp_exception_class_entry);
-    php_amqp_register_deprecated_alias("AMQPQueueException", amqp_queue_exception_class_entry);
+    zend_register_class_alias("AMQPQueueException", amqp_queue_exception_class_entry);
 
     INIT_NS_CLASS_ENTRY(ce, "AMQP\\Exceptions", "ExchangeException", NULL);
     amqp_exchange_exception_class_entry = zend_register_internal_class_ex(&ce, amqp_exception_class_entry);
-    php_amqp_register_deprecated_alias("AMQPExchangeException", amqp_exchange_exception_class_entry);
+    zend_register_class_alias("AMQPExchangeException", amqp_exchange_exception_class_entry);
 
     INIT_NS_CLASS_ENTRY(ce, "AMQP\\Exceptions", "ValueException", NULL);
     amqp_value_exception_class_entry = zend_register_internal_class_ex(&ce, amqp_exception_class_entry);
-    php_amqp_register_deprecated_alias("AMQPValueException", amqp_value_exception_class_entry);
+    zend_register_class_alias("AMQPValueException", amqp_value_exception_class_entry);
 
     PHP_MINIT(amqp_enums)(INIT_FUNC_ARGS_PASSTHRU);
     PHP_MINIT(amqp_flags)(INIT_FUNC_ARGS_PASSTHRU);
@@ -424,8 +412,6 @@ static PHP_MINIT_FUNCTION(amqp) /* {{{ */
 static PHP_MSHUTDOWN_FUNCTION(amqp) /* {{{ */
 {
     UNREGISTER_INI_ENTRIES();
-
-    PHP_MSHUTDOWN(amqp_deprecated_aliases)(SHUTDOWN_FUNC_ARGS_PASSTHRU);
 
     return SUCCESS;
 } /* }}} */

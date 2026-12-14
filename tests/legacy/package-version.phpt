@@ -6,7 +6,6 @@ if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 elseif (!function_exists('simplexml_load_file')) print "skip SimpleXML extension is not loaded";
 ?>
 --INI--
-amqp.deprecate_aliases=0
 error_reporting=E_ALL & ~E_DEPRECATED
 --FILE--
 <?php

@@ -20,7 +20,7 @@ if (!extension_loaded("amqp")) {
 }
 ?>
 --INI--
-amqp.deprecate_aliases=0
+auto_prepend_file={PWD}/_legacy_connection.php.inc
 --FILE--
 <?php
 $cnn = new AMQPConnection();

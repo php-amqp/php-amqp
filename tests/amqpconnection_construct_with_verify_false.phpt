@@ -5,7 +5,7 @@ AMQPConnection constructor with verify parameter set to false in $params
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 ?>
 --INI--
-amqp.deprecate_aliases=0
+auto_prepend_file={PWD}/_legacy_connection.php.inc
 --FILE--
 <?php
 $params = array('verify' => false);

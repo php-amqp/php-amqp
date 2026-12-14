@@ -6,20 +6,20 @@ if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable is not set";
 ?>
 --INI--
-amqp.deprecate_aliases=0
+auto_prepend_file={PWD}/_legacy_connection.php.inc
 --FILE--
 <?php
-set_error_handler(static function (int $errno, string $message): bool {
-    echo 'warning: ', $message, PHP_EOL;
-    return true;
-});
-
 // Never ready, so stream_select() has a stream to wait on when it refuses a stale one
 $idle = stream_socket_server('tcp://127.0.0.1:0');
 
 function check(string $label, $stream): void
 {
     global $idle;
+
+    set_error_handler(static function (int $errno, string $message): bool {
+        echo 'warning: ', $message, PHP_EOL;
+        return true;
+    });
 
     echo $label, PHP_EOL;
 
@@ -28,6 +28,7 @@ function check(string $label, $stream): void
     // Warns twice: when building the descriptor sets and when reading the result back
     var_dump(stream_select($read, $write, $except, 0));
     var_dump(stream_socket_get_name($stream, true) !== false, feof($stream), fstat($stream) !== false);
+    restore_error_handler();
 }
 
 $cnn = new AMQPConnection();

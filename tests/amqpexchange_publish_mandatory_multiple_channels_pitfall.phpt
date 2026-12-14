@@ -7,7 +7,7 @@ elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable
 elseif (getenv("SKIP_SLOW_TESTS")) print "skip slow test and SKIP_SLOW_TESTS is set";
 ?>
 --INI--
-amqp.deprecate_aliases=0
+auto_prepend_file={PWD}/_legacy_connection.php.inc
 --FILE--
 <?php
 
@@ -16,10 +16,8 @@ function exception_error_handler($errno, $errstr, $errfile, $errline)
     echo $errstr, PHP_EOL;
 }
 
-set_error_handler('exception_error_handler');
-
-
 $cnn = new AMQPConnection();
+set_error_handler('exception_error_handler');
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 

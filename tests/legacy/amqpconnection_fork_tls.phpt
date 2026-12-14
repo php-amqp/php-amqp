@@ -8,7 +8,6 @@ elseif (!getenv("PHP_AMQP_SSL_HOST")) print "skip PHP_AMQP_SSL_HOST environment 
 elseif (!file_exists(__DIR__ . "/../../infra/tls/certificates/testca/cacert.pem")) print "skip CA certificate is not available";
 ?>
 --INI--
-amqp.deprecate_aliases=0
 error_reporting=E_ALL & ~E_DEPRECATED
 --FILE--
 <?php

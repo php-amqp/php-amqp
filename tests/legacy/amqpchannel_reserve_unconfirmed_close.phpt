@@ -5,7 +5,6 @@ AMQPChannel - a channel id whose close the broker never confirmed is not handed 
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 ?>
 --INI--
-amqp.deprecate_aliases=0
 error_reporting=E_ALL & ~E_DEPRECATED
 --FILE--
 <?php

@@ -9,7 +9,7 @@ elseif (!file_exists(__DIR__ . "/../infra/tls/certificates/client/cert.pem")) pr
 elseif (!file_exists(__DIR__ . "/../infra/tls/certificates/client/key.pem")) print "skip client certificate key is not available";
 ?>
 --INI--
-amqp.deprecate_aliases=0
+auto_prepend_file={PWD}/_legacy_connection.php.inc
 --FILE--
 <?php
 $credentials = array(

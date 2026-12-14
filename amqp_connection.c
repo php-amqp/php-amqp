@@ -59,7 +59,6 @@
 #include "amqp_connection_info.h"
 #include "amqp_connection_pool.h"
 #include "amqp_connection_io.h"
-#include "amqp_deprecated_aliases.h"
 
 zend_class_entry *amqp_connection_class_entry;
 #define this_ce amqp_connection_class_entry
@@ -506,6 +505,14 @@ static PHP_METHOD(amqp_connection_class, __construct)
 
     /* Parse out the method parameters */
     if (zend_parse_parameters(ZEND_NUM_ARGS(), "|a/", &ini_arr) == FAILURE) {
+        RETURN_THROWS();
+    }
+
+    zend_error(
+        E_DEPRECATED,
+        "Class AMQPConnection is deprecated, use AMQP\\ConnectionInfo and AMQP\\ConnectionPool instead"
+    );
+    if (EG(exception)) {
         RETURN_THROWS();
     }
 
@@ -1936,7 +1943,6 @@ PHP_MINIT_FUNCTION(amqp_connection)
     ce.create_object = amqp_connection_ctor;
     this_ce = zend_register_internal_class(&ce);
     this_ce->ce_flags |= ZEND_ACC_NOT_SERIALIZABLE;
-    php_amqp_register_deprecated_class("AMQPConnection", amqp_connection_info_class_entry);
 
     php_amqp_mark_parameter_sensitive(this_ce, "__construct", 0);
     php_amqp_mark_parameter_sensitive(this_ce, "setpassword", 0);

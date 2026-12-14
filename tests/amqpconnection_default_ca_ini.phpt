@@ -5,7 +5,7 @@ AMQPConnection default CA from INI setting
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 ?>
 --INI--
-amqp.deprecate_aliases=0
+auto_prepend_file={PWD}/_legacy_connection.php.inc
 amqp.default_ca=1
 --FILE--
 <?php

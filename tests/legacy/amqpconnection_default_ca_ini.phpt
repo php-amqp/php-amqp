@@ -5,7 +5,6 @@ AMQPConnection default CA from INI setting
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 ?>
 --INI--
-amqp.deprecate_aliases=0
 error_reporting=E_ALL & ~E_DEPRECATED
 amqp.default_ca=1
 --FILE--

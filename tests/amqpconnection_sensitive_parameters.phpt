@@ -5,7 +5,7 @@ AMQPConnection redacts credentials and passwords in exception traces
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 ?>
 --INI--
-amqp.deprecate_aliases=0
+auto_prepend_file={PWD}/_legacy_connection.php.inc
 zend.exception_ignore_args=0
 --FILE--
 <?php

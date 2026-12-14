@@ -9,7 +9,6 @@ elseif (!file_exists(__DIR__ . "/../../infra/tls/certificates/client/cert.pem"))
 elseif (!file_exists(__DIR__ . "/../../infra/tls/certificates/client/key.pem")) print "skip client certificate key is not available";
 ?>
 --INI--
-amqp.deprecate_aliases=0
 error_reporting=E_ALL & ~E_DEPRECATED
 --FILE--
 <?php

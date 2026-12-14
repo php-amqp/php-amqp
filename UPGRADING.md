@@ -6,22 +6,25 @@ Support for PHP 7.4, 8.0, 8.1 and 8.2 has been removed.
 
 ## Classes moved into the `AMQP` namespace
 
-All classes moved into the `AMQP` namespace. The old names remain as aliases of the same classes, so `instanceof`,
-type declarations and `catch` blocks keep working with either name. The aliases are deprecated and will be removed in
-4.0.
+Most old class names are aliases of their namespaced counterparts. Imports, type declarations, `instanceof`
+checks and `catch` blocks work with either name and emit no notices. The aliases are deprecated and will be
+removed in 4.0. The [Rector rules](#automated-migration-with-rector) automate these renames. The stubs also mark the
+old names as deprecated for IDEs and static analysis tools.
 
-Three old classes are not aliases but separate, deprecated classes keeping their 2.x API:
+Three separate classes keep their 2.x API. Each call to a legacy constructor raises `E_DEPRECATED`, including
+dynamic construction with `new $class(...)`. Referencing a class name or importing it is silent.
 
-- `AMQPConnection`, see [New connection API](#new-connection-api).
-- `AMQPQueue` and `AMQPExchange`, which keep taking and returning `int` flags. `AMQP\Queue` and `AMQP\Exchange` take
-  the [flag enums](#flags) instead. An `AMQPQueue` is not an `AMQP\Queue`, so code passing queues or exchanges
-  between functions needs to move to the new names together.
+- Replace `AMQPConnection` with `AMQP\ConnectionInfo` and `AMQP\ConnectionPool`. See [New connection API](#new-connection-api).
+- Replace `AMQPQueue` with `AMQP\Queue` and `AMQPExchange` with `AMQP\Exchange`. The legacy classes take and return
+  integer flags. The namespaced classes use [flag enums](#flags). Update type declarations and callers together
+  when passing queues or exchanges between functions.
 
 | Old name                  | New name                              |
 |---------------------------|---------------------------------------|
 | `AMQPBasicProperties`     | `AMQP\BasicProperties`                |
 | `AMQPChannel`             | `AMQP\Channel`                        |
 | `AMQPChannelException`    | `AMQP\Exceptions\ChannelException`    |
+| `AMQPConnection`          | [New connection API](#new-connection-api) |
 | `AMQPConnectionException` | `AMQP\Exceptions\ConnectionException` |
 | `AMQPConnectionIO`        | `AMQP\ConnectionIO`                   |
 | `AMQPDecimal`             | `AMQP\Values\Decimal`                 |
@@ -35,14 +38,6 @@ Three old classes are not aliases but separate, deprecated classes keeping their
 | `AMQPTimestamp`           | `AMQP\Values\Timestamp`               |
 | `AMQPValue`               | `AMQP\Values\Value`                   |
 | `AMQPValueException`      | `AMQP\Exceptions\ValueException`      |
-
-Code using an old name raises `E_DEPRECATED` when it is compiled, e.g. "Class AMQPQueue is deprecated, use AMQP\Queue
-instead". The check covers `new`, `catch`, `instanceof`, type declarations, `extends`/`implements`, `::class`, static
-access and `use` imports. Names built at runtime (`new $class`, `class_exists('AMQPQueue')`) are not detected.
-Set `amqp.deprecate_aliases=0` to silence the warnings while migrating.
-
-The warning is raised once per compilation. With opcache, cached files do not compile again, so the warning only shows
-on the first request after a cache reset unless `opcache.record_warnings=1` is set.
 
 ## Automated migration with Rector
 

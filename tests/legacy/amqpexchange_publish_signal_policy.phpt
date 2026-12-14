@@ -7,7 +7,6 @@ elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable
 elseif (!function_exists("pcntl_sigprocmask") || !function_exists("pcntl_signal_get_handler")) print "skip pcntl required";
 ?>
 --INI--
-amqp.deprecate_aliases=0
 error_reporting=E_ALL & ~E_DEPRECATED
 --FILE--
 <?php

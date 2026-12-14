@@ -497,7 +497,6 @@ zend_long error_code;
 zend_long deserialization_depth;
 zend_long serialization_depth;
 uint64_t channel_generation;
-bool deprecate_aliases;
 HashTable *flag_sets;
 HashTable *flag_complements;
 ZEND_END_MODULE_GLOBALS(amqp)

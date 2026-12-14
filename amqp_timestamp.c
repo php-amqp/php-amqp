@@ -27,7 +27,6 @@
 #include "php.h"
 #include "zend_exceptions.h"
 #include "php_amqp.h"
-#include "amqp_deprecated_aliases.h"
 #include "amqp_serialization.h"
 #include <inttypes.h>
 #include "amqp_value.h"
@@ -297,7 +296,7 @@ PHP_MINIT_FUNCTION(amqp_timestamp)
 
     INIT_NS_CLASS_ENTRY(ce, "AMQP\\Values", "Timestamp", amqp_timestamp_class_functions);
     this_ce = zend_register_internal_class(&ce);
-    php_amqp_register_deprecated_alias("AMQPTimestamp", this_ce);
+    zend_register_class_alias("AMQPTimestamp", this_ce);
     zend_class_implements(this_ce, 1, amqp_value_class_entry);
     this_ce->ce_flags |= ZEND_ACC_FINAL;
     this_ce->ce_flags |= ZEND_ACC_READONLY_CLASS | ZEND_ACC_NO_DYNAMIC_PROPERTIES;

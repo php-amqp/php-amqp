@@ -6,7 +6,7 @@ if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable is not set";
 ?>
 --INI--
-amqp.deprecate_aliases=0
+auto_prepend_file={PWD}/_legacy_connection.php.inc
 --FILE--
 <?php
 
@@ -17,11 +17,10 @@ function exception_error_handler($severity, $message, $file, $line) {
     echo $message;
     exit;
 }
-set_error_handler("exception_error_handler");
-
 $time = microtime(true);
 
 $cnn = new AMQPConnection();
+set_error_handler("exception_error_handler");
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
 $cnn->connect();
 

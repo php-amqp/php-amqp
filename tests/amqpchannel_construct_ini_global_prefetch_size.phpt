@@ -20,7 +20,7 @@ if (!extension_loaded("amqp")) {
 }
 ?>
 --INI--
-amqp.deprecate_aliases=0
+auto_prepend_file={PWD}/_legacy_connection.php.inc
 amqp.global_prefetch_size=123
 --FILE--
 <?php

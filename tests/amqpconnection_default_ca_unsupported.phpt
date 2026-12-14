@@ -8,7 +8,7 @@ elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable
 elseif (version_compare(librabbitmq_version(), "0.14.0", ">=")) print "skip librabbitmq older than 0.14.0 required";
 ?>
 --INI--
-amqp.deprecate_aliases=0
+auto_prepend_file={PWD}/_legacy_connection.php.inc
 --FILE--
 <?php
 $cnn = new AMQPConnection(['host' => getenv('PHP_AMQP_HOST'), 'default_ca' => true]);
