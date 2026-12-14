@@ -24,7 +24,7 @@ use AMQP\Values\Timestamp;
 use AMQP\Values\UInt16;
 use AMQP\Values\UInt32;
 use AMQP\Values\UInt8;
-use AMQP\Values\VoidValue;
+use AMQP\Values\_Void;
 
 $cnn = new AMQPConnection();
 $cnn->setHost(getenv('PHP_AMQP_HOST'));
@@ -80,7 +80,7 @@ $sent = new HeaderTable([
     'long string' => new LongString("a\0b"),
     'bytes' => new Bytes("a\0b"),
     'timestamp' => new Timestamp(1488578462),
-    'void' => new VoidValue(),
+    'void' => new _Void(),
     'empty array' => new FieldArray(),
     'empty table' => new HeaderTable(),
     'array' => new FieldArray([new UInt8(1), new Bytes('x'), new HeaderTable(['k' => new Int16(2)])]),
@@ -144,7 +144,7 @@ timestamp     Timestamp   1488578462
 uint16        UInt16      65535
 uint32        UInt32      4294967295
 uint8         UInt8       255
-void          VoidValue   NULL
+void          _Void       NULL
 bool(true)
 
 Plain headers:

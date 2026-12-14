@@ -24,7 +24,7 @@ use AMQP\Values\UInt16;
 use AMQP\Values\UInt32;
 use AMQP\Values\UInt64;
 use AMQP\Values\UInt8;
-use AMQP\Values\VoidValue;
+use AMQP\Values\_Void;
 
 // Tag and payload of the single field "k", after the table length and the key
 function encodeField(mixed $value): string
@@ -56,7 +56,7 @@ $values = [
     'bytes' => new Bytes("a\0b"),
     'empty bytes' => new Bytes(''),
     'timestamp' => new Timestamp(1488578462),
-    'void' => new VoidValue(),
+    'void' => new _Void(),
     'empty array' => new FieldArray(),
     'empty table' => new HeaderTable(),
     'array' => new FieldArray([new UInt8(1), new Bytes('x')]),
@@ -172,7 +172,7 @@ long string           LongString 'a' . "\0" . 'b'
 bytes                 Bytes      'a' . "\0" . 'b'
 empty bytes           Bytes      ''
 timestamp             Timestamp  AMQP\Values\Timestamp
-void                  VoidValue  NULL
+void                  _Void      NULL
 empty array           FieldArray array
 empty table           HeaderTable AMQP\Values\HeaderTable
 array                 FieldArray array
@@ -181,7 +181,7 @@ plain int             Int64      1
 plain float           Float64    1.5
 plain string          LongString 'x'
 plain bool            Boolean    false
-plain null            VoidValue  NULL
+plain null            _Void      NULL
 plain list            FieldArray array
 plain map             HeaderTable AMQP\Values\HeaderTable
 plain empty array     FieldArray array

@@ -24,7 +24,7 @@ const SOURCES = [
     'AMQP\\Values\\UInt32' => 'amqp_header_table.c',
     'AMQP\\Values\\UInt64' => 'amqp_header_table.c',
     'AMQP\\Values\\UInt8' => 'amqp_header_table.c',
-    'AMQP\\Values\\VoidValue' => 'amqp_header_table.c',
+    'AMQP\\Values\\_Void' => 'amqp_header_table.c',
 ];
 
 // Classes sharing a source file with another class, whose own methods use a distinct PHP_METHOD prefix
@@ -46,7 +46,7 @@ const METHOD_PREFIXES = [
     'AMQP\\Values\\UInt32' => 'amqp_long_class',
     'AMQP\\Values\\UInt64' => 'amqp_uint64_class',
     'AMQP\\Values\\UInt8' => 'amqp_long_class',
-    'AMQP\\Values\\VoidValue' => 'amqp_void_value_class',
+    'AMQP\\Values\\_Void' => 'amqp_void_class',
 ];
 
 function getSource(string $class): ?string

@@ -14,6 +14,20 @@ use AMQP\Exceptions\ValueException;
  */
 final readonly class UInt32 implements Value
 {
+    /**
+     * The smallest value of the type.
+     *
+     * @var int
+     */
+    public const MIN = 0;
+
+    /**
+     * The largest value of the type. A string of decimal digits on 32-bit PHP.
+     *
+     * @var int|numeric-string
+     */
+    public const MAX = 4294967295;
+
     private int $value;
 
     /**

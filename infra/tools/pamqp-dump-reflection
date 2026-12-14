@@ -338,7 +338,7 @@ const CLASSES = [
     'AMQP\\Values\\UInt64',
     'AMQP\\Values\\UInt8',
     'AMQP\\Values\\Value',
-    'AMQP\\Values\\VoidValue',
+    'AMQP\\Values\\_Void',
     'AMQPConnection',
     'AMQPExchange',
     'AMQPQueue',

@@ -16,6 +16,20 @@ use AMQP\Exceptions\ValueException;
  */
 final readonly class UInt64 implements Value
 {
+    /**
+     * The smallest value of the type.
+     *
+     * @var int
+     */
+    public const MIN = 0;
+
+    /**
+     * The largest value of the type. Exceeds PHP_INT_MAX, hence a string of decimal digits.
+     *
+     * @var numeric-string
+     */
+    public const MAX = '18446744073709551615';
+
     private int|string $value;
 
     /**

@@ -59,7 +59,7 @@ static zend_class_entry *amqp_float64_class_entry;
 static zend_class_entry *amqp_long_string_class_entry;
 static zend_class_entry *amqp_bytes_class_entry;
 static zend_class_entry *amqp_field_array_class_entry;
-static zend_class_entry *amqp_void_value_class_entry;
+static zend_class_entry *amqp_void_class_entry;
 zend_class_entry *amqp_header_table_class_entry;
 
 /* The classes are final, the property of each lives in the first slot */
@@ -94,7 +94,7 @@ static const php_amqp_field_type php_amqp_field_types[] = {
     {AMQP_FIELD_KIND_ARRAY,     "FieldArray",  &amqp_field_array_class_entry,  0,         0         },
     {AMQP_FIELD_KIND_TABLE,     "HeaderTable", &amqp_header_table_class_entry, 0,         0         },
     {AMQP_FIELD_KIND_TIMESTAMP, "Timestamp",   &amqp_timestamp_class_entry,    0,         0         },
-    {AMQP_FIELD_KIND_VOID,      "VoidValue",   &amqp_void_value_class_entry,   0,         0         },
+    {AMQP_FIELD_KIND_VOID,      "_Void",       &amqp_void_class_entry,         0,         0         },
 };
 
 #define PHP_AMQP_FIELD_TYPES_COUNT (sizeof(php_amqp_field_types) / sizeof(php_amqp_field_types[0]))
@@ -474,7 +474,7 @@ static void php_amqp_field_value_scalar_from_amqp(const amqp_field_value_t *fiel
     }
 }
 
-/* Takes over the value, which is NULL for AMQP\Values\VoidValue */
+/* Takes over the value, which is NULL for AMQP\Values\_Void */
 static void php_amqp_field_value_init(zval *result, const php_amqp_field_type *type, zval *value)
 {
     object_init_ex(result, *type->ce);
@@ -1018,12 +1018,12 @@ static PHP_METHOD(amqp_field_array_class, __construct)
 }
 /* }}} */
 
-/* {{{ proto AMQP\Values\VoidValue::__construct() */
-static PHP_METHOD(amqp_void_value_class, __construct) { PHP_AMQP_NOPARAMS() }
+/* {{{ proto AMQP\Values\_Void::__construct() */
+static PHP_METHOD(amqp_void_class, __construct) { PHP_AMQP_NOPARAMS() }
 /* }}} */
 
-/* {{{ proto null AMQP\Values\VoidValue::getValue() */
-static PHP_METHOD(amqp_void_value_class, getValue)
+/* {{{ proto null AMQP\Values\_Void::getValue() */
+static PHP_METHOD(amqp_void_class, getValue)
 {
     PHP_AMQP_NOPARAMS()
 
@@ -1397,16 +1397,16 @@ static const zend_function_entry amqp_field_array_class_functions[] = {
     {NULL, NULL, NULL}
 };
 
-ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_void_value_class_construct, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 0)
+ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_void_class_construct, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 0)
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_MASK_EX(arginfo_amqp_void_value_class_getValue, 0, 0, MAY_BE_NULL)
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_MASK_EX(arginfo_amqp_void_class_getValue, 0, 0, MAY_BE_NULL)
 ZEND_END_ARG_INFO
 ()
 
-    static const zend_function_entry amqp_void_value_class_functions[] = {
-    PHP_ME(amqp_void_value_class, __construct, arginfo_amqp_void_value_class_construct, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_void_value_class, getValue, arginfo_amqp_void_value_class_getValue, ZEND_ACC_PUBLIC)
+    static const zend_function_entry amqp_void_class_functions[] = {
+    PHP_ME(amqp_void_class, __construct, arginfo_amqp_void_class_construct, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_void_class, getValue, arginfo_amqp_void_class_getValue, ZEND_ACC_PUBLIC)
     PHP_ME(amqp_field_value_class, toAmqpValue, arginfo_amqp_field_value_class_toAmqpValue, ZEND_ACC_PUBLIC)
     PHP_ME(amqp_field_value_class, __serialize, arginfo_amqp_field_value_class_serialize, ZEND_ACC_PUBLIC)
     PHP_ME(amqp_field_value_class, __unserialize, arginfo_amqp_field_value_class_unserialize, ZEND_ACC_PUBLIC)
@@ -1506,6 +1506,26 @@ static zend_class_entry *php_amqp_register_field_value_class(
     return registered;
 }
 
+/* A bound that exceeds a PHP int is a string of decimal digits, like the values of UInt64 beyond PHP_INT_MAX */
+static void php_amqp_declare_integer_constant(zend_class_entry *ce, const char *name, bool negative, uint64_t magnitude)
+{
+    char digits[24];
+    size_t len;
+
+    if (!negative && magnitude <= (uint64_t) ZEND_LONG_MAX) {
+        zend_declare_class_constant_long(ce, name, strlen(name), (zend_long) magnitude);
+        return;
+    }
+
+    if (negative && magnitude - 1 <= (uint64_t) ZEND_LONG_MAX) {
+        zend_declare_class_constant_long(ce, name, strlen(name), -(zend_long) (magnitude - 1) - 1);
+        return;
+    }
+
+    len = (size_t) snprintf(digits, sizeof(digits), "%s%" PRIu64, negative ? "-" : "", magnitude);
+    zend_declare_class_constant_stringl(ce, name, strlen(name), digits, len);
+}
+
 PHP_MINIT_FUNCTION(amqp_header_table)
 {
     amqp_boolean_class_entry =
@@ -1540,12 +1560,28 @@ PHP_MINIT_FUNCTION(amqp_header_table)
         php_amqp_register_field_value_class("Bytes", amqp_string_class_functions, "value", MAY_BE_STRING);
     amqp_field_array_class_entry =
         php_amqp_register_field_value_class("FieldArray", amqp_field_array_class_functions, "value", MAY_BE_ARRAY);
-    amqp_void_value_class_entry =
-        php_amqp_register_field_value_class("VoidValue", amqp_void_value_class_functions, NULL, 0);
+    amqp_void_class_entry = php_amqp_register_field_value_class("_Void", amqp_void_class_functions, NULL, 0);
 
     amqp_header_table_class_entry =
         php_amqp_register_field_value_class("HeaderTable", amqp_header_table_class_functions, "fields", MAY_BE_ARRAY);
     zend_class_implements(amqp_header_table_class_entry, 2, zend_ce_aggregate, zend_ce_countable);
+
+    /* MIN and MAX of the integer types, the only types with a range */
+    for (size_t i = 0; i < PHP_AMQP_FIELD_TYPES_COUNT; i++) {
+        const php_amqp_field_type *type = &php_amqp_field_types[i];
+
+        if (type->max == 0) {
+            continue;
+        }
+
+        php_amqp_declare_integer_constant(
+            *type->ce,
+            "MIN",
+            type->min < 0,
+            type->min < 0 ? (uint64_t) -(type->min + 1) + 1 : (uint64_t) type->min
+        );
+        php_amqp_declare_integer_constant(*type->ce, "MAX", false, type->max);
+    }
 
     return SUCCESS;
 }

@@ -13,6 +13,20 @@ use AMQP\Exceptions\ValueException;
  */
 final readonly class UInt8 implements Value
 {
+    /**
+     * The smallest value of the type.
+     *
+     * @var int
+     */
+    public const MIN = 0;
+
+    /**
+     * The largest value of the type.
+     *
+     * @var int
+     */
+    public const MAX = 255;
+
     private int $value;
 
     /**

@@ -13,6 +13,20 @@ use AMQP\Exceptions\ValueException;
  */
 final readonly class Int64 implements Value
 {
+    /**
+     * The smallest value of the type. "-9223372036854775808" on 32-bit PHP.
+     *
+     * @var int|numeric-string
+     */
+    public const MIN = PHP_INT_MIN;
+
+    /**
+     * The largest value of the type. "9223372036854775807" on 32-bit PHP.
+     *
+     * @var int|numeric-string
+     */
+    public const MAX = PHP_INT_MAX;
+
     private int $value;
 
     public function __construct(int $value)

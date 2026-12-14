@@ -217,10 +217,10 @@ $exchange->publish($envelope->getBody(), $envelope->getRoutingKey(), headers: ['
 | `A` | `FieldArray`           | an array without string keys                 |
 | `F` | `HeaderTable`          | an array with a string key                   |
 | `T` | `Timestamp`            |                                              |
-| `V` | `VoidValue`            | `null`                                       |
+| `V` | `_Void`                | `null`                                       |
 
 The classes are final and readonly and implement `AMQP\Values\Value`, so they can be used wherever plain values are,
-e.g. as queue arguments. PHP reserves `Void`, hence `VoidValue`. `getValue()` returns the plain value, a `UInt64`
+e.g. as queue arguments. PHP reserves `Void`, hence `_Void`. `getValue()` returns the plain value, a `UInt64`
 beyond `PHP_INT_MAX` as a string of decimal digits. `HeaderTable` and `FieldArray` take plain values as well and infer
 their types like publishing does, see the table above. `HeaderTable::encode()` and `HeaderTable::decode()` write and
 read the AMQP field table wire format.

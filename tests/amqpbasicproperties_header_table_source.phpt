@@ -101,7 +101,7 @@ var_dump($message->headers, $message->getHeaders());
 no headers property
 bool(false)
 constructed headers get the types publishing gives them
-int:Int64, string:LongString, float:Float64, bool:Boolean, null:VoidValue, list:FieldArray, map:HeaderTable, ts:Timestamp
+int:Int64, string:LongString, float:Float64, bool:Boolean, null:_Void, list:FieldArray, map:HeaderTable, ts:Timestamp
 bool(true)
 value objects are converted at construction
 array(1) {

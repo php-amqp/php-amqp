@@ -13,6 +13,20 @@ use AMQP\Exceptions\ValueException;
  */
 final readonly class Int32 implements Value
 {
+    /**
+     * The smallest value of the type.
+     *
+     * @var int
+     */
+    public const MIN = -2147483648;
+
+    /**
+     * The largest value of the type.
+     *
+     * @var int
+     */
+    public const MAX = 2147483647;
+
     private int $value;
 
     /**

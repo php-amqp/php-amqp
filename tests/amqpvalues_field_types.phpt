@@ -25,7 +25,7 @@ use AMQP\Values\UInt32;
 use AMQP\Values\UInt64;
 use AMQP\Values\UInt8;
 use AMQP\Values\Value;
-use AMQP\Values\VoidValue;
+use AMQP\Values\_Void;
 
 function attempt(callable $callable): void
 {
@@ -86,7 +86,7 @@ echo "\nOthers:\n";
 attempt(fn () => new Boolean(false));
 attempt(fn () => new LongString("a\0b"));
 attempt(fn () => new Bytes("a\0b"));
-attempt(fn () => new VoidValue());
+attempt(fn () => new _Void());
 echo types(new FieldArray([1, 'x', [], ['k' => null], new Int8(1)])), "\n";
 echo types(new FieldArray(['a' => 1.5, 'b' => true, 7 => [1]])), "\n";
 var_dump((new FieldArray())->getValue());
@@ -94,7 +94,7 @@ var_dump((new FieldArray())->getValue());
 echo "\nValue:\n";
 $int8 = new Int8(1);
 var_dump($int8 instanceof Value, $int8->toAmqpValue() === $int8);
-foreach ([Boolean::class, Bytes::class, FieldArray::class, Float32::class, Float64::class, HeaderTable::class, Int16::class, Int32::class, Int64::class, Int8::class, LongString::class, UInt16::class, UInt32::class, UInt64::class, UInt8::class, VoidValue::class] as $class) {
+foreach ([Boolean::class, Bytes::class, FieldArray::class, Float32::class, Float64::class, HeaderTable::class, Int16::class, Int32::class, Int64::class, Int8::class, LongString::class, UInt16::class, UInt32::class, UInt64::class, UInt8::class, _Void::class] as $class) {
     $reflection = new ReflectionClass($class);
     if (!$reflection->isFinal() || !$reflection->isReadOnly() || !$reflection->implementsInterface(Value::class)) {
         echo "$class is not a final readonly Value\n";
@@ -121,14 +121,14 @@ $values = [
     new UInt64('18446744073709551615'),
     new Float32(1.1),
     new Bytes("\0"),
-    new VoidValue(),
+    new _Void(),
     new FieldArray([new UInt16(1), 'x']),
 ];
 foreach ($values as $value) {
     var_dump(unserialize(serialize($value)) == $value);
 }
 echo serialize(new Int8(-1)), "\n";
-echo serialize(new VoidValue()), "\n";
+echo serialize(new _Void()), "\n";
 
 foreach ([
     str_replace('i:-1;', 'i:128;', serialize(new Int8(-1))),
@@ -207,7 +207,7 @@ Others:
 AMQP\Values\Boolean false
 AMQP\Values\LongString 'a' . "\0" . 'b'
 AMQP\Values\Bytes 'a' . "\0" . 'b'
-AMQP\Values\VoidValue NULL
+AMQP\Values\_Void NULL
 AMQP\Values\Int64, AMQP\Values\LongString, AMQP\Values\FieldArray, AMQP\Values\HeaderTable, AMQP\Values\Int8
 AMQP\Values\Float64, AMQP\Values\Boolean, AMQP\Values\FieldArray
 array(0) {
@@ -235,7 +235,7 @@ bool(true)
 bool(true)
 bool(true)
 O:16:"AMQP\Values\Int8":1:{s:5:"value";i:-1;}
-O:21:"AMQP\Values\VoidValue":0:{}
+O:17:"AMQP\Values\_Void":0:{}
 AMQP\Exceptions\ValueException: AMQP\Values\Int8 value must be an integer from -128 to 127.
 AMQP\Exceptions\ValueException: AMQP\Values\UInt64 value must be an integer from 0 to 18446744073709551615.
 AMQP\Exceptions\ValueException: AMQP\Values\Int8 is not initialized.

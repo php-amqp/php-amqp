@@ -3,13 +3,13 @@
 namespace AMQP\Values;
 
 /**
- * stub class representing AMQP\Values\VoidValue from pecl-amqp
+ * stub class representing AMQP\Values\_Void from pecl-amqp
  *
- * The AMQP void field type, tag "V". Publishing null writes this type. PHP reserves the name Void.
+ * The AMQP void field type, tag "V". Publishing null writes this type. PHP reserves the name Void, hence the underscore.
  *
  * @implements Value<self>
  */
-final readonly class VoidValue implements Value
+final readonly class _Void implements Value
 {
     public function __construct()
     {
