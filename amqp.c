@@ -63,6 +63,7 @@
 #include "amqp_connection_info.h"
 #include "amqp_connection_pool.h"
 #include "amqp_decimal.h"
+#include "amqp_header_table.h"
 
 #ifdef PHP_WIN32
     #include "win32/unistd.h"
@@ -294,9 +295,6 @@ static PHP_GINIT_FUNCTION(amqp) /* {{{ */
 #endif
 
     memset(amqp_globals, 0, sizeof(*amqp_globals));
-
-    amqp_globals->error_message = NULL;
-    amqp_globals->error_code = 0;
 } /* }}} */
 
 /* Global constants superseded by the enums and flag classes */
@@ -364,6 +362,7 @@ static PHP_MINIT_FUNCTION(amqp) /* {{{ */
     PHP_MINIT(amqp_value)(INIT_FUNC_ARGS_PASSTHRU);
     PHP_MINIT(amqp_timestamp)(INIT_FUNC_ARGS_PASSTHRU);
     PHP_MINIT(amqp_decimal)(INIT_FUNC_ARGS_PASSTHRU);
+    PHP_MINIT(amqp_header_table)(INIT_FUNC_ARGS_PASSTHRU);
 
     REGISTER_INI_ENTRIES();
 
@@ -418,13 +417,6 @@ static PHP_MSHUTDOWN_FUNCTION(amqp) /* {{{ */
 
 static PHP_RSHUTDOWN_FUNCTION(amqp) /* {{{ */
 {
-    if (NULL != PHP_AMQP_G(error_message)) {
-        efree(PHP_AMQP_G(error_message));
-        PHP_AMQP_G(error_message) = NULL;
-    }
-
-    PHP_AMQP_G(error_code) = 0;
-
     php_amqp_flags_request_shutdown();
 
     return SUCCESS;
@@ -467,34 +459,51 @@ zend_module_entry amqp_module_entry = {
 ZEND_GET_MODULE(amqp)
 #endif
 
-int php_amqp_error(
+void php_amqp_error_clear(php_amqp_error *error)
+{
+    if (error->message) {
+        efree(error->message);
+    }
+    error->message = NULL;
+    error->code = 0;
+}
+
+/* Zend copies the message. Keep a pending exception from a user callback intact. */
+void php_amqp_throw_error(php_amqp_error *error, zend_class_entry *exception_ce)
+{
+    if (!EG(exception)) {
+        zend_throw_exception(exception_ce, error->message, error->code);
+    }
+    php_amqp_error_clear(error);
+}
+
+bool php_amqp_handle_reply_error(
     amqp_rpc_reply_t reply,
-    char **message,
+    amqp_connection_resource *connection_resource,
+    amqp_channel_resource *channel_resource,
+    zend_class_entry *exception_ce
+)
+{
+    if (reply.reply_type == AMQP_RESPONSE_NORMAL) {
+        return false;
+    }
+
+    php_amqp_error error = php_amqp_process_error(reply, connection_resource, channel_resource);
+    php_amqp_throw_reply_error(reply, &error, exception_ce);
+    return true;
+}
+
+php_amqp_error php_amqp_process_error(
+    amqp_rpc_reply_t reply,
     amqp_connection_resource *connection_resource,
     amqp_channel_resource *channel_resource
 )
 {
-    return php_amqp_error_advanced(reply, message, connection_resource, channel_resource, 1);
-}
-
-int php_amqp_error_advanced(
-    amqp_rpc_reply_t reply,
-    char **message,
-    amqp_connection_resource *connection_resource,
-    amqp_channel_resource *channel_resource,
-    int fail_on_errors
-)
-{
-    assert(connection_resource != NULL);
-
-    PHP_AMQP_G(error_code) = 0;
-    if (*message != NULL) {
-        efree(*message);
-    }
+    php_amqp_error error = {0};
 
     int res = php_amqp_connection_resource_error(
         reply,
-        message,
+        &error,
         connection_resource,
         (amqp_channel_t) (channel_resource ? channel_resource->channel_id : 0)
     );
@@ -503,11 +512,6 @@ int php_amqp_error_advanced(
         case PHP_AMQP_RESOURCE_RESPONSE_OK:
             break;
         case PHP_AMQP_RESOURCE_RESPONSE_ERROR:
-            if (!fail_on_errors) {
-                break;
-            }
-            /* Library or other non-protocol or even protocol related errors may be here. */
-            /* In most cases it indicates some underlying hard errors. Fail fast. */
         case PHP_AMQP_RESOURCE_RESPONSE_ERROR_CONNECTION_CLOSED:
             /* Mark connection resource as closed to prevent sending any further requests */
             connection_resource->is_connected = '\0';
@@ -527,25 +531,12 @@ int php_amqp_error_advanced(
             }
             /* No more error handling necessary, returning. */
             break;
-        default:
-            spprintf(message, 0, "Unknown server error, method id 0x%08X (not handled by extension)", reply.reply.id);
-            break;
     }
 
-    return res;
+    return error;
 }
 
-void php_amqp_zend_throw_exception_short(amqp_rpc_reply_t reply, zend_class_entry *exception_ce)
-{
-    php_amqp_zend_throw_exception(reply, exception_ce, PHP_AMQP_G(error_message), PHP_AMQP_G(error_code));
-}
-
-void php_amqp_zend_throw_exception(
-    amqp_rpc_reply_t reply,
-    zend_class_entry *exception_ce,
-    const char *message,
-    zend_long code
-)
+void php_amqp_throw_reply_error(amqp_rpc_reply_t reply, php_amqp_error *error, zend_class_entry *exception_ce)
 {
     switch (reply.reply_type) {
         case AMQP_RESPONSE_NORMAL:
@@ -596,7 +587,7 @@ void php_amqp_zend_throw_exception(
             break;
     }
 
-    zend_throw_exception(exception_ce, message, code);
+    php_amqp_throw_error(error, exception_ce);
 }
 
 

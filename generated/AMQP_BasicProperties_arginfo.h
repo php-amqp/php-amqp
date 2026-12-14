@@ -1,5 +1,5 @@
 /* This is a generated file, edit stubs/AMQP/BasicProperties.php instead.
- * Stub hash: 5081b3462b26164ae18fa8b04724eb86d9762063 */
+ * Stub hash: 79cb0b822b84a1f165ea883fc1ed02e869a766ee */
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_AMQP_BasicProperties___construct, 0, 0, 0)
 	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, contentType, IS_STRING, 1, "null")
@@ -24,6 +24,9 @@ ZEND_END_ARG_INFO()
 #define arginfo_class_AMQP_BasicProperties_getContentEncoding arginfo_class_AMQP_BasicProperties_getContentType
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_AMQP_BasicProperties_getHeaders, 0, 0, IS_ARRAY, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_AMQP_BasicProperties_getHeaderTable, 0, 0, AMQP\\Values\\HeaderTable, 0)
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_AMQP_BasicProperties_getDeliveryMode, 0, 0, IS_LONG, 0)

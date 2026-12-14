@@ -106,9 +106,10 @@ from `phpize`. On the first run, `gen_stub.php` downloads its version of PHP-Par
 Subsequent runs reuse the cached parser. Building the extension uses the committed headers directly.
 
 Each class with its own argument metadata has an entry in `infra/tools/pamqp-arginfo`. The flag enums share
-the `Flag` interface signature and the flag sets share the `QueueFlagSet` method table. The generator also
-produces the `ConnectionPool` method table and class registration. Other method tables stay in C to preserve
-registration order, shared handlers and aliases.
+the `Flag` interface signature and the flag sets share the `QueueFlagSet` method table. Integer fields except
+`UInt64` share the `Int8` table. `Float64` shares `Float32` and `Bytes` shares `LongString`.
+The generator also produces the `ConnectionPool` method table and class registration. Other method tables
+stay in C to preserve registration order, shared handlers and aliases.
 
 ### Generating ConnectionInfo methods
 

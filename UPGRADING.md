@@ -180,6 +180,66 @@ at connect time. You can still set the two paths separately on `AMQP\ConnectionI
 | `getUsedChannels()`, `getMaxChannels()`, `getMaxFrameSize()`, `getHeartbeatInterval()` | the same methods of `Connection` |
 | `io()`                                                  | `Connection::io()`                           |
 
+## Typed header values
+
+`getHeaders()` turns received headers into plain PHP values, which loses their AMQP types: publishing them again sends
+a byte array as a long string, an 8-bit integer as a 64-bit one, a single precision float as a double and an empty
+table as an array. A UInt64 beyond `PHP_INT_MAX` loses precision as a float.
+
+`AMQP\BasicProperties::getHeaderTable()`, and so `AMQP\Envelope::getHeaderTable()`, returns the received headers as an
+immutable `AMQP\Values\HeaderTable` with one value object per field type, keeping types and exact values. Publishing
+the table, also nested in an array, writes every field with its type:
+
+```php
+use AMQP\Values\Int32;
+
+$headers = $envelope->getHeaderTable()->with('attempt', new Int32(2))->without('error');
+$exchange->publish($envelope->getBody(), $envelope->getRoutingKey(), headers: ['headers' => $headers]);
+```
+
+| Tag | Class in `AMQP\Values` | Plain value publishing writes with this type |
+|-----|------------------------|----------------------------------------------|
+| `t` | `Boolean`              | `bool`                                       |
+| `b` | `Int8`                 |                                              |
+| `B` | `UInt8`                |                                              |
+| `s` | `Int16`                |                                              |
+| `u` | `UInt16`               |                                              |
+| `I` | `Int32`                |                                              |
+| `i` | `UInt32`               |                                              |
+| `l` | `Int64`                | `int`                                        |
+| `L` | `UInt64`               |                                              |
+| `f` | `Float32`              |                                              |
+| `d` | `Float64`              | `float`                                      |
+| `D` | `Decimal`              |                                              |
+| `S` | `LongString`           | `string`                                     |
+| `x` | `Bytes`                |                                              |
+| `A` | `FieldArray`           | an array without string keys                 |
+| `F` | `HeaderTable`          | an array with a string key                   |
+| `T` | `Timestamp`            |                                              |
+| `V` | `_Void`                | `null`                                       |
+
+The classes are final and readonly and implement `AMQP\Values\Value`, so they can be used wherever plain values are,
+e.g. as queue arguments. PHP reserves `Void`, hence `_Void`. The integer types declare their range as `MIN` and `MAX`,
+a bound beyond `PHP_INT_MAX` as a string of decimal digits, e.g. `UInt64::MAX`. `getValue()` returns the plain value,
+a `UInt64` beyond `PHP_INT_MAX` as a string of decimal digits. `HeaderTable` and `FieldArray` take plain values as
+well and infer their types like publishing does, see the table above. `HeaderTable::encode()` and
+`HeaderTable::decode()` write and read the AMQP field table wire format.
+
+RabbitMQ reads the `L` tag as a signed 64-bit integer and forwards a `UInt64` as `Int64`. Other brokers may differ.
+
+`AMQP\BasicProperties` keeps the headers only as a header table, there is no `headers` property any more.
+`getHeaders()`, `getHeader()` and `hasHeader()` read the table and return the same plain values as before:
+
+- Received headers are kept as received and converted when `getHeaders()` or `getHeaderTable()` is called. A header
+  that cannot be converted, e.g. nested deeper than `amqp.deserialization_depth` or a decimal beyond `PHP_INT_MAX` on
+  32-bit PHP, now throws from these methods instead of on receive.
+- Headers passed to the constructor get the types publishing them would. Fields publishing ignores, e.g. objects that
+  are no `AMQP\Values\Value` or numeric names, are dropped with a warning in the constructor, and a value object such
+  as `new Int32(2)` reads back from `getHeaders()` as its plain value.
+- `var_dump()` still shows the headers, `(array)` casts and `var_export()` no longer do.
+- `serialize()` writes the headers under `headerTable` as an `AMQP\Values\HeaderTable`, so they keep their types.
+  `unserialize()` also reads data with a `headers` array, written by 2.x or before this change.
+
 ## Enums
 
 - `AMQP\ExchangeType` replaces the `AMQP_EX_TYPE_*` constants. `AMQP\Exchange::setType()` accepts a case or, for

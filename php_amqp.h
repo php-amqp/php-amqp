@@ -172,6 +172,12 @@ static zend_always_inline bool php_amqp_readonly_property_initialized(
         );                                                                                                             \
     }
 
+/* Each operation owns its message until it throws or clears the error. Initialize with {0}. */
+typedef struct {
+    char *message;
+    zend_long code;
+} php_amqp_error;
+
 #include "amqp_connection_resource.h"
 
 #define AMQP_NOPARAM 0
@@ -472,12 +478,6 @@ static inline bool php_amqp_connection_resource_is_foreign(const amqp_connection
     }                                                                                                                  \
     PHP_AMQP_VERIFY_CONNECTION_OWNER((resource)->connection_resource, error)
 
-#define PHP_AMQP_MAYBE_ERROR(res, channel_resource, connection_resource)                                               \
-    ((AMQP_RESPONSE_NORMAL != (res).reply_type) &&                                                                     \
-     PHP_AMQP_RESOURCE_RESPONSE_OK !=                                                                                  \
-         php_amqp_error(res, &PHP_AMQP_G(error_message), (connection_resource), (channel_resource)))
-
-
 #define AMQP_OBJECT_PROPERTIES_INIT(obj, ce) object_properties_init(&(obj), ce);
 
 
@@ -492,8 +492,6 @@ static inline bool php_amqp_connection_resource_is_foreign(const amqp_connection
 #endif
 
 ZEND_BEGIN_MODULE_GLOBALS(amqp)
-char *error_message;
-zend_long error_code;
 zend_long deserialization_depth;
 zend_long serialization_depth;
 uint64_t channel_generation;
@@ -517,30 +515,30 @@ ZEND_TSRMLS_CACHE_EXTERN();
     #endif
 #endif
 
-int php_amqp_error(
+void php_amqp_error_clear(php_amqp_error *error);
+void php_amqp_throw_error(php_amqp_error *error, zend_class_entry *exception_ce);
+void php_amqp_throw_reply_error(amqp_rpc_reply_t reply, php_amqp_error *error, zend_class_entry *exception_ce);
+php_amqp_error php_amqp_process_error(
     amqp_rpc_reply_t reply,
-    char **message,
     amqp_connection_resource *connection_resource,
     amqp_channel_resource *channel_resource
 );
-int php_amqp_error_advanced(
+bool php_amqp_handle_reply_error(
     amqp_rpc_reply_t reply,
-    char **message,
     amqp_connection_resource *connection_resource,
     amqp_channel_resource *channel_resource,
-    int fail_on_errors
+    zend_class_entry *exception_ce
 );
 
-/**
- * @deprecated
- */
-void php_amqp_zend_throw_exception(
+static inline bool php_amqp_handle_channel_error(
     amqp_rpc_reply_t reply,
-    zend_class_entry *exception_ce,
-    const char *message,
-    zend_long code
-);
-void php_amqp_zend_throw_exception_short(amqp_rpc_reply_t reply, zend_class_entry *exception_ce);
+    amqp_channel_resource *channel,
+    zend_class_entry *exception_ce
+)
+{
+    return php_amqp_handle_reply_error(reply, channel->connection_resource, channel, exception_ce);
+}
+
 void php_amqp_maybe_release_buffers_on_channel(
     amqp_connection_resource *connection_resource,
     amqp_channel_resource *channel_resource

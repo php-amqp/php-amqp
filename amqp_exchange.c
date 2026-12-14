@@ -56,6 +56,7 @@
 #include "amqp_channel.h"
 #include "amqp_exchange.h"
 #include "amqp_flags.h"
+#include "amqp_header_table.h"
 #include "amqp_type.h"
 
 zend_class_entry *amqp_exchange_class_entry;
@@ -456,8 +457,7 @@ static PHP_METHOD(amqp_exchange_class, declareExchange)
 
     php_amqp_type_free_amqp_table(arguments);
 
-    if (PHP_AMQP_MAYBE_ERROR(res, channel_resource, channel_resource->connection_resource)) {
-        php_amqp_zend_throw_exception_short(res, amqp_exchange_exception_class_entry);
+    if (php_amqp_handle_channel_error(res, channel_resource, amqp_exchange_exception_class_entry)) {
         return;
     }
 
@@ -491,8 +491,7 @@ static void php_amqp_exchange_delete(INTERNAL_FUNCTION_PARAMETERS, char *name, s
 
     amqp_rpc_reply_t res = amqp_get_rpc_reply(channel_resource->connection_resource->connection_state);
 
-    if (PHP_AMQP_MAYBE_ERROR(res, channel_resource, channel_resource->connection_resource)) {
-        php_amqp_zend_throw_exception_short(res, amqp_exchange_exception_class_entry);
+    if (php_amqp_handle_channel_error(res, channel_resource, amqp_exchange_exception_class_entry)) {
         php_amqp_maybe_release_buffers_on_channel(channel_resource->connection_resource, channel_resource);
         return;
     }
@@ -739,10 +738,18 @@ static void php_amqp_exchange_publish(
     amqp_table_t *headers = NULL;
 
     if (ini_arr && (tmp = zend_hash_str_find(HASH_OF(ini_arr), ZEND_STRL("headers"))) != NULL) {
-        SEPARATE_ZVAL(tmp);
-        convert_to_array(tmp);
-        if (EG(exception)) {
-            RETURN_THROWS();
+        zval *header_table = tmp;
+        ZVAL_DEREF(header_table);
+
+        /* An AMQP\Values\HeaderTable keeps the field types, e.g. of headers received with a message */
+        if (Z_TYPE_P(header_table) == IS_OBJECT && Z_OBJCE_P(header_table) == amqp_header_table_class_entry) {
+            tmp = header_table;
+        } else {
+            SEPARATE_ZVAL(tmp);
+            convert_to_array(tmp);
+            if (EG(exception)) {
+                RETURN_THROWS();
+            }
         }
 
         headers = php_amqp_type_convert_zval_to_amqp_table(tmp, PHP_AMQP_READ_THIS_PROP("channel"), generation);
@@ -797,14 +804,7 @@ static void php_amqp_exchange_publish(
         res.reply_type = AMQP_RESPONSE_LIBRARY_EXCEPTION;
         res.library_error = status;
 
-        php_amqp_error(res, &PHP_AMQP_G(error_message), channel_resource->connection_resource, channel_resource);
-
-        php_amqp_zend_throw_exception(
-            res,
-            amqp_exchange_exception_class_entry,
-            PHP_AMQP_G(error_message),
-            PHP_AMQP_G(error_code)
-        );
+        php_amqp_handle_channel_error(res, channel_resource, amqp_exchange_exception_class_entry);
         php_amqp_maybe_release_buffers_on_channel(channel_resource->connection_resource, channel_resource);
         return;
     }
@@ -932,8 +932,7 @@ static PHP_METHOD(amqp_exchange_class, bind)
 
     amqp_rpc_reply_t res = amqp_get_rpc_reply(channel_resource->connection_resource->connection_state);
 
-    if (PHP_AMQP_MAYBE_ERROR(res, channel_resource, channel_resource->connection_resource)) {
-        php_amqp_zend_throw_exception_short(res, amqp_exchange_exception_class_entry);
+    if (php_amqp_handle_channel_error(res, channel_resource, amqp_exchange_exception_class_entry)) {
         php_amqp_maybe_release_buffers_on_channel(channel_resource->connection_resource, channel_resource);
         return;
     }
@@ -1001,8 +1000,7 @@ static PHP_METHOD(amqp_exchange_class, unbind)
 
     amqp_rpc_reply_t res = amqp_get_rpc_reply(channel_resource->connection_resource->connection_state);
 
-    if (PHP_AMQP_MAYBE_ERROR(res, channel_resource, channel_resource->connection_resource)) {
-        php_amqp_zend_throw_exception_short(res, amqp_exchange_exception_class_entry);
+    if (php_amqp_handle_channel_error(res, channel_resource, amqp_exchange_exception_class_entry)) {
         php_amqp_maybe_release_buffers_on_channel(channel_resource->connection_resource, channel_resource);
         return;
     }
