@@ -28,6 +28,7 @@
 #define PHP_AMQP_RESOURCE_RESPONSE_ERROR -1
 #define PHP_AMQP_RESOURCE_RESPONSE_ERROR_CHANNEL_CLOSED -2
 #define PHP_AMQP_RESOURCE_RESPONSE_ERROR_CONNECTION_CLOSED -3
+#define PHP_AMQP_RESOURCE_RESPONSE_UNEXPECTED -4
 
 extern int le_amqp_connection_resource;
 extern int le_amqp_connection_resource_persistent;
@@ -70,16 +71,21 @@ int php_amqp_connection_resource_error(
     amqp_connection_resource *resource,
     amqp_channel_t channel_id
 );
-int php_amqp_connection_resource_error_advanced(
-    amqp_rpc_reply_t reply,
-    php_amqp_error *error,
-    amqp_channel_object *channel
+
+typedef enum { PHP_AMQP_WAIT_RETURN, PHP_AMQP_WAIT_CONFIRM, PHP_AMQP_CONSUME } php_amqp_receive_mode;
+
+/* An in-range channel can have an empty slot. Only out-of-range ids return false. */
+bool php_amqp_connection_lookup_channel(
+    amqp_connection_resource *connection,
+    amqp_channel_t id,
+    amqp_channel_resource **owner
 );
 
-void php_amqp_handle_server_close(
-    amqp_connection_resource *connection,
-    const amqp_frame_t *frame,
-    zend_class_entry *exception_ce
+int php_amqp_connection_dispatch_frame(
+    amqp_channel_resource *waiting,
+    amqp_frame_t *frame,
+    php_amqp_receive_mode mode,
+    php_amqp_error *error
 );
 
 #ifndef PHP_WIN32

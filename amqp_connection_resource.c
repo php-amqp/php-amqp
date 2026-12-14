@@ -240,19 +240,31 @@ static void php_amqp_close_channel_from_server(
 }
 
 
-void php_amqp_handle_server_close(
+bool php_amqp_connection_lookup_channel(
     amqp_connection_resource *connection,
+    amqp_channel_t id,
+    amqp_channel_resource **owner
+)
+{
+    if (id == 0 || id > connection->max_slots) {
+        *owner = NULL;
+        return false;
+    }
+
+    *owner = connection->slots[id - 1];
+    return true;
+}
+
+static void php_amqp_handle_server_close(
+    amqp_connection_resource *connection,
+    amqp_channel_resource *owner,
     const amqp_frame_t *frame,
-    zend_class_entry *exception_ce
+    php_amqp_receive_mode mode
 )
 {
     amqp_rpc_reply_t reply = {0};
-    amqp_channel_resource *channel = NULL;
-    if (frame->channel > 0 && frame->channel <= connection->max_slots) {
-        channel = connection->slots[frame->channel - 1];
-    }
     if ((frame->payload.method.id == AMQP_CONNECTION_CLOSE_METHOD && frame->channel == 0) ||
-        (frame->payload.method.id == AMQP_CHANNEL_CLOSE_METHOD && channel)) {
+        (frame->payload.method.id == AMQP_CHANNEL_CLOSE_METHOD && owner)) {
         reply.reply_type = AMQP_RESPONSE_SERVER_EXCEPTION;
         reply.reply = frame->payload.method;
     } else {
@@ -260,69 +272,54 @@ void php_amqp_handle_server_close(
         reply.library_error = AMQP_STATUS_WRONG_METHOD;
     }
 
-    php_amqp_handle_reply_error(reply, connection, channel, exception_ce);
+    zend_class_entry *exception_ce = amqp_exception_class_entry;
+    if (mode == PHP_AMQP_WAIT_CONFIRM) {
+        exception_ce = amqp_channel_exception_class_entry;
+    } else if (mode == PHP_AMQP_WAIT_RETURN) {
+        exception_ce = amqp_queue_exception_class_entry;
+    }
+    php_amqp_handle_reply_error(reply, connection, owner, exception_ce);
 }
 
-int php_amqp_connection_resource_error_advanced(
-    amqp_rpc_reply_t reply,
-    php_amqp_error *error,
-    amqp_channel_object *channel
+int php_amqp_connection_dispatch_frame(
+    amqp_channel_resource *waiting,
+    amqp_frame_t *frame,
+    php_amqp_receive_mode mode,
+    php_amqp_error *error
 )
 {
-    amqp_frame_t frame;
+    amqp_connection_resource *connection = waiting->connection_resource;
+    amqp_channel_resource *owner;
+    php_amqp_connection_lookup_channel(connection, frame->channel, &owner);
 
-    assert(AMQP_RESPONSE_LIBRARY_EXCEPTION == reply.reply_type);
-    assert(AMQP_STATUS_UNEXPECTED_STATE == reply.library_error);
-
-    if (channel->channel_resource->channel_id < 0 ||
-        AMQP_STATUS_OK !=
-            amqp_simple_wait_frame(channel->channel_resource->connection_resource->connection_state, &frame)) {
-        spprintf(&error->message, 0, "%s", amqp_error_string2(reply.library_error));
-        return PHP_AMQP_RESOURCE_RESPONSE_ERROR;
+    if (frame->frame_type != AMQP_FRAME_METHOD) {
+        const char *message = owner == waiting ? amqp_error_string2(AMQP_STATUS_UNEXPECTED_STATE) : "Channel mismatch";
+        spprintf(&error->message, 0, "%s", message);
+        return PHP_AMQP_RESOURCE_RESPONSE_UNEXPECTED;
     }
 
-    if (frame.frame_type == AMQP_FRAME_METHOD && (frame.payload.method.id == AMQP_CONNECTION_CLOSE_METHOD ||
-                                                  frame.payload.method.id == AMQP_CHANNEL_CLOSE_METHOD)) {
-        php_amqp_handle_server_close(
-            channel->channel_resource->connection_resource,
-            &frame,
-            amqp_exception_class_entry
-        );
+    amqp_method_t *method = &frame->payload.method;
+    if (method->id == AMQP_CONNECTION_CLOSE_METHOD || method->id == AMQP_CHANNEL_CLOSE_METHOD) {
+        php_amqp_handle_server_close(connection, owner, frame, mode);
         return PHP_AMQP_RESOURCE_RESPONSE_BREAK;
     }
 
-    if (channel->channel_resource->channel_id != frame.channel) {
-        return php_amqp_handle_foreign_method(error, channel->channel_resource->connection_resource, &frame);
+    if (!owner || !owner->parent) {
+        spprintf(&error->message, 0, "Channel mismatch");
+        return PHP_AMQP_RESOURCE_RESPONSE_UNEXPECTED;
     }
 
-    if (AMQP_FRAME_METHOD == frame.frame_type) {
-        switch (frame.payload.method.id) {
-            case AMQP_BASIC_ACK_METHOD:
-                /* if we've turned publisher confirms on, and we've published a message
-				 * here is a message being confirmed
-				 */
-
-                return php_amqp_handle_basic_ack(channel, &frame.payload.method);
-            case AMQP_BASIC_NACK_METHOD:
-                /* if we've turned publisher confirms on, and we've published a message
-				 * here is a message being confirmed
-				 */
-
-                return php_amqp_handle_basic_nack(channel, &frame.payload.method);
-            case AMQP_BASIC_RETURN_METHOD:
-                /* if a published message couldn't be routed and the mandatory flag was set
-				 * this is what would be returned. The message then needs to be read.
-				 */
-
-                return php_amqp_handle_basic_return(error, channel, &frame.payload.method);
-            default:
-                spprintf(&error->message, 0, "An unexpected method was received 0x%08X\n", frame.payload.method.id);
-                return PHP_AMQP_RESOURCE_RESPONSE_ERROR;
-        }
+    bool foreign = owner != waiting;
+    if (!foreign && mode == PHP_AMQP_WAIT_RETURN && method->id != AMQP_BASIC_RETURN_METHOD) {
+        return PHP_AMQP_RESOURCE_RESPONSE_UNEXPECTED;
     }
 
-    spprintf(&error->message, 0, "%s", amqp_error_string2(reply.library_error));
-    return PHP_AMQP_RESOURCE_RESPONSE_ERROR;
+    int status = php_amqp_dispatch_method(error, owner, method, foreign);
+    /* A foreign method that could not be handled is unexpected for the waiting channel. */
+    if (foreign && status < PHP_AMQP_RESOURCE_RESPONSE_OK) {
+        return PHP_AMQP_RESOURCE_RESPONSE_UNEXPECTED;
+    }
+    return status;
 }
 
 #if !defined(PHP_WIN32) && !defined(SO_NOSIGPIPE)
