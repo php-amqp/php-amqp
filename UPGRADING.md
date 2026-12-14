@@ -146,6 +146,10 @@ $channel = new Channel($connection);
 `AMQP\Channel` accepts both `AMQPConnection` and `AMQP\Connection`. Therefore `getConnection()` of `AMQP\Channel`,
 `AMQP\Exchange` and `AMQP\Queue` now returns `AMQPConnection|AMQP\Connection`.
 
+When TLS is enabled, supply both the client certificate and its private key or omit both. If you supply only one,
+`AMQP\ConnectionPool::connect()` and the legacy `AMQPConnection` methods throw `AMQP\Exceptions\ConnectionException`
+at connect time. You can still set the two paths separately on `AMQP\ConnectionInfo`.
+
 | `AMQPConnection`                                        | `AMQP\ConnectionInfo`                     |
 |---------------------------------------------------------|-------------------------------------------|
 | `host`, `setHost()`                                     | `host`, `host()`                          |
