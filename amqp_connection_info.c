@@ -30,7 +30,6 @@
 #include "zend_exceptions.h"
 #include "zend_smart_str.h"
 #include "ext/standard/url.h"
-#include "ext/standard/php_string.h"
 
 #if HAVE_LIBRABBITMQ_NEW_LAYOUT
     #include <rabbitmq-c/amqp.h>
@@ -188,9 +187,14 @@ static void php_amqp_connection_info_build(zval *values, zval *result)
     }
 }
 
-/* Returns the reason a value is out of range, or NULL if it is valid */
+/* Return a reason without exposing the value, or NULL if it is valid. */
 static zend_string *php_amqp_connection_info_invalid_reason(php_amqp_connection_info_field field, zval *value)
 {
+    /* Every string field ends up in librabbitmq as a C string, see php_amqp_connection_info_to_params() */
+    if (Z_TYPE_P(value) == IS_STRING && zend_str_has_nul_byte(Z_STR_P(value))) {
+        return zend_string_init(ZEND_STRL("must not contain NUL bytes"), 0);
+    }
+
     switch (field) {
         case PHP_AMQP_INFO_HOST:
             if (Z_STRLEN_P(value) == 0 || !php_amqp_is_valid_identifier(Z_STR_P(value))) {
@@ -894,23 +898,31 @@ static const php_amqp_connection_string_parameter php_amqp_connection_string_par
     {NULL,                 0                                       },
 };
 
-static bool php_amqp_connection_info_parse_query(zval *values, char *query)
+static bool php_amqp_connection_info_parse_query(zval *values, char *query, size_t query_len)
 {
-    char *saveptr = NULL;
+    char *end = query + query_len;
 
-    for (char *pair = php_strtok_r(query, "&", &saveptr); pair; pair = php_strtok_r(NULL, "&", &saveptr)) {
-        char *raw_value = strchr(pair, '=');
+    /* Split before decoding, using the full length. A literal NUL must not hide the rest of the query. */
+    while (query < end) {
+        char *pair = query;
+        char *separator = memchr(pair, '&', end - pair);
+        char *pair_end = separator ? separator : end;
+        query = separator ? separator + 1 : end;
+        if (pair == pair_end) {
+            continue;
+        }
+
+        char *equals = memchr(pair, '=', pair_end - pair);
+        size_t pair_len = php_url_decode(pair, (equals ? equals : pair_end) - pair);
         const char *value = "";
         size_t value_len = 0;
         const php_amqp_connection_string_parameter *parameter;
         zval parsed;
 
-        if (raw_value) {
-            *raw_value++ = '\0';
-            value_len = php_url_decode(raw_value, strlen(raw_value));
-            value = raw_value;
+        if (zend_char_has_nul_byte(pair, pair_len)) {
+            zend_argument_value_error(1, "must not contain NUL bytes in parameter names");
+            return false;
         }
-        php_url_decode(pair, strlen(pair));
 
         for (parameter = php_amqp_connection_string_parameters; parameter->name; parameter++) {
             if (strcmp(parameter->name, pair) == 0) {
@@ -921,6 +933,15 @@ static bool php_amqp_connection_info_parse_query(zval *values, char *query)
         if (!parameter->name) {
             zend_argument_value_error(1, "contains unknown parameter \"%s\"", pair);
             return false;
+        }
+
+        if (equals) {
+            value = equals + 1;
+            value_len = php_url_decode(equals + 1, pair_end - value);
+            if (zend_char_has_nul_byte(value, value_len)) {
+                zend_argument_value_error(1, "parameter \"%s\" must not contain NUL bytes", parameter->name);
+                return false;
+            }
         }
 
         if (parameter->field == PHP_AMQP_INFO_TLS_VERIFICATION) {
@@ -1143,8 +1164,9 @@ static PHP_METHOD(amqp_connection_info_class, parse)
     }
 
     if (query < end) {
-        char *query_copy = estrndup(query + 1, end - query - 1);
-        bool parsed = php_amqp_connection_info_parse_query(values, query_copy);
+        size_t query_len = end - query - 1;
+        char *query_copy = estrndup(query + 1, query_len);
+        bool parsed = php_amqp_connection_info_parse_query(values, query_copy, query_len);
         efree(query_copy);
 
         if (!parsed) {

@@ -70,7 +70,7 @@ final readonly class ConnectionInfo
      *
      * @param array<string, mixed> $parameters
      *
-     * @throws ValueError If a key is unknown or a value is out of range.
+     * @throws ValueError If a key is unknown, a value is out of range or a string setting contains a NUL byte.
      * @throws TypeError If a value has the wrong type.
      */
     public static function create(#[SensitiveParameter] array $parameters = []): self
@@ -90,14 +90,15 @@ final readonly class ConnectionInfo
      * and specific to this extension: read_timeout, write_timeout, rpc_timeout (in seconds), connection_name and
      * persistent (true or false).
      *
-     * @throws ValueError If the URI is invalid, a parameter is unknown or a value is out of range.
+     * @throws ValueError If the URI is invalid, a parameter is unknown, a value is out of range or a component
+     *                    or query parameter contains a literal or percent-encoded NUL byte.
      */
     public static function parse(#[SensitiveParameter] string $connectionString): self
     {
     }
 
     /**
-     * @throws ValueError If the host is empty or longer than 512 characters.
+     * @throws ValueError If the host is empty, longer than 512 bytes or contains a NUL byte.
      */
     public function host(string $host): self
     {
@@ -111,21 +112,21 @@ final readonly class ConnectionInfo
     }
 
     /**
-     * @throws ValueError If the vhost is longer than 512 characters.
+     * @throws ValueError If the vhost is longer than 512 bytes or contains a NUL byte.
      */
     public function vhost(string $vhost): self
     {
     }
 
     /**
-     * @throws ValueError If the login is longer than 1024 characters.
+     * @throws ValueError If the login is longer than 1024 bytes or contains a NUL byte.
      */
     public function login(string $login): self
     {
     }
 
     /**
-     * @throws ValueError If the password is longer than 1024 characters.
+     * @throws ValueError If the password is longer than 1024 bytes or contains a NUL byte.
      */
     public function password(#[SensitiveParameter] string $password): self
     {
@@ -196,6 +197,8 @@ final readonly class ConnectionInfo
 
     /**
      * @param string|null $connectionName Shown in the management UI of the broker.
+     *
+     * @throws ValueError If the name contains a NUL byte.
      */
     public function connectionName(?string $connectionName): self
     {
@@ -207,6 +210,8 @@ final readonly class ConnectionInfo
 
     /**
      * @param string|null $tlsCaCertificate Path to the CA certificate in PEM format, enables TLS.
+     *
+     * @throws ValueError If the path is empty or contains a NUL byte.
      */
     public function tlsCaCertificate(?string $tlsCaCertificate): self
     {
@@ -222,6 +227,8 @@ final readonly class ConnectionInfo
 
     /**
      * @param string|null $tlsClientCertificate Path to the client certificate in PEM format.
+     *
+     * @throws ValueError If the path is empty or contains a NUL byte.
      */
     public function tlsClientCertificate(?string $tlsClientCertificate): self
     {
@@ -229,6 +236,8 @@ final readonly class ConnectionInfo
 
     /**
      * @param string|null $tlsClientCertificateKey Path to the client key in PEM format.
+     *
+     * @throws ValueError If the path is empty or contains a NUL byte.
      */
     public function tlsClientCertificateKey(?string $tlsClientCertificateKey): self
     {

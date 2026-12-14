@@ -68,6 +68,22 @@ zend_object_handlers amqp_connection_object_handlers;
     ((connection)->connection_resource && (connection)->connection_resource->is_connected &&                           \
      !php_amqp_connection_resource_is_foreign((connection)->connection_resource))
 
+/* librabbitmq stops at the first NUL. Only report the field name, since the value may be a password. */
+static bool php_amqp_connection_check_nul(const char *name, const char *value, size_t value_len)
+{
+    if (zend_char_has_nul_byte(value, value_len)) {
+        zend_throw_exception_ex(
+            amqp_connection_exception_class_entry,
+            0,
+            "Parameter '%s' must not contain NUL bytes.",
+            name
+        );
+        return false;
+    }
+
+    return true;
+}
+
 #define PHP_AMQP_EXTRACT_CONNECTION_STR(name)                                                                          \
     zdata = NULL;                                                                                                      \
     if (ini_arr && (zdata = zend_hash_str_find(HASH_OF(ini_arr), ZEND_STRL(name))) != NULL) {                          \
@@ -78,6 +94,10 @@ zend_object_handlers amqp_connection_object_handlers;
         zend_update_property_null(this_ce, Z_OBJ_P(getThis()), ZEND_STRL(name));                                       \
     } else if (zdata) {                                                                                                \
         zend_string *str = zval_get_string(zdata);                                                                     \
+        if (EG(exception) || !php_amqp_connection_check_nul(name, ZSTR_VAL(str), ZSTR_LEN(str))) {                     \
+            zend_string_release(str);                                                                                  \
+            RETURN_THROWS();                                                                                           \
+        }                                                                                                              \
         zend_update_property_str(this_ce, Z_OBJ_P(getThis()), ZEND_STRL(name), str);                                   \
         zend_string_release(str);                                                                                      \
     } else if (strlen(zend_ini_string_literal("amqp." name)) > 0) {                                                    \
@@ -524,6 +544,10 @@ static PHP_METHOD(amqp_connection_class, __construct)
             return;
         }
 
+        if (!php_amqp_connection_check_nul("login", Z_STRVAL_P(zdata), Z_STRLEN_P(zdata))) {
+            return;
+        }
+
         zend_update_property(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("login"), zdata);
     } else {
         zend_update_property_string(
@@ -549,6 +573,10 @@ static PHP_METHOD(amqp_connection_class, __construct)
                 "Parameter 'password' exceeds %d character limit.",
                 PHP_AMQP_MAX_CREDENTIALS_LENGTH
             );
+            return;
+        }
+
+        if (!php_amqp_connection_check_nul("password", Z_STRVAL_P(zdata), Z_STRLEN_P(zdata))) {
             return;
         }
 
@@ -586,6 +614,10 @@ static PHP_METHOD(amqp_connection_class, __construct)
             return;
         }
 
+        if (!php_amqp_connection_check_nul("host", Z_STRVAL_P(zdata), Z_STRLEN_P(zdata))) {
+            return;
+        }
+
         zend_update_property_stringl(
             this_ce,
             Z_OBJ_P(getThis()),
@@ -617,6 +649,10 @@ static PHP_METHOD(amqp_connection_class, __construct)
                 "Parameter 'vhost' exceeds %d character limit.",
                 PHP_AMQP_MAX_IDENTIFIER_LENGTH
             );
+            return;
+        }
+
+        if (!php_amqp_connection_check_nul("vhost", Z_STRVAL_P(zdata), Z_STRLEN_P(zdata))) {
             return;
         }
 
@@ -940,7 +976,11 @@ static PHP_METHOD(amqp_connection_class, __construct)
         convert_to_string(zdata);
     }
     if (zdata && Z_STRLEN_P(zdata) > 0) {
-        zend_update_property_string(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("connectionName"), Z_STRVAL_P(zdata));
+        if (!php_amqp_connection_check_nul("connection_name", Z_STRVAL_P(zdata), Z_STRLEN_P(zdata))) {
+            return;
+        }
+
+        zend_update_property_str(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("connectionName"), Z_STR_P(zdata));
     }
 }
 /* }}} */
@@ -1200,6 +1240,10 @@ static PHP_METHOD(amqp_connection_class, setLogin)
         return;
     }
 
+    if (!php_amqp_connection_check_nul("login", login, login_len)) {
+        return;
+    }
+
     zend_update_property_stringl(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("login"), login, login_len);
 }
 /* }}} */
@@ -1235,6 +1279,10 @@ static PHP_METHOD(amqp_connection_class, setPassword)
             "Parameter 'password' exceeds %d character limit.",
             PHP_AMQP_MAX_CREDENTIALS_LENGTH
         );
+        return;
+    }
+
+    if (!php_amqp_connection_check_nul("password", password, password_len)) {
         return;
     }
 
@@ -1274,6 +1322,10 @@ static PHP_METHOD(amqp_connection_class, setHost)
             "Parameter 'host' exceeds %d character limit.",
             PHP_AMQP_MAX_IDENTIFIER_LENGTH
         );
+        return;
+    }
+
+    if (!php_amqp_connection_check_nul("host", host, host_len)) {
         return;
     }
 
@@ -1350,6 +1402,10 @@ static PHP_METHOD(amqp_connection_class, setVhost)
             "Parameter 'vhost' exceeds %d characters limit.",
             PHP_AMQP_MAX_IDENTIFIER_LENGTH
         );
+        return;
+    }
+
+    if (!php_amqp_connection_check_nul("vhost", vhost, vhost_len)) {
         return;
     }
 
@@ -1693,7 +1749,7 @@ static PHP_METHOD(amqp_connection_class, setCACert)
 
     if (str == NULL) {
         zend_update_property_null(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("cacert"));
-    } else {
+    } else if (php_amqp_connection_check_nul("cacert", str, str_len)) {
         zend_update_property_stringl(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("cacert"), str, str_len);
     }
 }
@@ -1720,7 +1776,7 @@ static PHP_METHOD(amqp_connection_class, setCert)
 
     if (str == NULL) {
         zend_update_property_null(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("cert"));
-    } else {
+    } else if (php_amqp_connection_check_nul("cert", str, str_len)) {
         zend_update_property_stringl(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("cert"), str, str_len);
     }
 }
@@ -1747,7 +1803,7 @@ static PHP_METHOD(amqp_connection_class, setKey)
 
     if (str == NULL) {
         zend_update_property_null(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("key"));
-    } else {
+    } else if (php_amqp_connection_check_nul("key", str, str_len)) {
         zend_update_property_stringl(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("key"), str, str_len);
     }
 }
@@ -1856,7 +1912,7 @@ static PHP_METHOD(amqp_connection_class, setConnectionName)
     }
     if (str == NULL) {
         zend_update_property_null(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("connectionName"));
-    } else {
+    } else if (php_amqp_connection_check_nul("connection_name", str, str_len)) {
         zend_update_property_stringl(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("connectionName"), str, str_len);
     }
 }
