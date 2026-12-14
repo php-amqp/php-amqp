@@ -371,7 +371,7 @@ void php_amqp_restore_sigpipe(php_amqp_sigpipe_guard *guard, bool check_pending)
 #ifdef PHP_WIN32
 /* SO_RCVTIMEO and SO_SNDTIMEO take milliseconds, 0 means no timeout. Windows used to wait 500 ms longer than
  * requested, but Windows Server 2022, Windows Server 2025 and Windows 11 wait as requested, rounded up to the
- * scheduler tick, see infra/tools/pamqp-socket-timeouts (#740) */
+ * scheduler tick, see #740 */
 static DWORD php_amqp_windows_socket_timeout(double timeout)
 {
     if (timeout == 0.) {
