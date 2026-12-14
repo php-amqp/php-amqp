@@ -16,4 +16,11 @@ enum AutoDelete implements QueueFlags, ExchangeFlags
     public function has(Flag $flag): bool
     {
     }
+
+    /**
+     * @return list<Flag> Constituent flags in declaration order.
+     */
+    public function toArray(): array
+    {
+    }
 }
