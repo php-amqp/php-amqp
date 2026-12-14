@@ -39,6 +39,7 @@
 #include "amqp_value.h"
 #include "amqp_decimal.h"
 #include "amqp_timestamp.h"
+#include "amqp_header_table.h"
 #include "amqp_type.h"
 
 #ifdef PHP_WIN32
@@ -49,7 +50,12 @@ static void php_amqp_type_free_amqp_array_internal(amqp_array_t *array);
 static void php_amqp_type_free_amqp_table_internal(amqp_table_t *object, bool clear_root);
 void php_amqp_type_zval_to_amqp_array_internal(zval *value, amqp_array_t *arguments, zend_ulong depth);
 void php_amqp_type_zval_to_amqp_container_internal(zval *array, amqp_field_value_t **field_ptr, zend_ulong depth);
-void php_amqp_type_zval_to_amqp_table_internal(zval *array, amqp_table_t *amqp_table, zend_ulong depth);
+void php_amqp_type_zval_to_amqp_table_internal(
+    zval *array,
+    amqp_table_t *amqp_table,
+    zend_ulong depth,
+    bool numeric_keys
+);
 bool php_amqp_type_zval_to_amqp_value_internal(
     zval *value,
     amqp_field_value_t **field_ptr,
@@ -94,11 +100,17 @@ void php_amqp_type_zval_to_amqp_container_internal(zval *array, amqp_field_value
         php_amqp_type_zval_to_amqp_array_internal(array, &field->value.array, depth);
     } else {
         field->kind = AMQP_FIELD_KIND_TABLE;
-        php_amqp_type_zval_to_amqp_table_internal(array, &field->value.table, depth);
+        php_amqp_type_zval_to_amqp_table_internal(array, &field->value.table, depth, depth > 0);
     }
 }
 
-void php_amqp_type_zval_to_amqp_table_internal(zval *array, amqp_table_t *amqp_table, zend_ulong depth)
+/* Numeric keys are field names if numeric_keys is set, e.g. "1" of a header table, top-level arrays skip them */
+void php_amqp_type_zval_to_amqp_table_internal(
+    zval *array,
+    amqp_table_t *amqp_table,
+    zend_ulong depth,
+    bool numeric_keys
+)
 {
     HashTable *ht;
     zval *value_nested;
@@ -127,7 +139,7 @@ void php_amqp_type_zval_to_amqp_table_internal(zval *array, amqp_table_t *amqp_t
 
         /* Now pull the key */
         if (!zkey) {
-            if (depth > 0) {
+            if (numeric_keys) {
                 /* Convert to strings non-string keys */
                 key_len = snprintf(str, sizeof(str), ZEND_LONG_FMT, (zend_long) index);
                 key = str;
@@ -214,10 +226,47 @@ void php_amqp_type_zval_to_amqp_array_internal(zval *value, amqp_array_t *argume
     zval_ptr_dtor(&snapshot);
 }
 
+/* Writes the field with the type of its value object, unlike plain values that get a type inferred */
+static bool php_amqp_type_field_value_to_amqp_value_internal(
+    zend_object *object,
+    char kind,
+    amqp_field_value_t *field,
+    zend_ulong depth
+)
+{
+    if (kind == AMQP_FIELD_KIND_ARRAY) {
+        zval *values = php_amqp_field_array_values(object);
+        if (!values) {
+            return false;
+        }
+
+        field->kind = AMQP_FIELD_KIND_ARRAY;
+        php_amqp_type_zval_to_amqp_array_internal(values, &field->value.array, depth + 1);
+
+        return true;
+    }
+
+    if (!php_amqp_field_value_scalar_to_amqp(object, kind, field)) {
+        return false;
+    }
+
+    /* The field owns its bytes, see php_amqp_type_free_amqp_table() */
+    if (kind == AMQP_FIELD_KIND_UTF8 || kind == AMQP_FIELD_KIND_BYTES) {
+        if (field->value.bytes.len) {
+            field->value.bytes.bytes = estrndup(field->value.bytes.bytes, field->value.bytes.len);
+        } else {
+            field->value.bytes = amqp_empty_bytes;
+        }
+    }
+
+    return true;
+}
+
 bool php_amqp_type_zval_to_amqp_value_internal(zval *value, amqp_field_value_t **field_ptr, char *key, zend_ulong depth)
 {
     bool result;
     char type[16];
+    char kind;
     amqp_field_value_t *field;
 
     if (depth > PHP_AMQP_G(serialization_depth)) {
@@ -308,6 +357,19 @@ bool php_amqp_type_zval_to_amqp_value_internal(zval *value, amqp_field_value_t *
                 zval_ptr_dtor(&result_zv);
 
                 break;
+            } else if (Z_OBJCE_P(value) == amqp_header_table_class_entry) {
+                zval *fields = php_amqp_header_table_fields(Z_OBJ_P(value));
+                if (!fields) {
+                    return false;
+                }
+
+                field->kind = AMQP_FIELD_KIND_TABLE;
+                php_amqp_type_zval_to_amqp_table_internal(fields, &field->value.table, depth + 1, true);
+
+                break;
+            } else if ((kind = php_amqp_field_value_kind(Z_OBJCE_P(value))) != 0) {
+                /* Before AMQPValue, toAmqpValue() of the value classes returns the object itself */
+                return php_amqp_type_field_value_to_amqp_value_internal(Z_OBJ_P(value), kind, field, depth);
             } else if (instanceof_function(Z_OBJCE_P(value), amqp_value_class_entry)) {
                 zval result_zv;
                 ZVAL_UNDEF(&result_zv);
@@ -342,16 +404,35 @@ bool php_amqp_type_zval_to_amqp_value_internal(zval *value, amqp_field_value_t *
     return result;
 }
 
-amqp_table_t *php_amqp_type_convert_zval_to_amqp_table(zval *php_array, zval *channel, uint64_t generation)
+amqp_table_t *php_amqp_type_zval_to_amqp_table(zval *value)
 {
     amqp_table_t *amqp_table;
     /* In setArguments, we are overwriting all the existing values */
-    amqp_table = (amqp_table_t *) emalloc(sizeof(amqp_table_t));
+    amqp_table = (amqp_table_t *) ecalloc(1, sizeof(amqp_table_t));
 
-    php_amqp_type_zval_to_amqp_table_internal(php_array, amqp_table, 0);
+    if (Z_TYPE_P(value) == IS_OBJECT && Z_OBJCE_P(value) == amqp_header_table_class_entry) {
+        zval *fields = php_amqp_header_table_fields(Z_OBJ_P(value));
+        if (fields) {
+            php_amqp_type_zval_to_amqp_table_internal(fields, amqp_table, 0, true);
+        }
+    } else {
+        php_amqp_type_zval_to_amqp_table_internal(value, amqp_table, 0, false);
+    }
 
     /* Serialization failed (e.g. maximum depth reached or AMQPValue::toAmqpValue() threw), never send a partial table */
-    if (!EG(exception)) {
+    if (EG(exception)) {
+        php_amqp_type_free_amqp_table(amqp_table);
+        return NULL;
+    }
+
+    return amqp_table;
+}
+
+amqp_table_t *php_amqp_type_convert_zval_to_amqp_table(zval *php_array, zval *channel, uint64_t generation)
+{
+    amqp_table_t *amqp_table = php_amqp_type_zval_to_amqp_table(php_array);
+
+    if (amqp_table) {
         amqp_channel_resource *current = PHP_AMQP_GET_CHANNEL_RESOURCE(channel);
         if (!current || current->generation != generation || !current->is_connected || !current->connection_resource ||
             !current->connection_resource->is_connected) {
@@ -393,6 +474,7 @@ static void php_amqp_type_free_amqp_array_internal(amqp_array_t *array)
                 php_amqp_type_free_amqp_array_internal(&entry->value.array);
                 break;
             case AMQP_FIELD_KIND_UTF8:
+            case AMQP_FIELD_KIND_BYTES:
                 if (entry->value.bytes.bytes) {
                     efree(entry->value.bytes.bytes);
                 }
@@ -429,6 +511,7 @@ static void php_amqp_type_free_amqp_table_internal(amqp_table_t *object, bool cl
                     php_amqp_type_free_amqp_array_internal(&entry->value.value.array);
                     break;
                 case AMQP_FIELD_KIND_UTF8:
+                case AMQP_FIELD_KIND_BYTES:
                     if (entry->value.value.bytes.bytes) {
                         efree(entry->value.value.bytes.bytes);
                     }
@@ -446,3 +529,70 @@ static void php_amqp_type_free_amqp_table_internal(amqp_table_t *object, bool cl
 }
 
 void php_amqp_type_free_amqp_table(amqp_table_t *object) { php_amqp_type_free_amqp_table_internal(object, 1); }
+
+static void php_amqp_type_copy_amqp_table_internal(const amqp_table_t *source, amqp_table_t *target);
+
+static void php_amqp_type_copy_amqp_value_internal(const amqp_field_value_t *source, amqp_field_value_t *target)
+{
+    *target = *source;
+
+    switch (source->kind) {
+        case AMQP_FIELD_KIND_UTF8:
+        case AMQP_FIELD_KIND_BYTES:
+            if (source->value.bytes.len) {
+                target->value.bytes.bytes = estrndup(source->value.bytes.bytes, source->value.bytes.len);
+            } else {
+                target->value.bytes = amqp_empty_bytes;
+            }
+            break;
+        case AMQP_FIELD_KIND_TABLE:
+            php_amqp_type_copy_amqp_table_internal(&source->value.table, &target->value.table);
+            break;
+        case AMQP_FIELD_KIND_ARRAY:
+            target->value.array.num_entries = 0;
+            target->value.array.entries = NULL;
+            if (source->value.array.num_entries > 0) {
+                target->value.array.entries = (amqp_field_value_t *)
+                    ecalloc((size_t) source->value.array.num_entries, sizeof(amqp_field_value_t));
+                for (int i = 0; i < source->value.array.num_entries; i++) {
+                    php_amqp_type_copy_amqp_value_internal(
+                        &source->value.array.entries[i],
+                        &target->value.array.entries[i]
+                    );
+                }
+                target->value.array.num_entries = source->value.array.num_entries;
+            }
+            break;
+        default:
+            break;
+    }
+}
+
+static void php_amqp_type_copy_amqp_table_internal(const amqp_table_t *source, amqp_table_t *target)
+{
+    target->num_entries = 0;
+    target->entries = NULL;
+
+    if (source->num_entries <= 0) {
+        return;
+    }
+
+    target->entries = (amqp_table_entry_t *) ecalloc((size_t) source->num_entries, sizeof(amqp_table_entry_t));
+    for (int i = 0; i < source->num_entries; i++) {
+        const amqp_table_entry_t *entry = &source->entries[i];
+
+        target->entries[i].key.len = entry->key.len;
+        target->entries[i].key.bytes = estrndup(entry->key.len ? entry->key.bytes : "", entry->key.len);
+        php_amqp_type_copy_amqp_value_internal(&entry->value, &target->entries[i].value);
+    }
+    target->num_entries = source->num_entries;
+}
+
+amqp_table_t *php_amqp_type_copy_amqp_table(const amqp_table_t *table)
+{
+    amqp_table_t *copy = (amqp_table_t *) emalloc(sizeof(amqp_table_t));
+
+    php_amqp_type_copy_amqp_table_internal(table, copy);
+
+    return copy;
+}
