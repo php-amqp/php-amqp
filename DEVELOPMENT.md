@@ -94,12 +94,22 @@ Run this to format the stubs:
 pamqp-stubs-format
 ```
 
-### Generating ConnectionInfo methods
+### Generating connection code
+
+The published `stubs/AMQP/ConnectionPool.php` defines the signatures and visibility of the pool methods.
+After editing the stub, run `php -n infra/tools/pamqp-arginfo` from the repository root and commit
+`amqp_connection_pool_arginfo.h`. The generator reflects the stub with the extension unloaded. Method bodies,
+object handlers and the restriction on serialization stay in `amqp_connection_pool.c`.
+
+This first class uses required object parameters and object or void returns. Extend the generator for other
+signatures before migrating more classes. Rebuild and run `pamqp-stubs-validate` to compare the compiled API
+with the published stubs.
 
 After changing the field table in `amqp_connection_info.c`, run `infra/tools/pamqp-connection-info-withers`.
 It updates the methods that return a copy with one field changed. Keep one field per line in the table.
-Commit the generated C code with the field change. Both `pamqp-check` and CI run the generator with `--check`
-to catch stale methods.
+Commit the generated C code with the field change.
+
+`pamqp-check` and CI run both generators with `--check` to catch stale output.
 
 ### Validating stubs
 
