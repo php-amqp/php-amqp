@@ -57,6 +57,7 @@
 #include "amqp_channel.h"
 #include "amqp_exchange.h"
 #include "amqp_flags.h"
+#include "amqp_header_table.h"
 #include "amqp_type.h"
 
 zend_class_entry *amqp_exchange_class_entry;
@@ -733,10 +734,18 @@ static void php_amqp_exchange_publish(
     amqp_table_t *headers = NULL;
 
     if (ini_arr && (tmp = zend_hash_str_find(HASH_OF(ini_arr), ZEND_STRL("headers"))) != NULL) {
-        SEPARATE_ZVAL(tmp);
-        convert_to_array(tmp);
-        if (EG(exception)) {
-            RETURN_THROWS();
+        zval *header_table = tmp;
+        ZVAL_DEREF(header_table);
+
+        /* An AMQP\Values\HeaderTable keeps the field types, e.g. of headers received with a message */
+        if (Z_TYPE_P(header_table) == IS_OBJECT && Z_OBJCE_P(header_table) == amqp_header_table_class_entry) {
+            tmp = header_table;
+        } else {
+            SEPARATE_ZVAL(tmp);
+            convert_to_array(tmp);
+            if (EG(exception)) {
+                RETURN_THROWS();
+            }
         }
 
         headers = php_amqp_type_convert_zval_to_amqp_table(tmp, PHP_AMQP_READ_THIS_PROP("channel"), generation);

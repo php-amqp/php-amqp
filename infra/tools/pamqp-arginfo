@@ -62,8 +62,10 @@ function coreStub(string $path): string
             $tags[] = '@return mixed';
         }
         if ($method->returnType instanceof Node\Name && $method->returnType->toString() === 'self') {
-            // Core requires a concrete name. Keep the literal self type in extension reflection.
-            $method->returnType = new Node\Name\FullyQualified('PHP_AMQP_SELF');
+            // ConnectionInfo reflects literal self. HeaderTable reflects its full class name.
+            $method->returnType = new Node\Name\FullyQualified(
+                $path === 'AMQP/ConnectionInfo' ? 'PHP_AMQP_SELF' : $class->namespacedName->toString()
+            );
         }
         $method->setAttribute('comments', $tags ? [new Doc("/**\n * " . implode("\n * ", $tags) . "\n */")] : []);
     }
@@ -98,9 +100,17 @@ $paths = [
     'AMQP/Flags/QueueFlagSet',
     'AMQP/Flags/Complement',
     'AMQP/Queue',
+    'AMQP/Values/Boolean',
     'AMQP/Values/Decimal',
+    'AMQP/Values/FieldArray',
+    'AMQP/Values/Float32', // Also Float64.
+    'AMQP/Values/HeaderTable',
+    'AMQP/Values/Int8', // All integer fields except UInt64.
+    'AMQP/Values/LongString', // Also Bytes.
     'AMQP/Values/Timestamp',
+    'AMQP/Values/UInt64',
     'AMQP/Values/Value',
+    'AMQP/Values/_Void',
     'AMQPConnection',
     'AMQPExchange',
     'AMQPQueue',

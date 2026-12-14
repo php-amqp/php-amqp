@@ -202,24 +202,22 @@ static PHP_METHOD(amqp_envelope_class, isRedelivery)
 /* {{{ proto AMQPEnvelope::getHeader(string name) */
 static PHP_METHOD(amqp_envelope_class, getHeader)
 {
-    zval rv;
-
     char *key;
     size_t key_len;
-    zval *tmp = NULL;
 
     if (zend_parse_parameters(ZEND_NUM_ARGS(), "s", &key, &key_len) == FAILURE) {
         RETURN_THROWS();
     }
 
-    zval *zv = PHP_AMQP_READ_THIS_PROP_CE("headers", amqp_basic_properties_class_entry);
+    php_amqp_basic_properties_get_header(Z_OBJ_P(getThis()), key, key_len, return_value);
 
-    /* Look for the hash key */
-    if ((tmp = zend_hash_str_find(HASH_OF(zv), key, key_len)) == NULL) {
-        RETURN_NULL();
+    if (EG(exception)) {
+        RETURN_THROWS();
     }
 
-    RETURN_ZVAL(tmp, 1, 0);
+    if (Z_ISUNDEF_P(return_value)) {
+        RETURN_NULL();
+    }
 }
 /* }}} */
 
@@ -227,8 +225,6 @@ static PHP_METHOD(amqp_envelope_class, getHeader)
 /* {{{ proto AMQPEnvelope::hasHeader(string name) */
 static PHP_METHOD(amqp_envelope_class, hasHeader)
 {
-    zval rv;
-
     char *key;
     size_t key_len;
 
@@ -236,10 +232,7 @@ static PHP_METHOD(amqp_envelope_class, hasHeader)
         RETURN_THROWS();
     }
 
-    zval *zv = PHP_AMQP_READ_THIS_PROP_CE("headers", amqp_basic_properties_class_entry);
-
-    /* Look for the hash key */
-    RETURN_BOOL(zend_hash_str_find(HASH_OF(zv), key, key_len) != NULL);
+    RETURN_BOOL(php_amqp_basic_properties_has_header(Z_OBJ_P(getThis()), key, key_len));
 }
 /* }}} */
 
