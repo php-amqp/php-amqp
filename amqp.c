@@ -157,7 +157,7 @@ bool php_amqp_is_valid_prefetch_count(zend_long val) { return val >= 0 && val <=
 
 static ZEND_INI_MH(onUpdateIdentifier)
 {
-    if (new_value != NULL && !php_amqp_is_valid_identifier(new_value)) {
+    if (new_value != NULL && (!php_amqp_is_valid_identifier(new_value) || zend_str_has_nul_byte(new_value))) {
         return FAILURE;
     }
 
@@ -166,7 +166,16 @@ static ZEND_INI_MH(onUpdateIdentifier)
 
 static ZEND_INI_MH(onUpdateCredentials)
 {
-    if (new_value != NULL && !php_amqp_is_valid_credential(new_value)) {
+    if (new_value != NULL && (!php_amqp_is_valid_credential(new_value) || zend_str_has_nul_byte(new_value))) {
+        return FAILURE;
+    }
+
+    return SUCCESS;
+}
+
+static ZEND_INI_MH(onUpdatePath)
+{
+    if (new_value != NULL && zend_str_has_nul_byte(new_value)) {
         return FAILURE;
     }
 
@@ -261,9 +270,9 @@ PHP_INI_BEGIN()
     PHP_INI_ENTRY("amqp.channel_max", DEFAULT_CHANNEL_MAX, PHP_INI_ALL, onUpdateChannelMax)
     PHP_INI_ENTRY("amqp.frame_max", DEFAULT_FRAME_MAX, PHP_INI_ALL, onUpdateFrameSizeMax)
     PHP_INI_ENTRY("amqp.heartbeat", DEFAULT_HEARTBEAT, PHP_INI_ALL, onUpdateHeartbeat)
-    PHP_INI_ENTRY("amqp.cacert", DEFAULT_CACERT, PHP_INI_ALL, NULL)
-    PHP_INI_ENTRY("amqp.cert", DEFAULT_CERT, PHP_INI_ALL, NULL)
-    PHP_INI_ENTRY("amqp.key", DEFAULT_KEY, PHP_INI_ALL, NULL)
+    PHP_INI_ENTRY("amqp.cacert", DEFAULT_CACERT, PHP_INI_ALL, onUpdatePath)
+    PHP_INI_ENTRY("amqp.cert", DEFAULT_CERT, PHP_INI_ALL, onUpdatePath)
+    PHP_INI_ENTRY("amqp.key", DEFAULT_KEY, PHP_INI_ALL, onUpdatePath)
     PHP_INI_ENTRY("amqp.verify", DEFAULT_VERIFY, PHP_INI_ALL, onUpdateVerify)
     PHP_INI_ENTRY("amqp.default_ca", DEFAULT_DEFAULT_CA, PHP_INI_ALL, NULL)
     PHP_INI_ENTRY("amqp.sasl_method", "0", PHP_INI_ALL, onUpdateSaslMethod)

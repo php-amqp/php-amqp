@@ -185,6 +185,18 @@ at connect time. You can still set the two paths separately on `AMQP\ConnectionI
 | `getUsedChannels()`, `getMaxChannels()`, `getMaxFrameSize()`, `getHeartbeatInterval()` | the same methods of `Connection` |
 | `io()`                                                  | `Connection::io()`                           |
 
+### NUL bytes in connection settings
+
+The host, virtual host, login, password, connection name and TLS certificate and key paths cannot contain NUL
+bytes. Previously librabbitmq stopped at the first NUL byte, so the broker could receive a different value from
+the one stored in PHP.
+
+`AMQP\ConnectionInfo::create()`, `parse()` and the corresponding withers throw `ValueError` before pool lookup.
+This includes `%00` in URI components and query parameters. The legacy `AMQPConnection` constructor and setters
+throw `AMQP\Exceptions\ConnectionException`. These errors identify the field without printing its value.
+`ini_set()` rejects the same input for `amqp.host`, `amqp.vhost`, `amqp.login`, `amqp.password`, `amqp.cacert`,
+`amqp.cert` and `amqp.key` and leaves the previous setting in place.
+
 ## Typed header values
 
 `getHeaders()` turns received headers into plain PHP values, which loses their AMQP types: publishing them again sends
