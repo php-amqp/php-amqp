@@ -11,56 +11,36 @@ use PhpParser\PrettyPrinter\Standard;
 
 const ROOT = __DIR__ . '/../..';
 const BUILD = ROOT . '/build/arginfo';
-const PARSER = BUILD . '/PHP-Parser-5.6.1';
-
-// Pin both inputs so every supported PHP version generates the same headers.
-function fetch(string $url, string $path, string $hash): void
-{
-    if (is_file($path) && hash_file('sha256', $path) === $hash) {
-        return;
-    }
-
-    passthru('curl -fsSL ' . escapeshellarg($url) . ' -o ' . escapeshellarg($path), $status);
-    if ($status !== 0 || hash_file('sha256', $path) !== $hash) {
-        throw new RuntimeException("Failed to fetch or verify $url");
-    }
-}
+const GENERATOR = ROOT . '/build/gen_stub.php';
 
 function prepareGenerator(): void
 {
+    if (!is_file(GENERATOR)) {
+        throw new RuntimeException('Run phpize to install build/gen_stub.php');
+    }
+    if (!is_file(ROOT . '/vendor/nikic/php-parser/lib/PhpParser/ParserFactory.php')) {
+        throw new RuntimeException('Run composer install to provide nikic/php-parser');
+    }
+    require ROOT . '/vendor/autoload.php';
+
     if (!is_dir(BUILD . '/stubs')) {
         mkdir(BUILD . '/stubs', 0777, true);
     }
 
-    $hash = '421c70aeed32008f5f3cf82ad8d04a13b2fdb91c5bbc64da2f5a6a4407582cb9';
-    $local = ROOT . '/build/gen_stub.php';
-    if (is_file($local) && hash_file('sha256', $local) === $hash) {
-        copy($local, BUILD . '/gen_stub.php');
-    } else {
-        fetch(
-            'https://raw.githubusercontent.com/php/php-src/php-8.6.0/build/gen_stub.php',
-            BUILD . '/gen_stub.php',
-            $hash
-        );
+    // gen_stub.php downloads its own parser even when an autoloader is registered.
+    // Redirect that lookup in a working copy, leaving the phpize files untouched.
+    $generator = str_replace(
+        '__DIR__ . "/PHP-Parser-$version"',
+        '__DIR__ . "/../../vendor/nikic/php-parser"',
+        file_get_contents(GENERATOR),
+        $replacements
+    );
+    if ($replacements !== 1) {
+        throw new RuntimeException('Unrecognized PHP-Parser lookup in build/gen_stub.php');
     }
-
-    if (!is_file(PARSER . '/lib/PhpParser/ParserFactory.php')) {
-        fetch(
-            'https://codeload.github.com/nikic/PHP-Parser/tar.gz/refs/tags/v5.6.1',
-            BUILD . '/parser.tar.gz',
-            '5d49e1b6a01fb55232d40dbcd1c7ae5b1de25f7de328b003cc50a81dc530a309'
-        );
-        passthru('tar -xzf ' . escapeshellarg(BUILD . '/parser.tar.gz') . ' -C ' . escapeshellarg(BUILD), $status);
-        if ($status !== 0) {
-            throw new RuntimeException('Cannot extract PHP-Parser');
-        }
+    if (file_put_contents(BUILD . '/gen_stub.php', $generator) !== strlen($generator)) {
+        throw new RuntimeException('Cannot prepare gen_stub.php');
     }
-
-    spl_autoload_register(static function (string $class): void {
-        if (str_starts_with($class, 'PhpParser\\')) {
-            require PARSER . '/lib/' . str_replace('\\', '/', $class) . '.php';
-        }
-    });
 }
 
 // gen_stub.php expects resolved names and a restricted PHPDoc dialect. Work on
@@ -160,8 +140,19 @@ foreach ($paths as $path) {
     if (!$code) {
         throw new RuntimeException("Failed to generate $name");
     }
-    $code = str_replace(['PHP_AMQP_SELF', "$class.stub.php"], ['self', "stubs/$path.php"], $code);
-    $code = rtrim($code) . "\n";
+    // PHP 8.6 names the input file in the banner. Older versions use a generic name.
+    $code = str_replace(["$class.stub.php", 'the .stub.php file'], "stubs/$path.php", $code);
+    $code = str_replace('PHP_AMQP_SELF', 'self', $code);
+
+    // Keep the registration path shared by PHP 8.3 and newer versions.
+    if ($path === 'AMQP/ConnectionPool') {
+        $code = preg_replace(
+            '/^#if \(PHP_VERSION_ID >= 80400\)\n[ \t]*class_entry = zend_register_internal_class_with_flags[^\n]*\n#else\n([^#]+)#endif\n/m',
+            '$1',
+            $code
+        );
+    }
+    $code = preg_replace('/\n{3,}/', "\n\n", rtrim($code)) . "\n";
     if (is_file($target) && file_get_contents($target) === $code) {
         continue;
     }

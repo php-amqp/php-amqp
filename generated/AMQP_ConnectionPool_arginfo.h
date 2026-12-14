@@ -28,12 +28,8 @@ static zend_class_entry *register_class_AMQP_ConnectionPool(void)
 	zend_class_entry ce, *class_entry;
 
 	INIT_NS_CLASS_ENTRY(ce, "AMQP", "ConnectionPool", class_AMQP_ConnectionPool_methods);
-#if (PHP_VERSION_ID >= 80400)
-	class_entry = zend_register_internal_class_with_flags(&ce, NULL, ZEND_ACC_FINAL);
-#else
 	class_entry = zend_register_internal_class_ex(&ce, NULL);
 	class_entry->ce_flags |= ZEND_ACC_FINAL;
-#endif
 
 	return class_entry;
 }

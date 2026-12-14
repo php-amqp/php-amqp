@@ -96,13 +96,14 @@ pamqp-stubs-format
 
 ### Generating C declarations
 
-Edit the published PHP signatures in `stubs/` and run `infra/tools/pamqp-arginfo` from the repository root.
-Commit the updated headers in `generated/`. Building the extension uses the committed headers directly.
+Run `composer install` and `phpize` in the repository root before generating headers. The development
+containers run `phpize` as part of `pamqp-build`. Repeat `phpize` when switching PHP versions.
 
-The tool prepares temporary stubs in `build/arginfo/stubs/` and runs PHP core's `gen_stub.php`. It resolves
-imports and keeps the original PHPDoc and static analysis types in the published files. The first run uses
-`curl` and `tar` to cache the pinned generator and PHP-Parser in `build/arginfo/`. It reuses the generator
-from `phpize` when the checksum matches. Use PHP with `tokenizer` enabled.
+Edit the published signatures in `stubs/`, run `infra/tools/pamqp-arginfo` and commit the updated headers
+in `generated/`. The tool resolves imports and prepares temporary stubs in `build/arginfo/stubs/`, keeping
+the original PHPDoc and static analysis types in the published files. It uses PHP core’s `build/gen_stub.php`
+from `phpize` with Composer’s development dependency `nikic/php-parser`. Generation works offline after setup.
+Building the extension from the committed headers does not require Composer.
 
 Each class with its own argument metadata has an entry in `infra/tools/pamqp-arginfo`. The flag enums share
 the `Flag` interface signature and the flag sets share the `QueueFlagSet` method table. The generator also

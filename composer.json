@@ -25,7 +25,8 @@
     "ext-dom": "*",
     "ext-simplexml": "*",
     "symplify/easy-coding-standard": "13.3.26",
-    "slevomat/coding-standard": "8.32.0"
+    "slevomat/coding-standard": "8.32.0",
+    "nikic/php-parser": "5.6.1"
   },
   "config": {
     "allow-plugins": {
