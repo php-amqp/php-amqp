@@ -80,12 +80,12 @@ int le_amqp_connection_resource_persistent;
 static void connection_resource_destructor(amqp_connection_resource *resource, int persistent);
 static void php_amqp_close_connection_from_server(
     amqp_rpc_reply_t reply,
-    char **message,
+    php_amqp_error *error,
     amqp_connection_resource *resource
 );
 static void php_amqp_close_channel_from_server(
     amqp_rpc_reply_t reply,
-    char **message,
+    php_amqp_error *error,
     amqp_connection_resource *resource,
     amqp_channel_t channel_id
 );
@@ -94,7 +94,7 @@ static void php_amqp_close_channel_from_server(
 /* Figure out what's going on connection and handle protocol exceptions, if any */
 int php_amqp_connection_resource_error(
     amqp_rpc_reply_t reply,
-    char **message,
+    php_amqp_error *error,
     amqp_connection_resource *resource,
     amqp_channel_t channel_id
 )
@@ -106,27 +106,27 @@ int php_amqp_connection_resource_error(
             return PHP_AMQP_RESOURCE_RESPONSE_OK;
 
         case AMQP_RESPONSE_NONE:
-            spprintf(message, 0, "Missing RPC reply type.");
+            spprintf(&error->message, 0, "Missing RPC reply type.");
             return PHP_AMQP_RESOURCE_RESPONSE_ERROR;
 
         case AMQP_RESPONSE_LIBRARY_EXCEPTION:
-            spprintf(message, 0, "%s", amqp_error_string2(reply.library_error));
+            spprintf(&error->message, 0, "%s", amqp_error_string2(reply.library_error));
             return PHP_AMQP_RESOURCE_RESPONSE_ERROR;
 
         case AMQP_RESPONSE_SERVER_EXCEPTION:
             switch (reply.reply.id) {
                 case AMQP_CONNECTION_CLOSE_METHOD: {
-                    php_amqp_close_connection_from_server(reply, message, resource);
+                    php_amqp_close_connection_from_server(reply, error, resource);
                     return PHP_AMQP_RESOURCE_RESPONSE_ERROR_CONNECTION_CLOSED;
                 }
                 case AMQP_CHANNEL_CLOSE_METHOD: {
-                    php_amqp_close_channel_from_server(reply, message, resource, channel_id);
+                    php_amqp_close_channel_from_server(reply, error, resource, channel_id);
                     return PHP_AMQP_RESOURCE_RESPONSE_ERROR_CHANNEL_CLOSED;
                 }
             }
         /* Default for the above switch should be handled by the below default. */
         default:
-            spprintf(message, 0, "Unknown server error, method id 0x%08X", reply.reply.id);
+            spprintf(&error->message, 0, "Unknown server error, method id 0x%08X", reply.reply.id);
             return PHP_AMQP_RESOURCE_RESPONSE_ERROR;
     }
 
@@ -135,7 +135,7 @@ int php_amqp_connection_resource_error(
 
 static void php_amqp_close_connection_from_server(
     amqp_rpc_reply_t reply,
-    char **message,
+    php_amqp_error *error,
     amqp_connection_resource *resource
 )
 {
@@ -143,18 +143,18 @@ static void php_amqp_close_connection_from_server(
     int result;
 
     if (!reply.reply.id) {
-        PHP_AMQP_G(error_code) = -1;
+        error->code = -1;
         spprintf(
-            message,
+            &error->message,
             0,
             "Server connection error: " ZEND_LONG_FMT ", message: %s",
-            PHP_AMQP_G(error_code),
+            error->code,
             "unexpected response"
         );
     } else {
-        PHP_AMQP_G(error_code) = m->reply_code;
+        error->code = m->reply_code;
         spprintf(
-            message,
+            &error->message,
             0,
             "Server connection error: %d, message: %.*s",
             m->reply_code,
@@ -189,7 +189,7 @@ static void php_amqp_close_connection_from_server(
 
 static void php_amqp_close_channel_from_server(
     amqp_rpc_reply_t reply,
-    char **message,
+    php_amqp_error *error,
     amqp_connection_resource *resource,
     amqp_channel_t channel_id
 )
@@ -199,18 +199,18 @@ static void php_amqp_close_channel_from_server(
     amqp_channel_close_t *m = (amqp_channel_close_t *) reply.reply.decoded;
 
     if (!reply.reply.id) {
-        PHP_AMQP_G(error_code) = -1;
+        error->code = -1;
         spprintf(
-            message,
+            &error->message,
             0,
             "Server channel error: " ZEND_LONG_FMT ", message: %s",
-            PHP_AMQP_G(error_code),
+            error->code,
             "unexpected response"
         );
     } else {
-        PHP_AMQP_G(error_code) = m->reply_code;
+        error->code = m->reply_code;
         spprintf(
-            message,
+            &error->message,
             0,
             "Server channel error: %d, message: %.*s",
             m->reply_code,
@@ -260,11 +260,14 @@ void php_amqp_handle_server_close(
         reply.library_error = AMQP_STATUS_WRONG_METHOD;
     }
 
-    php_amqp_error(reply, &PHP_AMQP_G(error_message), connection, channel);
-    php_amqp_zend_throw_exception_short(reply, exception_ce);
+    php_amqp_handle_reply_error(reply, connection, channel, exception_ce);
 }
 
-int php_amqp_connection_resource_error_advanced(amqp_rpc_reply_t reply, char **message, amqp_channel_object *channel)
+int php_amqp_connection_resource_error_advanced(
+    amqp_rpc_reply_t reply,
+    php_amqp_error *error,
+    amqp_channel_object *channel
+)
 {
     amqp_frame_t frame;
 
@@ -274,11 +277,7 @@ int php_amqp_connection_resource_error_advanced(amqp_rpc_reply_t reply, char **m
     if (channel->channel_resource->channel_id < 0 ||
         AMQP_STATUS_OK !=
             amqp_simple_wait_frame(channel->channel_resource->connection_resource->connection_state, &frame)) {
-        if (*message != NULL) {
-            efree(*message);
-        }
-
-        spprintf(message, 0, "%s", amqp_error_string2(reply.library_error));
+        spprintf(&error->message, 0, "%s", amqp_error_string2(reply.library_error));
         return PHP_AMQP_RESOURCE_RESPONSE_ERROR;
     }
 
@@ -293,7 +292,7 @@ int php_amqp_connection_resource_error_advanced(amqp_rpc_reply_t reply, char **m
     }
 
     if (channel->channel_resource->channel_id != frame.channel) {
-        return php_amqp_handle_foreign_method(message, channel->channel_resource->connection_resource, &frame);
+        return php_amqp_handle_foreign_method(error, channel->channel_resource->connection_resource, &frame);
     }
 
     if (AMQP_FRAME_METHOD == frame.frame_type) {
@@ -303,34 +302,26 @@ int php_amqp_connection_resource_error_advanced(amqp_rpc_reply_t reply, char **m
 				 * here is a message being confirmed
 				 */
 
-                return php_amqp_handle_basic_ack(message, channel, &frame.payload.method);
+                return php_amqp_handle_basic_ack(channel, &frame.payload.method);
             case AMQP_BASIC_NACK_METHOD:
                 /* if we've turned publisher confirms on, and we've published a message
 				 * here is a message being confirmed
 				 */
 
-                return php_amqp_handle_basic_nack(message, channel, &frame.payload.method);
+                return php_amqp_handle_basic_nack(channel, &frame.payload.method);
             case AMQP_BASIC_RETURN_METHOD:
                 /* if a published message couldn't be routed and the mandatory flag was set
 				 * this is what would be returned. The message then needs to be read.
 				 */
 
-                return php_amqp_handle_basic_return(message, channel, &frame.payload.method);
+                return php_amqp_handle_basic_return(error, channel, &frame.payload.method);
             default:
-                if (*message != NULL) {
-                    efree(*message);
-                }
-
-                spprintf(message, 0, "An unexpected method was received 0x%08X\n", frame.payload.method.id);
+                spprintf(&error->message, 0, "An unexpected method was received 0x%08X\n", frame.payload.method.id);
                 return PHP_AMQP_RESOURCE_RESPONSE_ERROR;
         }
     }
 
-    if (*message != NULL) {
-        efree(*message);
-    }
-
-    spprintf(message, 0, "%s", amqp_error_string2(reply.library_error));
+    spprintf(&error->message, 0, "%s", amqp_error_string2(reply.library_error));
     return PHP_AMQP_RESOURCE_RESPONSE_ERROR;
 }
 
@@ -834,15 +825,9 @@ amqp_connection_resource *connection_resource_constructor(amqp_connection_params
     zend_string_release(std_datetime);
 
     if (AMQP_RESPONSE_NORMAL != res.reply_type) {
-        char *message = NULL, *long_message = NULL;
-
-        php_amqp_connection_resource_error(res, &message, resource, 0);
-
-        spprintf(&long_message, 0, "%s", message);
-        zend_throw_exception(amqp_connection_exception_class_entry, long_message, PHP_AMQP_G(error_code));
-
-        efree(message);
-        efree(long_message);
+        php_amqp_error error = {0};
+        php_amqp_connection_resource_error(res, &error, resource, 0);
+        php_amqp_throw_error(&error, amqp_connection_exception_class_entry);
 
         /* https://www.rabbitmq.com/resources/specs/amqp0-9-1.pdf
 		 *

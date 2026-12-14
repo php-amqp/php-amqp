@@ -1,7 +1,8 @@
 <?php
 /**
  * Minimal AMQP 0-9-1 broker that negotiates channel-max = 1 and answers a Basic.Consume with a Basic.Deliver on the
- * frame channel given as first argument. Prints the port it listens on to STDOUT.
+ * frame channel given as first argument. Pass "close-on-login" to drop the socket during the handshake.
+ * Prints the port it listens on to STDOUT.
  *
  * Optional arguments: the channel-max to negotiate, and a comma-separated list of channel ids whose Channel.Close is
  * answered with a Channel.Close from the broker instead of a Channel.Close-Ok, so the client never sees its close
@@ -80,6 +81,9 @@ while (true) {
 
     switch ([$ids['class'], $ids['method']]) {
         case [10, 11]: // Connection.Start-Ok -> Connection.Tune with the channel-max, no heartbeat
+            if ($argv[1] === 'close-on-login') {
+                exit(0);
+            }
             method($client, 0, 10, 30, pack('nNn', $channelMax, 131072, 0));
             break;
         case [10, 40]: // Connection.Open

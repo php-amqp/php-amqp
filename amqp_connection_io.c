@@ -272,14 +272,7 @@ static PHP_METHOD(amqp_connection_io_class, sendHeartbeat)
         res.reply_type = AMQP_RESPONSE_LIBRARY_EXCEPTION;
         res.library_error = status;
 
-        php_amqp_error(res, &PHP_AMQP_G(error_message), connection->connection_resource, NULL);
-
-        php_amqp_zend_throw_exception(
-            res,
-            amqp_connection_exception_class_entry,
-            PHP_AMQP_G(error_message),
-            PHP_AMQP_G(error_code)
-        );
+        php_amqp_handle_reply_error(res, connection->connection_resource, NULL, amqp_connection_exception_class_entry);
         return;
     }
 }
