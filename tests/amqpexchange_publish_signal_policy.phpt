@@ -6,6 +6,8 @@ if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable is not set";
 elseif (!function_exists("pcntl_sigprocmask") || !function_exists("pcntl_signal_get_handler")) print "skip pcntl required";
 ?>
+--INI--
+amqp.deprecate_aliases=0
 --FILE--
 <?php
 $cnn = new AMQPConnection(['host' => getenv('PHP_AMQP_HOST')]);

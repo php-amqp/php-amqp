@@ -4,6 +4,8 @@ AMQPQueue::consume() rejects deliveries on channels outside the negotiated range
 <?php
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 ?>
+--INI--
+amqp.deprecate_aliases=0
 --FILE--
 <?php
 // Channel 0 always reaches the extension's check, librabbitmq >= 0.18 already rejects ids above channel-max itself

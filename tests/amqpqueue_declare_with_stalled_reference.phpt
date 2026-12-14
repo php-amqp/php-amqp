@@ -4,6 +4,8 @@ AMQPQueue - declare with stalled reference
 <?php
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 ?>
+--INI--
+amqp.deprecate_aliases=0
 --FILE--
 <?php
 class ConnectionMock extends  AMQPConnection {

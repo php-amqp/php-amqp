@@ -6,6 +6,8 @@ if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable is not set";
 elseif (getenv("SKIP_SLOW_TESTS")) print "skip slow test and SKIP_SLOW_TESTS is set";
 ?>
+--INI--
+amqp.deprecate_aliases=0
 --FILE--
 <?php
 $time = microtime(true);

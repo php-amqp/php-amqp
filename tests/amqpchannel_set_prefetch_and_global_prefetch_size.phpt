@@ -21,6 +21,8 @@ if (!extension_loaded("amqp")) {
     }
 }
 ?>
+--INI--
+amqp.deprecate_aliases=0
 --FILE--
 <?php
 $cnn = new AMQPConnection();

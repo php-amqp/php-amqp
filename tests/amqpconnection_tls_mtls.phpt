@@ -8,6 +8,8 @@ elseif (!file_exists(__DIR__ . "/../infra/tls/certificates/testca/cacert.pem")) 
 elseif (!file_exists(__DIR__ . "/../infra/tls/certificates/client/cert.pem")) print "skip client certificate is not available";
 elseif (!file_exists(__DIR__ . "/../infra/tls/certificates/client/key.pem")) print "skip client certificate key is not available";
 ?>
+--INI--
+amqp.deprecate_aliases=0
 --FILE--
 <?php
 $credentials = array(

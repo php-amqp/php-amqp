@@ -21,6 +21,7 @@ if (!extension_loaded("amqp")) {
 }
 ?>
 --INI--
+amqp.deprecate_aliases=0
 amqp.prefetch_size=123
 --FILE--
 <?php

@@ -5,6 +5,8 @@ AMQPConnection::setSaslMethod() rejects values that only match a valid method in
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 elseif (PHP_INT_SIZE < 8) print "skip 64-bit only";
 ?>
+--INI--
+amqp.deprecate_aliases=0
 --FILE--
 <?php
 $cnn = new AMQPConnection();

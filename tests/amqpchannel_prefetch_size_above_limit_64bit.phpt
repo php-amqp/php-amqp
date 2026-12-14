@@ -6,6 +6,8 @@ if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable is not set";
 elseif (PHP_INT_SIZE < 8) print "skip 64-bit only, no 32-bit int exceeds the prefetch size limit";
 ?>
+--INI--
+amqp.deprecate_aliases=0
 --FILE--
 <?php
 $cnn = new AMQPConnection();
