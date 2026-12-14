@@ -10,14 +10,15 @@ use AMQP\Exceptions\ValueException;
 
 foreach (['Int8', 'UInt8', 'Int16', 'UInt16', 'Int32'] as $name) {
     $class = "AMQP\\Values\\$name";
-    echo $name, ': ', var_export($class::MIN, true), ' ', var_export($class::MAX, true), "\n";
+    echo $name, ': ', $class::MIN, ' ', $class::MAX, "\n";
 
     var_dump((new $class($class::MIN))->getValue() === $class::MIN, (new $class($class::MAX))->getValue() === $class::MAX);
+    /* On 32-bit PHP the bounds of Int32 are those of int, so one beyond is a float the int parameter rejects */
     foreach ([$class::MIN - 1, $class::MAX + 1] as $outside) {
         try {
             new $class($outside);
             echo "no exception\n";
-        } catch (ValueException $e) {
+        } catch (ValueException|TypeError $e) {
             echo "rejected\n";
         }
     }
