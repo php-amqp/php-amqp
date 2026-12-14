@@ -353,8 +353,7 @@ amqp_table_t *php_amqp_type_convert_zval_to_amqp_table(zval *php_array, zval *ch
     /* Serialization failed (e.g. maximum depth reached or AMQPValue::toAmqpValue() threw), never send a partial table */
     if (!EG(exception)) {
         amqp_channel_resource *current = PHP_AMQP_GET_CHANNEL_RESOURCE(channel);
-        if (!current || current->generation != generation || !current->is_connected || !current->connection_resource ||
-            !current->connection_resource->is_connected) {
+        if (!php_amqp_channel_is_current(current, generation)) {
             zend_throw_exception(amqp_channel_exception_class_entry, "Channel changed during argument conversion.", 0);
         } else if (php_amqp_connection_resource_is_foreign(current->connection_resource)) {
             zend_throw_exception(

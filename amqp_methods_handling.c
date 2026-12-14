@@ -197,17 +197,6 @@ static int php_amqp_call_callback_with_params(zval params, amqp_callback_bucket 
     return stop || EG(exception) ? PHP_AMQP_RESOURCE_RESPONSE_BREAK : PHP_AMQP_RESOURCE_RESPONSE_OK;
 }
 
-/* Whether a channel resource read again after a callback is still the open one it was before */
-static bool php_amqp_channel_resource_is_current(
-    amqp_channel_resource *channel_resource,
-    amqp_connection_resource *connection_resource,
-    uint64_t generation
-)
-{
-    return channel_resource && channel_resource->generation == generation && channel_resource->is_connected &&
-           channel_resource->connection_resource == connection_resource;
-}
-
 static void php_amqp_enqueue_confirm(
     amqp_channel_resource *channel_resource,
     amqp_method_number_t id,
@@ -258,7 +247,6 @@ void php_amqp_free_pending_confirms(amqp_channel_resource *channel_resource)
 int php_amqp_handle_pending_confirms(amqp_channel_object *channel)
 {
     amqp_channel_resource *channel_resource = channel->channel_resource;
-    amqp_connection_resource *connection_resource = channel_resource->connection_resource;
     uint64_t generation = channel_resource->generation;
     int status = PHP_AMQP_RESOURCE_RESPONSE_OK;
 
@@ -297,8 +285,7 @@ int php_amqp_handle_pending_confirms(amqp_channel_object *channel)
 
         /* The callback may have closed or replaced the channel, leave it to the caller to verify it again */
         channel_resource = channel->channel_resource;
-        if (PHP_AMQP_RESOURCE_RESPONSE_OK != status ||
-            !php_amqp_channel_resource_is_current(channel_resource, connection_resource, generation)) {
+        if (PHP_AMQP_RESOURCE_RESPONSE_OK != status || !php_amqp_channel_can_resume(channel_resource, generation)) {
             break;
         }
     }
@@ -311,7 +298,6 @@ int php_amqp_handle_pending_confirms(amqp_channel_object *channel)
 static int php_amqp_dispatch_foreign_return(php_amqp_error *error, amqp_channel_resource *owner, amqp_method_t *method)
 {
     /* The callback may destroy or replace the owner. Pin its object until we have checked the resource again. */
-    amqp_connection_resource *connection = owner->connection_resource;
     amqp_channel_object *channel = owner->parent;
     uint64_t generation = owner->generation;
     GC_ADDREF(&channel->zo);
@@ -319,8 +305,8 @@ static int php_amqp_dispatch_foreign_return(php_amqp_error *error, amqp_channel_
     int status = php_amqp_handle_basic_return(error, channel, method);
 
     owner = channel->channel_resource;
-    if (php_amqp_channel_resource_is_current(owner, connection, generation)) {
-        php_amqp_maybe_release_buffers_on_channel(connection, owner);
+    if (php_amqp_channel_can_resume(owner, generation)) {
+        php_amqp_maybe_release_buffers_on_channel(owner->connection_resource, owner);
     }
     OBJ_RELEASE(&channel->zo);
 

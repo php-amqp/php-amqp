@@ -184,7 +184,7 @@ static void php_amqp_close_connection_from_server(
     }
 
     /* Prevent finishing AMQP connection in connection resource destructor */
-    resource->is_connected = '\0';
+    resource->state = PHP_AMQP_CONNECTION_FAILED;
 }
 
 static void php_amqp_close_channel_from_server(
@@ -251,7 +251,7 @@ bool php_amqp_connection_lookup_channel(
         return false;
     }
 
-    *owner = connection->slots[id - 1];
+    *owner = connection->slots[id - 1].channel;
     return true;
 }
 
@@ -506,89 +506,86 @@ bool php_amqp_connection_resource_peer_closed(amqp_connection_resource *resource
 
 /* Channel-related functions */
 
-amqp_channel_t php_amqp_connection_resource_get_available_channel_id(amqp_connection_resource *resource)
+bool php_amqp_attach_channel(amqp_connection_resource *connection, amqp_channel_resource *channel)
 {
-    assert(resource != NULL);
-    assert(resource->slots != NULL);
+    if (!php_amqp_connection_is_usable(connection)) {
+        return false;
+    }
 
-    amqp_channel_t i;
-    amqp_channel_t slot;
-    /* Start at the used slots count so a just-freed channel id is not reused right away (see gh50), but wrap
-     * around as slots are freed in any order. Reserved slots count as used and are never handed out */
-    amqp_channel_t start = resource->used_slots < resource->max_slots ? resource->used_slots : 0;
-
-    for (i = 0; i < resource->max_slots; i++) {
-        slot = (amqp_channel_t) ((start + i) % resource->max_slots);
-        if (resource->slots[slot] == 0 && !resource->reserved_slots[slot]) {
-            return (amqp_channel_t) (slot + 1);
+    /* Start at the used count to avoid immediately recycling the most recently freed id (gh50). */
+    for (amqp_channel_t i = 0; i < connection->max_slots; i++) {
+        amqp_channel_t index = (amqp_channel_t) ((connection->used_slots + i) % connection->max_slots);
+        php_amqp_channel_slot *slot = &connection->slots[index];
+        if (slot->state != PHP_AMQP_SLOT_FREE) {
+            continue;
         }
+
+        slot->state = PHP_AMQP_SLOT_ATTACHED;
+        slot->channel = channel;
+        connection->used_slots++;
+        channel->connection_resource = connection;
+        channel->channel_id = (amqp_channel_t) (index + 1);
+        channel->generation = ++PHP_AMQP_G(channel_generation);
+        channel->state = PHP_AMQP_CHANNEL_OPENING;
+        return true;
     }
 
-    return 0;
+    return false;
 }
 
-int php_amqp_connection_resource_register_channel(
-    amqp_connection_resource *resource,
-    amqp_channel_resource *channel_resource,
-    amqp_channel_t channel_id
-)
+static void php_amqp_detach_channel(amqp_channel_resource *channel, php_amqp_slot_state next)
 {
-    assert(resource != NULL);
-    assert(resource->slots != NULL);
-    assert(channel_id > 0 && channel_id <= resource->max_slots);
+    amqp_connection_resource *connection = channel->connection_resource;
+    assert(connection && channel->channel_id > 0 && channel->channel_id <= connection->max_slots);
+    php_amqp_channel_slot *slot = &connection->slots[channel->channel_id - 1];
+    assert(slot->state == PHP_AMQP_SLOT_ATTACHED && slot->channel == channel);
 
-    if (resource->slots[channel_id - 1] != 0 || resource->reserved_slots[channel_id - 1]) {
-        return FAILURE;
-    }
-
-    resource->slots[channel_id - 1] = channel_resource;
-    channel_resource->connection_resource = resource;
-    resource->used_slots++;
-
-    return SUCCESS;
-}
-
-int php_amqp_connection_resource_unregister_channel(amqp_connection_resource *resource, amqp_channel_t channel_id)
-{
-    assert(resource != NULL);
-    assert(resource->slots != NULL);
-    assert(channel_id > 0 && channel_id <= resource->max_slots);
-
-    if (resource->slots[channel_id - 1] != 0) {
-        resource->slots[channel_id - 1]->connection_resource = NULL;
-
-        resource->slots[channel_id - 1] = 0;
-        resource->used_slots--;
-    }
-
-    return SUCCESS;
-}
-
-/* Keep a channel id from being handed out while its channel.close is in flight. The broker may still associate the
- * id with the previous channel, so it stays reserved for the connection's lifetime unless the close is confirmed */
-void php_amqp_connection_resource_reserve_channel(amqp_connection_resource *resource, amqp_channel_t channel_id)
-{
-    assert(resource != NULL);
-    assert(resource->reserved_slots != NULL);
-    assert(channel_id > 0 && channel_id <= resource->max_slots);
-    assert(resource->slots[channel_id - 1] == 0);
-
-    if (!resource->reserved_slots[channel_id - 1]) {
-        resource->reserved_slots[channel_id - 1] = true;
-        resource->used_slots++;
+    channel->connection_resource = NULL;
+    slot->channel = NULL;
+    slot->state = next;
+    if (next == PHP_AMQP_SLOT_FREE) {
+        connection->used_slots--;
     }
 }
 
-void php_amqp_connection_resource_release_channel(amqp_connection_resource *resource, amqp_channel_t channel_id)
+/* A broker close or lost transport needs no channel.close. A crossed close already detached the channel,
+ * so it must not release the reserved id. */
+void php_amqp_invalidate_channel(amqp_channel_resource *channel)
 {
-    assert(resource != NULL);
-    assert(resource->reserved_slots != NULL);
-    assert(channel_id > 0 && channel_id <= resource->max_slots);
-
-    if (resource->reserved_slots[channel_id - 1]) {
-        resource->reserved_slots[channel_id - 1] = false;
-        resource->used_slots--;
+    if (channel->connection_resource) {
+        php_amqp_detach_channel(channel, PHP_AMQP_SLOT_FREE);
     }
+    channel->state = PHP_AMQP_CHANNEL_CLOSED;
+}
+
+amqp_connection_resource *php_amqp_begin_channel_close(amqp_channel_resource *channel)
+{
+    amqp_connection_resource *connection = channel->connection_resource;
+    if (!connection) {
+        return NULL;
+    }
+
+    /* During graceful connection teardown only close handshakes may still use the transport. */
+    if (!php_amqp_channel_is_open(channel) ||
+        (!php_amqp_connection_is_open(connection) && connection->state != PHP_AMQP_CONNECTION_CLOSING) ||
+        php_amqp_connection_resource_is_foreign(connection)) {
+        php_amqp_invalidate_channel(channel);
+        return NULL;
+    }
+
+    /* Detach before the RPC. Its failure can recursively tear down and free the transport. */
+    channel->state = PHP_AMQP_CHANNEL_CLOSING;
+    php_amqp_detach_channel(channel, PHP_AMQP_SLOT_RESERVED);
+    return connection;
+}
+
+void php_amqp_confirm_channel_close(amqp_connection_resource *connection, amqp_channel_resource *channel)
+{
+    php_amqp_channel_slot *slot = &connection->slots[channel->channel_id - 1];
+    assert(channel->state == PHP_AMQP_CHANNEL_CLOSING && slot->state == PHP_AMQP_SLOT_RESERVED);
+    slot->state = PHP_AMQP_SLOT_FREE;
+    connection->used_slots--;
+    channel->state = PHP_AMQP_CHANNEL_CLOSED;
 }
 
 
@@ -610,6 +607,8 @@ amqp_connection_resource *connection_resource_constructor(amqp_connection_params
 
     /* Allocate space for the connection resource */
     resource = (amqp_connection_resource *) pecalloc(1, sizeof(amqp_connection_resource), persistent);
+    resource->state = PHP_AMQP_CONNECTION_OPENING;
+    resource->is_persistent = persistent;
 
 #ifndef PHP_WIN32
     resource->owner_pid = getpid();
@@ -844,11 +843,7 @@ amqp_connection_resource *connection_resource_constructor(amqp_connection_params
     resource->max_slots = (amqp_channel_t) amqp_get_channel_max(resource->connection_state);
     assert(resource->max_slots > 0);
 
-    resource->slots =
-        (amqp_channel_resource **) pecalloc(resource->max_slots + 1, sizeof(amqp_channel_object *), persistent);
-    resource->reserved_slots = (bool *) pecalloc(resource->max_slots, sizeof(bool), persistent);
-
-    resource->is_connected = '\1';
+    resource->slots = pecalloc(resource->max_slots, sizeof(*resource->slots), persistent);
 
     return resource;
 }
@@ -902,6 +897,7 @@ static void connection_resource_destructor(amqp_connection_resource *resource, i
     php_amqp_block_sigpipe(&guard);
 #endif
 
+    php_amqp_prepare_for_disconnect(resource);
     if (resource->parent) {
         resource->parent->connection_resource = NULL;
     }
@@ -909,32 +905,19 @@ static void connection_resource_destructor(amqp_connection_resource *resource, i
     php_amqp_invalidate_streams(resource);
 
     bool destroy_connection = true;
-
 #ifndef PHP_WIN32
     if (php_amqp_connection_resource_is_foreign(resource)) {
-        /* Connection belongs to another process (we are forked child): do not send channel.close/connection.close */
-        resource->is_connected = '\0';
-
-        /* If socket can not be detached, leak connection state rather than write to the shared socket on close */
+        /* If detaching fails, leak the library state rather than write to the parent's socket. */
         destroy_connection = php_amqp_connection_resource_detach_socket(resource);
     }
 #endif
 
-    if (resource->slots) {
-        php_amqp_prepare_for_disconnect(resource);
-
-        pefree(resource->slots, persistent);
-        resource->slots = NULL;
-    }
-
-    if (resource->reserved_slots) {
-        pefree(resource->reserved_slots, persistent);
-        resource->reserved_slots = NULL;
-    }
-
-    /* connection may be closed in case of previous failure */
-    if (resource->is_connected) {
+    if (resource->state == PHP_AMQP_CONNECTION_CLOSING && !php_amqp_connection_resource_is_foreign(resource)) {
         amqp_connection_close(resource->connection_state, AMQP_REPLY_SUCCESS);
+    }
+
+    if (resource->slots) {
+        pefree(resource->slots, persistent);
     }
 
     if (destroy_connection) {
@@ -950,31 +933,18 @@ static void connection_resource_destructor(amqp_connection_resource *resource, i
 
 void php_amqp_prepare_for_disconnect(amqp_connection_resource *resource)
 {
-    if (resource == NULL) {
+    /* Request cleanup can be followed by the transport destructor. Never restart a graceful close. */
+    if (resource->state == PHP_AMQP_CONNECTION_CLOSING || resource->state == PHP_AMQP_CONNECTION_OPENING) {
         return;
     }
+    if (resource->state != PHP_AMQP_CONNECTION_FAILED) {
+        resource->state = PHP_AMQP_CONNECTION_CLOSING;
+    }
 
-    if (resource->slots != NULL) {
-        /* NOTE: when we have persistent connection we do not move channels between php requests
-		 *       due to current php-amqp extension limitation in AMQPChannel where __construct == channel.open AMQP method call
-		 *       and __destruct = channel.close AMQP method call
-		 */
-
-        /* Clean up old memory allocations which are now invalid (new connection) */
-        amqp_channel_t slot;
-
-        for (slot = 0; slot < resource->max_slots; slot++) {
-            if (resource->slots[slot] != 0) {
-                php_amqp_close_channel(resource->slots[slot], 0);
-            }
+    for (amqp_channel_t i = 0; i < resource->max_slots; i++) {
+        amqp_channel_resource *channel = resource->slots[i].channel;
+        if (channel) {
+            php_amqp_close_channel(channel, false);
         }
     }
-
-    /* If it's persistent connection do not destroy connection resource (this keep connection alive) */
-    if (resource->is_persistent) {
-        /* Cleanup buffers to reduce memory usage in idle mode */
-        amqp_maybe_release_buffers(resource->connection_state);
-    }
-
-    return;
 }

@@ -774,7 +774,7 @@ static void php_amqp_queue_consume(
         /* The consume callback below runs userland code that may close the channel
          * (clearing connection_resource); bail before dereferencing it again. */
         channel_resource = PHP_AMQP_GET_CHANNEL_RESOURCE(channel_zv);
-        if (!channel_resource || channel_resource->generation != generation || !channel_resource->connection_resource) {
+        if (!php_amqp_channel_is_current(channel_resource, generation)) {
             zend_throw_exception(
                 amqp_queue_exception_class_entry,
                 "Channel was disconnected during the consume callback.",
@@ -835,9 +835,7 @@ static void php_amqp_queue_consume(
                 );
             }
 
-            /* Mark connection resource as closed to prevent sending any further requests */
-            channel_resource->connection_resource->is_connected = '\0';
-            php_amqp_disconnect_force(channel_resource->connection_resource);
+            php_amqp_fail_connection(channel_resource->connection_resource);
             php_amqp_throw_reply_error(res, &error, amqp_queue_exception_class_entry);
             php_amqp_maybe_release_buffers_on_channel(channel_resource->connection_resource, channel_resource);
 
@@ -859,8 +857,7 @@ static void php_amqp_queue_consume(
             amqp_destroy_envelope(&envelope);
 
             /* Broker violated the protocol, the connection cannot be trusted anymore */
-            channel_resource->connection_resource->is_connected = '\0';
-            php_amqp_disconnect_force(channel_resource->connection_resource);
+            php_amqp_fail_connection(channel_resource->connection_resource);
             php_amqp_maybe_release_buffers_on_channel(channel_resource->connection_resource, channel_resource);
 
             RETURN_THROWS();

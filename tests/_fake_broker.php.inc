@@ -2,6 +2,7 @@
 /**
  * Minimal AMQP 0-9-1 broker that negotiates channel-max = 1 and answers a Basic.Consume with a Basic.Deliver on the
  * frame channel given as first argument. Pass "close-on-login" to drop the socket during the handshake.
+ * Pass "drop-on-close" to drop the transport during the first Channel.Close.
  * Pass "mixed-frames" with channel-max = 2 to interleave publisher frames before the delivery on channel 1.
  * Prints the port it listens on to STDOUT.
  *
@@ -104,6 +105,9 @@ while (true) {
             method($client, $channel, 20, 11, longstr(''));
             break;
         case [20, 40]: // Channel.Close
+            if ($argv[1] === 'drop-on-close') {
+                exit(0);
+            }
             if (in_array($channel, $crossedCloses, true)) {
                 method($client, $channel, 20, 40, pack('n', 406) . shortstr('PRECONDITION_FAILED - crossed close') . pack('nn', 0, 0));
             } else {

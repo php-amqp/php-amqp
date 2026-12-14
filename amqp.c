@@ -525,23 +525,13 @@ php_amqp_error php_amqp_process_error(
             break;
         case PHP_AMQP_RESOURCE_RESPONSE_ERROR:
         case PHP_AMQP_RESOURCE_RESPONSE_ERROR_CONNECTION_CLOSED:
-            /* Mark connection resource as closed to prevent sending any further requests */
-            connection_resource->is_connected = '\0';
-
-            /* Close connection with all its channels */
-            php_amqp_disconnect_force(connection_resource);
-
+            php_amqp_fail_connection(connection_resource);
             break;
         case PHP_AMQP_RESOURCE_RESPONSE_ERROR_CHANNEL_CLOSED:
-            /* Mark channel as closed to prevent sending channel.close request */
             assert(channel_resource != NULL);
             if (channel_resource) {
-                channel_resource->is_connected = '\0';
-
-                /* Close channel */
-                php_amqp_close_channel(channel_resource, 1);
+                php_amqp_invalidate_channel(channel_resource);
             }
-            /* No more error handling necessary, returning. */
             break;
     }
 

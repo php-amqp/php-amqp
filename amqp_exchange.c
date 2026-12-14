@@ -723,7 +723,7 @@ static void php_amqp_exchange_publish(
 
     channel_resource = PHP_AMQP_GET_CHANNEL_RESOURCE(PHP_AMQP_READ_THIS_PROP("channel"));
     PHP_AMQP_VERIFY_CHANNEL_RESOURCE(channel_resource, "Could not publish to exchange.");
-    if (channel_resource->generation != generation) {
+    if (!php_amqp_channel_is_current(channel_resource, generation)) {
         zend_throw_exception(amqp_channel_exception_class_entry, "Channel changed during property conversion.", 0);
         RETURN_THROWS();
     }

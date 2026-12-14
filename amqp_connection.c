@@ -63,11 +63,6 @@ zend_class_entry *amqp_connection_class_entry;
 
 zend_object_handlers amqp_connection_object_handlers;
 
-/* Connection inherited from parent process after fork() is reported as not connected in child */
-#define PHP_AMQP_IS_CONNECTED_IN_THIS_PROCESS(connection)                                                              \
-    ((connection)->connection_resource && (connection)->connection_resource->is_connected &&                           \
-     !php_amqp_connection_resource_is_foreign((connection)->connection_resource))
-
 #define PHP_AMQP_EXTRACT_CONNECTION_STR(name)                                                                          \
     zdata = NULL;                                                                                                      \
     if (ini_arr && (zdata = zend_hash_str_find(HASH_OF(ini_arr), ZEND_STRL(name))) != NULL) {                          \
@@ -196,10 +191,11 @@ static bool php_amqp_find_idle_persistent_resource(amqp_connection_params *param
             break;
         }
 
-        if (php_amqp_connection_resource_is_foreign(le->ptr)) {
+        amqp_connection_resource *candidate = le->ptr;
+        if (php_amqp_connection_resource_is_foreign(candidate)) {
             /* Persistent connection inherited from parent process must not be reused: drop it locally */
-            if (((amqp_connection_resource *) le->ptr)->resource != NULL) {
-                php_amqp_disconnect_force(le->ptr);
+            if (candidate->state != PHP_AMQP_CONNECTION_IDLE) {
+                php_amqp_disconnect_force(candidate);
             } else {
                 zend_hash_del(&EG(persistent_list), key);
             }
@@ -207,8 +203,8 @@ static bool php_amqp_find_idle_persistent_resource(amqp_connection_params *param
             continue;
         }
 
-        if (((amqp_connection_resource *) le->ptr)->resource != NULL) {
-            if (php_amqp_has_timeouts(le->ptr, params)) {
+        if (candidate->state != PHP_AMQP_CONNECTION_IDLE) {
+            if (php_amqp_has_timeouts(candidate, params)) {
                 zend_throw_exception(
                     amqp_connection_exception_class_entry,
                     "There are already established persistent connection to the same resource.",
@@ -261,48 +257,67 @@ static size_t php_amqp_get_free_persistent_slot(amqp_connection_params *params, 
 
 #undef PHP_AMQP_PERSISTENT_SLOT
 
-static void php_amqp_cleanup_connection_resource(amqp_connection_resource *connection_resource)
+static void php_amqp_release_connection(amqp_connection_resource *connection, bool allow_reuse)
 {
-    if (!connection_resource) {
+    if (!connection ||
+        (connection->state != PHP_AMQP_CONNECTION_OPEN && connection->state != PHP_AMQP_CONNECTION_FAILED)) {
         return;
     }
 
-    zend_resource *resource = connection_resource->resource;
+    assert(connection->resource && connection->parent);
+    zend_resource *handle = connection->resource;
+    php_amqp_prepare_for_disconnect(connection);
+    php_amqp_invalidate_streams(connection);
 
-    php_amqp_invalidate_streams(connection_resource);
+    connection->parent->connection_resource = NULL;
+    connection->parent = NULL;
+    connection->resource = NULL;
 
-    connection_resource->parent->connection_resource = NULL;
-    connection_resource->parent = NULL;
-
-    if (connection_resource->is_dirty) {
-        if (connection_resource->is_persistent) {
+    if (connection->is_persistent) {
+        if (allow_reuse && connection->state == PHP_AMQP_CONNECTION_CLOSING &&
+            !php_amqp_connection_resource_is_foreign(connection)) {
+            amqp_maybe_release_buffers(connection->connection_state);
+            connection->state = PHP_AMQP_CONNECTION_IDLE;
+        } else {
+            /* Removing the persistent entry destroys the transport immediately. */
             zend_hash_apply_with_argument(
                 &EG(persistent_list),
                 (apply_func_arg_t) php_amqp_connection_resource_deleter,
-                (void *) connection_resource
+                (void *) connection
             );
         }
-
-    } else if (connection_resource->is_persistent) {
-        connection_resource->resource = NULL;
     }
 
     /* Every checkout registers a request handle, including persistent transports. */
-    zend_list_delete(resource);
+    zend_list_delete(handle);
 }
 
-void php_amqp_disconnect(amqp_connection_resource *resource)
+void php_amqp_disconnect(amqp_connection_resource *resource) { php_amqp_release_connection(resource, true); }
+
+void php_amqp_disconnect_force(amqp_connection_resource *resource) { php_amqp_release_connection(resource, false); }
+
+void php_amqp_fail_connection(amqp_connection_resource *resource)
 {
-    php_amqp_prepare_for_disconnect(resource);
-    php_amqp_cleanup_connection_resource(resource);
+    /* A channel.close can fail while teardown is draining channels. The outer cleanup still owns the
+     * transport in that case and must finish detaching the other channels before freeing it. */
+    bool closing = resource->state == PHP_AMQP_CONNECTION_CLOSING;
+    resource->state = PHP_AMQP_CONNECTION_FAILED;
+    if (!closing) {
+        php_amqp_disconnect_force(resource);
+    }
 }
 
-
-void php_amqp_disconnect_force(amqp_connection_resource *resource)
+static void php_amqp_checkout_connection(amqp_connection_object *connection, amqp_connection_resource *resource)
 {
-    php_amqp_prepare_for_disconnect(resource);
-    resource->is_dirty = '\1';
-    php_amqp_cleanup_connection_resource(resource);
+    assert(resource->state == PHP_AMQP_CONNECTION_OPENING || resource->state == PHP_AMQP_CONNECTION_IDLE);
+    assert(!resource->parent && !resource->resource);
+    resource->resource = zend_register_resource(
+        resource,
+        resource->is_persistent ? le_amqp_connection_resource_persistent : le_amqp_connection_resource
+    );
+    resource->parent = connection;
+    connection->connection_resource = resource;
+    resource->state = PHP_AMQP_CONNECTION_OPEN;
 }
 
 /**
@@ -330,17 +345,8 @@ int php_amqp_connect_with_params(
         return 0;
     }
 
-    if (connection->connection_resource && php_amqp_connection_resource_is_foreign(connection->connection_resource)) {
-        /* Connection inherited from parent process: release it locally, without any frames sent, and open a new one */
-        php_amqp_disconnect_force(connection->connection_resource);
-    }
-
-    if (connection->connection_resource) {
-        /* Clean up old memory allocations which are now invalid (new connection) */
-        php_amqp_cleanup_connection_resource(connection->connection_resource);
-    }
-
-    assert(connection->connection_resource == NULL);
+    /* A previous checkout (including one inherited after fork) cannot follow the object to a new transport. */
+    php_amqp_disconnect_force(connection->connection_resource);
 
     if (persistent) {
         zend_resource *le = NULL;
@@ -350,14 +356,7 @@ int php_amqp_connect_with_params(
         }
 
         if (le != NULL) {
-            /* Stash the idle connection resource in the connection */
-            connection->connection_resource = le->ptr;
-
-            connection->connection_resource->resource = zend_register_resource(
-                connection->connection_resource,
-                persistent ? le_amqp_connection_resource_persistent : le_amqp_connection_resource
-            );
-            connection->connection_resource->parent = connection;
+            php_amqp_checkout_connection(connection, le->ptr);
 
             /* Set desired timeouts */
             if (php_amqp_set_resource_read_timeout(connection->connection_resource, connection_params->read_timeout) ==
@@ -373,32 +372,18 @@ int php_amqp_connect_with_params(
                 return 0;
             }
 
-            /* Set connection status to connected */
-            connection->connection_resource->is_connected = '\1';
-            connection->connection_resource->is_persistent = persistent;
-
             return 1;
         }
     }
 
-    connection->connection_resource = connection_resource_constructor(connection_params, persistent);
-
-    if (connection->connection_resource == NULL) {
+    amqp_connection_resource *resource = connection_resource_constructor(connection_params, persistent);
+    if (!resource) {
         return 0;
     }
 
-    connection->connection_resource->resource = zend_register_resource(
-        connection->connection_resource,
-        persistent ? le_amqp_connection_resource_persistent : le_amqp_connection_resource
-    );
-    connection->connection_resource->parent = connection;
-
-    /* Set connection status to connected */
-    connection->connection_resource->is_connected = '\1';
+    php_amqp_checkout_connection(connection, resource);
 
     if (persistent) {
-        connection->connection_resource->is_persistent = persistent;
-
         key_len = php_amqp_get_free_persistent_slot(connection_params, &key);
 
         zend_resource new_le;
@@ -957,7 +942,7 @@ static PHP_METHOD(amqp_connection_class, isConnected)
     /* Get the connection object out of the store */
     connection = PHP_AMQP_GET_CONNECTION(getThis());
 
-    RETURN_BOOL(PHP_AMQP_IS_CONNECTED_IN_THIS_PROCESS(connection));
+    RETURN_BOOL(php_amqp_connection_is_usable(connection->connection_resource));
 }
 /* }}} */
 
@@ -973,7 +958,7 @@ static PHP_METHOD(amqp_connection_class, connect)
     /* Get the connection object out of the store */
     connection = PHP_AMQP_GET_CONNECTION(getThis());
 
-    if (PHP_AMQP_IS_CONNECTED_IN_THIS_PROCESS(connection)) {
+    if (php_amqp_connection_is_usable(connection->connection_resource)) {
         if (connection->connection_resource->is_persistent) {
             zend_throw_exception(
                 amqp_connection_exception_class_entry,
@@ -1002,7 +987,7 @@ static PHP_METHOD(amqp_connection_class, pconnect)
     /* Get the connection object out of the store */
     connection = PHP_AMQP_GET_CONNECTION(getThis());
 
-    if (PHP_AMQP_IS_CONNECTED_IN_THIS_PROCESS(connection)) {
+    if (php_amqp_connection_is_usable(connection->connection_resource)) {
 
         assert(connection->connection_resource != NULL);
         if (!connection->connection_resource->is_persistent) {
@@ -1035,7 +1020,7 @@ static PHP_METHOD(amqp_connection_class, pdisconnect)
     /* Get the connection object out of the store */
     connection = PHP_AMQP_GET_CONNECTION(getThis());
 
-    if (!connection->connection_resource || !connection->connection_resource->is_connected) {
+    if (!php_amqp_connection_is_open(connection->connection_resource)) {
         return;
     }
 
@@ -1070,7 +1055,7 @@ static PHP_METHOD(amqp_connection_class, disconnect)
     /* Get the connection object out of the store */
     connection = PHP_AMQP_GET_CONNECTION(getThis());
 
-    if (!connection->connection_resource || !connection->connection_resource->is_connected) {
+    if (!php_amqp_connection_is_open(connection->connection_resource)) {
         return;
     }
 
@@ -1105,7 +1090,7 @@ static PHP_METHOD(amqp_connection_class, reconnect)
     /* Get the connection object out of the store */
     connection = PHP_AMQP_GET_CONNECTION(getThis());
 
-    if (connection->connection_resource && connection->connection_resource->is_connected) {
+    if (php_amqp_connection_is_open(connection->connection_resource)) {
 
         assert(connection->connection_resource != NULL);
 
@@ -1141,7 +1126,7 @@ static PHP_METHOD(amqp_connection_class, preconnect)
     connection = PHP_AMQP_GET_CONNECTION(getThis());
 
 
-    if (connection->connection_resource && connection->connection_resource->is_connected) {
+    if (php_amqp_connection_is_open(connection->connection_resource)) {
 
         assert(connection->connection_resource != NULL);
 
@@ -1409,7 +1394,7 @@ static PHP_METHOD(amqp_connection_class, setTimeout)
 
     zend_update_property_double(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("readTimeout"), read_timeout);
 
-    if (PHP_AMQP_IS_CONNECTED_IN_THIS_PROCESS(connection)) {
+    if (php_amqp_connection_is_usable(connection->connection_resource)) {
         if (php_amqp_set_resource_read_timeout(connection->connection_resource, read_timeout) == 0) {
 
             php_amqp_disconnect_force(connection->connection_resource);
@@ -1457,7 +1442,7 @@ static PHP_METHOD(amqp_connection_class, setReadTimeout)
 
     zend_update_property_double(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("readTimeout"), read_timeout);
 
-    if (PHP_AMQP_IS_CONNECTED_IN_THIS_PROCESS(connection)) {
+    if (php_amqp_connection_is_usable(connection->connection_resource)) {
         if (php_amqp_set_resource_read_timeout(connection->connection_resource, read_timeout) == 0) {
 
             php_amqp_disconnect_force(connection->connection_resource);
@@ -1505,7 +1490,7 @@ static PHP_METHOD(amqp_connection_class, setWriteTimeout)
 
     zend_update_property_double(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("writeTimeout"), write_timeout);
 
-    if (PHP_AMQP_IS_CONNECTED_IN_THIS_PROCESS(connection)) {
+    if (php_amqp_connection_is_usable(connection->connection_resource)) {
         if (php_amqp_set_resource_write_timeout(connection->connection_resource, write_timeout) == 0) {
 
             php_amqp_disconnect_force(connection->connection_resource);
@@ -1561,7 +1546,7 @@ static PHP_METHOD(amqp_connection_class, setRpcTimeout)
     /* Get the connection object out of the store */
     connection = PHP_AMQP_GET_CONNECTION(getThis());
 
-    if (PHP_AMQP_IS_CONNECTED_IN_THIS_PROCESS(connection)) {
+    if (php_amqp_connection_is_usable(connection->connection_resource)) {
         if (php_amqp_set_resource_rpc_timeout(connection->connection_resource, rpc_timeout) == 0) {
 
             php_amqp_disconnect_force(connection->connection_resource);
@@ -1587,7 +1572,7 @@ static PHP_METHOD(amqp_connection_class, getUsedChannels)
     /* Get the connection object out of the store */
     connection = PHP_AMQP_GET_CONNECTION(getThis());
 
-    if (!connection->connection_resource || !connection->connection_resource->is_connected) {
+    if (!php_amqp_connection_is_open(connection->connection_resource)) {
         php_error_docref(NULL, E_WARNING, "Connection is not connected.");
 
         RETURN_LONG(0);
@@ -1609,7 +1594,7 @@ PHP_METHOD(amqp_connection_class, getMaxChannels)
     /* Get the connection object out of the store */
     connection = PHP_AMQP_GET_CONNECTION(getThis());
 
-    if (connection->connection_resource && connection->connection_resource->is_connected) {
+    if (php_amqp_connection_is_open(connection->connection_resource)) {
         RETURN_LONG(connection->connection_resource->max_slots);
     }
 
@@ -1629,7 +1614,7 @@ static PHP_METHOD(amqp_connection_class, getMaxFrameSize)
     /* Get the connection object out of the store */
     connection = PHP_AMQP_GET_CONNECTION(getThis());
 
-    if (connection->connection_resource && connection->connection_resource->is_connected) {
+    if (php_amqp_connection_is_open(connection->connection_resource)) {
         RETURN_LONG(amqp_get_frame_max(connection->connection_resource->connection_state));
     }
 
@@ -1649,7 +1634,7 @@ static PHP_METHOD(amqp_connection_class, getHeartbeatInterval)
     /* Get the connection object out of the store */
     connection = PHP_AMQP_GET_CONNECTION(getThis());
 
-    if (connection->connection_resource != NULL && connection->connection_resource->is_connected != '\0') {
+    if (php_amqp_connection_is_open(connection->connection_resource)) {
         RETURN_LONG(amqp_get_heartbeat(connection->connection_resource->connection_state));
     }
 
