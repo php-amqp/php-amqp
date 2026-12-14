@@ -13,6 +13,6 @@ $cnn->setTimeout(0);
 $cnn->getTimeout();
 ?>
 --EXPECTF--
-%s: AMQPConnection::setTimeout(): AMQPConnection::setTimeout($timeout) method is deprecated; use AMQPConnection::setReadTimeout($timeout) instead in %s on line 3
+Deprecated: Method AMQPConnection::setTimeout() is deprecated%S in %s on line 3
 
-%s: AMQPConnection::getTimeout(): AMQPConnection::getTimeout() method is deprecated; use AMQPConnection::getReadTimeout() instead in %s on line 4
+Deprecated: Method AMQPConnection::getTimeout() is deprecated%S in %s on line 4

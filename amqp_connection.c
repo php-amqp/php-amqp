@@ -28,6 +28,7 @@
 
 #include "php.h"
 #include "php_ini.h"
+#include "zend_attributes.h"
 #include "zend_exceptions.h"
 #include "zend_interfaces.h"
 
@@ -55,8 +56,10 @@
 #include "amqp_channel.h"
 #include "amqp_connection_resource.h"
 #include "amqp_connection.h"
+#include "amqp_connection_info.h"
 #include "amqp_connection_pool.h"
 #include "amqp_connection_io.h"
+#include "amqp_deprecated_aliases.h"
 
 zend_class_entry *amqp_connection_class_entry;
 #define this_ce amqp_connection_class_entry
@@ -1351,12 +1354,6 @@ static PHP_METHOD(amqp_connection_class, setVhost)
 get the timeout */
 static PHP_METHOD(amqp_connection_class, getTimeout)
 {
-    php_error_docref(
-        NULL,
-        E_DEPRECATED,
-        "AMQPConnection::getTimeout() method is deprecated; use AMQPConnection::getReadTimeout() instead"
-    );
-
     zval rv;
     PHP_AMQP_NOPARAMS()
     PHP_AMQP_RETURN_THIS_PROP("readTimeout");
@@ -1370,13 +1367,6 @@ static PHP_METHOD(amqp_connection_class, setTimeout)
 {
     amqp_connection_object *connection;
     double read_timeout;
-
-    php_error_docref(
-        NULL,
-        E_DEPRECATED,
-        "AMQPConnection::setTimeout($timeout) method is deprecated; use AMQPConnection::setReadTimeout($timeout) "
-        "instead"
-    );
 
     /* Get the timeout from the method params */
     if (zend_parse_parameters(ZEND_NUM_ARGS(), "d", &read_timeout) == FAILURE) {
@@ -1882,8 +1872,8 @@ static const zend_function_entry amqp_connection_class_functions[] = {
     PHP_ME(amqp_connection_class, setPort, arginfo_class_AMQPConnection_setPort, ZEND_ACC_PUBLIC)
     PHP_ME(amqp_connection_class, getVhost, arginfo_class_AMQPConnection_getVhost, ZEND_ACC_PUBLIC)
     PHP_ME(amqp_connection_class, setVhost, arginfo_class_AMQPConnection_setVhost, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_connection_class, getTimeout, arginfo_class_AMQPConnection_getTimeout, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_connection_class, setTimeout, arginfo_class_AMQPConnection_setTimeout, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_connection_class, getTimeout, arginfo_class_AMQPConnection_getTimeout, ZEND_ACC_PUBLIC | ZEND_ACC_DEPRECATED)
+    PHP_ME(amqp_connection_class, setTimeout, arginfo_class_AMQPConnection_setTimeout, ZEND_ACC_PUBLIC | ZEND_ACC_DEPRECATED)
     PHP_ME(amqp_connection_class, getReadTimeout, arginfo_class_AMQPConnection_getReadTimeout, ZEND_ACC_PUBLIC)
     PHP_ME(amqp_connection_class, setReadTimeout, arginfo_class_AMQPConnection_setReadTimeout, ZEND_ACC_PUBLIC)
     PHP_ME(amqp_connection_class, getWriteTimeout, arginfo_class_AMQPConnection_getWriteTimeout, ZEND_ACC_PUBLIC)
@@ -1915,6 +1905,18 @@ static const zend_function_entry amqp_connection_class_functions[] = {
     ZEND_FE_END
 };
 
+static void php_amqp_deprecate_timeout_method(const char *method, const char *message)
+{
+    zend_function *function = zend_hash_str_find_ptr(&this_ce->function_table, method, strlen(method));
+    ZEND_ASSERT(function != NULL);
+
+    zend_string *name = zend_string_init_interned(ZEND_STRL("Deprecated"), true);
+    zend_attribute *attribute = zend_add_function_attribute(function, name, 1);
+    zend_string_release(name);
+    attribute->args[0].name = ZSTR_KNOWN(ZEND_STR_MESSAGE);
+    ZVAL_STR(&attribute->args[0].value, zend_string_init(message, strlen(message), true));
+}
+
 PHP_MINIT_FUNCTION(amqp_connection)
 {
     zend_class_entry ce;
@@ -1923,6 +1925,12 @@ PHP_MINIT_FUNCTION(amqp_connection)
     ce.create_object = amqp_connection_ctor;
     this_ce = zend_register_internal_class(&ce);
     this_ce->ce_flags |= ZEND_ACC_NOT_SERIALIZABLE;
+    php_amqp_register_deprecated_class("AMQPConnection", amqp_connection_info_class_entry);
+
+    php_amqp_mark_parameter_sensitive(this_ce, "__construct", 0);
+    php_amqp_mark_parameter_sensitive(this_ce, "setpassword", 0);
+    php_amqp_deprecate_timeout_method("gettimeout", "use AMQPConnection::getReadTimeout() instead");
+    php_amqp_deprecate_timeout_method("settimeout", "use AMQPConnection::setReadTimeout($timeout) instead");
 
     PHP_AMQP_DECLARE_TYPED_PROPERTY(this_ce, "login", ZEND_ACC_PRIVATE, IS_STRING, 0);
     PHP_AMQP_DECLARE_TYPED_PROPERTY(this_ce, "password", ZEND_ACC_PRIVATE, IS_STRING, 0);

@@ -89,7 +89,7 @@ class AMQPConnection
      * @param array $credentials Optional array of credential information for
      *                           connecting to the AMQP broker.
      */
-    public function __construct(array $credentials = [])
+    public function __construct(#[SensitiveParameter] array $credentials = [])
     {
     }
 
@@ -257,7 +257,7 @@ class AMQPConnection
      *
      * @throws AMQPConnectionException If password is longer then 32characters.
      */
-    public function setPassword(string $password): void
+    public function setPassword(#[SensitiveParameter] string $password): void
     {
     }
 
@@ -292,6 +292,7 @@ class AMQPConnection
      *
      * @throws AMQPConnectionException If timeout is less than 0.
      */
+    #[Deprecated(message: 'use AMQPConnection::setReadTimeout($timeout) instead')]
     public function setTimeout(float $timeout): void
     {
     }
@@ -302,6 +303,7 @@ class AMQPConnection
      *
      * @deprecated use AMQPConnection::getReadTimeout() instead
      */
+    #[Deprecated(message: 'use AMQPConnection::getReadTimeout() instead')]
     public function getTimeout(): float
     {
     }

@@ -85,7 +85,7 @@ getPort after setter: 1234
 Deprecated: AMQPConnection::__construct(): Parameter 'timeout' is deprecated; use 'read_timeout' instead in %s on line %d
 AMQP\Exceptions\ConnectionException: Parameter 'timeout' must be greater than or equal to zero.
 
-Deprecated: AMQPConnection::setTimeout(): AMQPConnection::setTimeout($timeout) method is deprecated; use AMQPConnection::setReadTimeout($timeout) instead in %s on line %d
+Deprecated: Method AMQPConnection::setTimeout() is deprecated%S in %s on line %d
 AMQP\Exceptions\ConnectionException: Parameter 'timeout' must be greater than or equal to zero.
 AMQP\Exceptions\ConnectionException: Parameter 'read_timeout' must be greater than or equal to zero.
 AMQP\Exceptions\ConnectionException: Parameter 'readTimeout' must be greater than or equal to zero.

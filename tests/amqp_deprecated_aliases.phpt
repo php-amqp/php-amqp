@@ -44,7 +44,7 @@ echo "---\n";
 eval($namespaced);
 echo "---\n";
 ini_set('amqp.deprecate_aliases', '0');
-eval('new AMQPDecimal(1, 2);');
+eval('new AMQPDecimal(1, 2); new AMQPConnection();');
 echo "done\n";
 ?>
 --EXPECTF--
@@ -65,6 +65,8 @@ Deprecated: Class AMQPDecimal is deprecated, use AMQP\Values\Decimal instead in 
 Deprecated: Class AMQPTimestamp is deprecated, use AMQP\Values\Timestamp instead in %s : eval()'d code on line 14
 
 Deprecated: Class AMQPValue is deprecated, use AMQP\Values\Value instead in %s : eval()'d code on line 15
+
+Deprecated: Class AMQPConnection is deprecated, use AMQP\ConnectionInfo instead in %s : eval()'d code on line 18
 ---
 
 Deprecated: Class AMQPEnvelopeException is deprecated, use AMQP\Exceptions\EnvelopeException instead in %s : eval()'d code on line 3

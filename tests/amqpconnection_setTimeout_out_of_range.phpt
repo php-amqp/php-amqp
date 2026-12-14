@@ -18,6 +18,6 @@ try {
 }
 ?>
 --EXPECTF--
-%s: AMQPConnection::setTimeout(): AMQPConnection::setTimeout($timeout) method is deprecated; use AMQPConnection::setReadTimeout($timeout) instead in %s on line 4
+Deprecated: Method AMQPConnection::setTimeout() is deprecated%S in %s on line 4
 AMQP\Exceptions\ConnectionException
 Parameter 'timeout' must be greater than or equal to zero.

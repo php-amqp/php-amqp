@@ -1198,9 +1198,9 @@ static const zend_function_entry amqp_connection_info_class_functions[] = {
     ZEND_FE_END
 };
 
-static void php_amqp_mark_parameter_sensitive(const char *method, uint32_t offset)
+void php_amqp_mark_parameter_sensitive(zend_class_entry *ce, const char *method, uint32_t offset)
 {
-    zend_function *function = zend_hash_str_find_ptr(&this_ce->function_table, method, strlen(method));
+    zend_function *function = zend_hash_str_find_ptr(&ce->function_table, method, strlen(method));
 
     ZEND_ASSERT(function != NULL);
     zend_add_parameter_attribute(function, offset, ZSTR_KNOWN(ZEND_STR_SENSITIVEPARAMETER), 0);
@@ -1247,9 +1247,9 @@ PHP_MINIT_FUNCTION(amqp_connection_info)
         zend_string_release(name);
     }
 
-    php_amqp_mark_parameter_sensitive("password", 0);
-    php_amqp_mark_parameter_sensitive("parse", 0);
-    php_amqp_mark_parameter_sensitive("create", 0);
+    php_amqp_mark_parameter_sensitive(this_ce, "password", 0);
+    php_amqp_mark_parameter_sensitive(this_ce, "parse", 0);
+    php_amqp_mark_parameter_sensitive(this_ce, "create", 0);
 
     return SUCCESS;
 }
