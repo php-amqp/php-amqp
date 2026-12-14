@@ -141,11 +141,6 @@ static zend_always_inline bool php_amqp_readonly_property_initialized(
             __val                                                                                                      \
         )                                                                                                              \
     }
-/* ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE() with the class name as string literal: clang lexes a namespace separator
- * followed by N or U outside of a string literal as universal character name, e.g. AMQP\\Flags\\NackFlags */
-#define PHP_AMQP_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(pass_by_ref, name, class_name, allow_null, default_value)             \
-    {#name, ZEND_TYPE_INIT_CLASS_CONST(class_name, allow_null, _ZEND_ARG_INFO_FLAGS(pass_by_ref, 0, 0)), default_value},
-
 #define PHP_AMQP_DECLARE_TYPED_PROPERTY_OBJ(class_entry, name, flags, class_name, nullable)                            \
     {                                                                                                                  \
         PHP_AMQP_NULLABLE_DEFAULT_INIT(__val, nullable);                                                               \

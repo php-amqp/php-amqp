@@ -1169,72 +1169,33 @@ error:
 }
 /* }}} */
 
-ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_connection_info_class___construct, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 0)
-ZEND_END_ARG_INFO()
+#include "generated/AMQP_ConnectionInfo_arginfo.h"
 
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_amqp_connection_info_class_create, 0, 0, self, 0)
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, parameters, IS_ARRAY, 0, "[]")
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_amqp_connection_info_class_parse, 0, 1, self, 0)
-    ZEND_ARG_TYPE_INFO(0, connectionString, IS_STRING, 0)
-ZEND_END_ARG_INFO()
-
-#define PHP_AMQP_CONNECTION_INFO_WITHER_ARGINFO(method, type, nullable)                                                \
-    ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_amqp_connection_info_class_##method, 0, 1, self, 0)                 \
-        ZEND_ARG_TYPE_INFO(0, method, type, nullable)                                                                  \
-    ZEND_END_ARG_INFO()
-
-PHP_AMQP_CONNECTION_INFO_WITHER_ARGINFO(host, IS_STRING, 0)
-PHP_AMQP_CONNECTION_INFO_WITHER_ARGINFO(port, IS_LONG, 0)
-PHP_AMQP_CONNECTION_INFO_WITHER_ARGINFO(vhost, IS_STRING, 0)
-PHP_AMQP_CONNECTION_INFO_WITHER_ARGINFO(login, IS_STRING, 0)
-PHP_AMQP_CONNECTION_INFO_WITHER_ARGINFO(password, IS_STRING, 0)
-PHP_AMQP_CONNECTION_INFO_WITHER_ARGINFO(connectTimeout, IS_DOUBLE, 0)
-PHP_AMQP_CONNECTION_INFO_WITHER_ARGINFO(readTimeout, IS_DOUBLE, 0)
-PHP_AMQP_CONNECTION_INFO_WITHER_ARGINFO(writeTimeout, IS_DOUBLE, 0)
-PHP_AMQP_CONNECTION_INFO_WITHER_ARGINFO(rpcTimeout, IS_DOUBLE, 0)
-PHP_AMQP_CONNECTION_INFO_WITHER_ARGINFO(heartbeatInterval, IS_LONG, 0)
-PHP_AMQP_CONNECTION_INFO_WITHER_ARGINFO(maximumFrameSize, IS_LONG, 0)
-PHP_AMQP_CONNECTION_INFO_WITHER_ARGINFO(maximumChannelCount, IS_LONG, 0)
-PHP_AMQP_CONNECTION_INFO_WITHER_ARGINFO(connectionName, IS_STRING, 1)
-PHP_AMQP_CONNECTION_INFO_WITHER_ARGINFO(tlsCaCertificate, IS_STRING, 1)
-PHP_AMQP_CONNECTION_INFO_WITHER_ARGINFO(tlsDefaultCaCertificates, _IS_BOOL, 0)
-PHP_AMQP_CONNECTION_INFO_WITHER_ARGINFO(tlsClientCertificate, IS_STRING, 1)
-PHP_AMQP_CONNECTION_INFO_WITHER_ARGINFO(tlsClientCertificateKey, IS_STRING, 1)
-PHP_AMQP_CONNECTION_INFO_WITHER_ARGINFO(tlsVerification, _IS_BOOL, 0)
-PHP_AMQP_CONNECTION_INFO_WITHER_ARGINFO(persistent, _IS_BOOL, 0)
-
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_amqp_connection_info_class_saslMethod, 0, 1, self, 0)
-    ZEND_ARG_OBJ_INFO(0, saslMethod, AMQP\\SaslMethod, 0)
-ZEND_END_ARG_INFO()
-
-zend_function_entry amqp_connection_info_class_functions[] = {
-    PHP_ME(amqp_connection_info_class, __construct, arginfo_amqp_connection_info_class___construct, ZEND_ACC_PRIVATE)
-    PHP_ME(amqp_connection_info_class, create, arginfo_amqp_connection_info_class_create, ZEND_ACC_PUBLIC | ZEND_ACC_STATIC)
-    PHP_ME(amqp_connection_info_class, parse, arginfo_amqp_connection_info_class_parse, ZEND_ACC_PUBLIC | ZEND_ACC_STATIC)
-    PHP_ME(amqp_connection_info_class, host, arginfo_amqp_connection_info_class_host, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_connection_info_class, port, arginfo_amqp_connection_info_class_port, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_connection_info_class, vhost, arginfo_amqp_connection_info_class_vhost, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_connection_info_class, login, arginfo_amqp_connection_info_class_login, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_connection_info_class, password, arginfo_amqp_connection_info_class_password, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_connection_info_class, connectTimeout, arginfo_amqp_connection_info_class_connectTimeout, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_connection_info_class, readTimeout, arginfo_amqp_connection_info_class_readTimeout, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_connection_info_class, writeTimeout, arginfo_amqp_connection_info_class_writeTimeout, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_connection_info_class, rpcTimeout, arginfo_amqp_connection_info_class_rpcTimeout, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_connection_info_class, heartbeatInterval, arginfo_amqp_connection_info_class_heartbeatInterval, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_connection_info_class, maximumFrameSize, arginfo_amqp_connection_info_class_maximumFrameSize, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_connection_info_class, maximumChannelCount, arginfo_amqp_connection_info_class_maximumChannelCount, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_connection_info_class, connectionName, arginfo_amqp_connection_info_class_connectionName, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_connection_info_class, saslMethod, arginfo_amqp_connection_info_class_saslMethod, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_connection_info_class, tlsCaCertificate, arginfo_amqp_connection_info_class_tlsCaCertificate, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_connection_info_class, tlsDefaultCaCertificates, arginfo_amqp_connection_info_class_tlsDefaultCaCertificates, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_connection_info_class, tlsClientCertificate, arginfo_amqp_connection_info_class_tlsClientCertificate, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_connection_info_class, tlsClientCertificateKey, arginfo_amqp_connection_info_class_tlsClientCertificateKey, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_connection_info_class, tlsVerification, arginfo_amqp_connection_info_class_tlsVerification, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_connection_info_class, persistent, arginfo_amqp_connection_info_class_persistent, ZEND_ACC_PUBLIC)
-
-    {NULL, NULL, NULL}
+static const zend_function_entry amqp_connection_info_class_functions[] = {
+    PHP_ME(amqp_connection_info_class, __construct, arginfo_class_AMQP_ConnectionInfo___construct, ZEND_ACC_PRIVATE)
+    PHP_ME(amqp_connection_info_class, create, arginfo_class_AMQP_ConnectionInfo_create, ZEND_ACC_PUBLIC | ZEND_ACC_STATIC)
+    PHP_ME(amqp_connection_info_class, parse, arginfo_class_AMQP_ConnectionInfo_parse, ZEND_ACC_PUBLIC | ZEND_ACC_STATIC)
+    PHP_ME(amqp_connection_info_class, host, arginfo_class_AMQP_ConnectionInfo_host, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_connection_info_class, port, arginfo_class_AMQP_ConnectionInfo_port, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_connection_info_class, vhost, arginfo_class_AMQP_ConnectionInfo_vhost, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_connection_info_class, login, arginfo_class_AMQP_ConnectionInfo_login, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_connection_info_class, password, arginfo_class_AMQP_ConnectionInfo_password, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_connection_info_class, connectTimeout, arginfo_class_AMQP_ConnectionInfo_connectTimeout, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_connection_info_class, readTimeout, arginfo_class_AMQP_ConnectionInfo_readTimeout, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_connection_info_class, writeTimeout, arginfo_class_AMQP_ConnectionInfo_writeTimeout, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_connection_info_class, rpcTimeout, arginfo_class_AMQP_ConnectionInfo_rpcTimeout, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_connection_info_class, heartbeatInterval, arginfo_class_AMQP_ConnectionInfo_heartbeatInterval, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_connection_info_class, maximumFrameSize, arginfo_class_AMQP_ConnectionInfo_maximumFrameSize, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_connection_info_class, maximumChannelCount, arginfo_class_AMQP_ConnectionInfo_maximumChannelCount, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_connection_info_class, connectionName, arginfo_class_AMQP_ConnectionInfo_connectionName, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_connection_info_class, saslMethod, arginfo_class_AMQP_ConnectionInfo_saslMethod, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_connection_info_class, tlsCaCertificate, arginfo_class_AMQP_ConnectionInfo_tlsCaCertificate, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_connection_info_class, tlsDefaultCaCertificates, arginfo_class_AMQP_ConnectionInfo_tlsDefaultCaCertificates, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_connection_info_class, tlsClientCertificate, arginfo_class_AMQP_ConnectionInfo_tlsClientCertificate, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_connection_info_class, tlsClientCertificateKey, arginfo_class_AMQP_ConnectionInfo_tlsClientCertificateKey, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_connection_info_class, tlsVerification, arginfo_class_AMQP_ConnectionInfo_tlsVerification, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_connection_info_class, persistent, arginfo_class_AMQP_ConnectionInfo_persistent, ZEND_ACC_PUBLIC)
+    ZEND_FE_END
 };
 
 static void php_amqp_mark_parameter_sensitive(const char *method, uint32_t offset)

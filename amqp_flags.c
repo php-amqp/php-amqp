@@ -460,41 +460,29 @@ Flag sets are created by combining flags */
 static PHP_METHOD(amqp_flags_class, __construct) { PHP_AMQP_NOPARAMS() }
 /* }}} */
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_flags_class_has, ZEND_SEND_BY_VAL, 1, _IS_BOOL, 0)
-    ZEND_ARG_OBJ_INFO(0, flag, AMQP\\Flags\\Flag, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_flags_class__construct, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 0)
-ZEND_END_ARG_INFO()
+#include "generated/AMQP_Flags_Flag_arginfo.h"
+#include "generated/AMQP_Flags_QueueFlagSet_arginfo.h"
+#include "generated/AMQP_Flags_Complement_arginfo.h"
 
 static const zend_function_entry amqp_flag_interface_functions[] = {
-    ZEND_ABSTRACT_ME_WITH_FLAGS(
-        amqp_flags_class,
-        has,
-        arginfo_amqp_flags_class_has,
-        ZEND_ACC_PUBLIC | ZEND_ACC_ABSTRACT
-    )
-
-        {NULL, NULL, NULL}
+    PHP_ABSTRACT_ME(amqp_flags_class, has, arginfo_class_AMQP_Flags_Flag_has)
+    ZEND_FE_END
 };
 
 static const zend_function_entry amqp_flag_enum_functions[] = {
-    PHP_ME(amqp_flags_class, has, arginfo_amqp_flags_class_has, ZEND_ACC_PUBLIC)
-
-    {NULL, NULL, NULL}
+    PHP_ME(amqp_flags_class, has, arginfo_class_AMQP_Flags_Flag_has, ZEND_ACC_PUBLIC)
+    ZEND_FE_END
 };
 
 static const zend_function_entry amqp_flag_set_functions[] = {
-    PHP_ME(amqp_flags_class, __construct, arginfo_amqp_flags_class__construct, ZEND_ACC_PRIVATE)
-    PHP_ME(amqp_flags_class, has, arginfo_amqp_flags_class_has, ZEND_ACC_PUBLIC)
-
-    {NULL, NULL, NULL}
+    PHP_ME(amqp_flags_class, __construct, arginfo_class_AMQP_Flags_QueueFlagSet___construct, ZEND_ACC_PRIVATE)
+    PHP_ME(amqp_flags_class, has, arginfo_class_AMQP_Flags_QueueFlagSet_has, ZEND_ACC_PUBLIC)
+    ZEND_FE_END
 };
 
 static const zend_function_entry amqp_flags_complement_functions[] = {
-    PHP_ME(amqp_flags_class, __construct, arginfo_amqp_flags_class__construct, ZEND_ACC_PRIVATE)
-
-    {NULL, NULL, NULL}
+    PHP_ME(amqp_flags_class, __construct, arginfo_class_AMQP_Flags_Complement___construct, ZEND_ACC_PRIVATE)
+    ZEND_FE_END
 };
 
 static void php_amqp_flags_implement_uses(zend_class_entry *ce, uint32_t uses)

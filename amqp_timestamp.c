@@ -278,35 +278,16 @@ static PHP_METHOD(amqp_timestamp_class, __unserialize)
 }
 /* }}} */
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_timestamp_class_serialize, ZEND_SEND_BY_VAL, 0, IS_ARRAY, 0)
-ZEND_END_ARG_INFO()
+#include "generated/AMQP_Values_Timestamp_arginfo.h"
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_timestamp_class_unserialize, ZEND_SEND_BY_VAL, 1, IS_VOID, 0)
-    ZEND_ARG_TYPE_INFO(0, data, IS_ARRAY, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_timestamp_class_construct, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 1)
-    ZEND_ARG_TYPE_MASK(0, timestamp, MAY_BE_LONG | MAY_BE_DOUBLE | MAY_BE_STRING, NULL)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_timestamp_class_getTimestamp, ZEND_SEND_BY_VAL, 0, IS_STRING, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_timestamp_class_toString, ZEND_SEND_BY_VAL, 0, IS_STRING, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_timestamp_class_toAmqpValue, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 0)
-ZEND_END_ARG_INFO()
-
-zend_function_entry amqp_timestamp_class_functions[] = {
-	PHP_ME(amqp_timestamp_class, __construct, 	arginfo_amqp_timestamp_class_construct,	ZEND_ACC_PUBLIC)
-	PHP_ME(amqp_timestamp_class, getTimestamp, 	arginfo_amqp_timestamp_class_getTimestamp,	ZEND_ACC_PUBLIC)
-	PHP_ME(amqp_timestamp_class, __toString, 	arginfo_amqp_timestamp_class_toString,	ZEND_ACC_PUBLIC)
-	PHP_ME(amqp_timestamp_class, toAmqpValue, 	arginfo_amqp_timestamp_class_toAmqpValue,	ZEND_ACC_PUBLIC)
-	PHP_ME(amqp_timestamp_class, __serialize, arginfo_amqp_timestamp_class_serialize, ZEND_ACC_PUBLIC)
-	PHP_ME(amqp_timestamp_class, __unserialize, arginfo_amqp_timestamp_class_unserialize, ZEND_ACC_PUBLIC)
-
-    {NULL, NULL, NULL}
+static const zend_function_entry amqp_timestamp_class_functions[] = {
+    PHP_ME(amqp_timestamp_class, __construct, arginfo_class_AMQP_Values_Timestamp___construct, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_timestamp_class, getTimestamp, arginfo_class_AMQP_Values_Timestamp_getTimestamp, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_timestamp_class, __toString, arginfo_class_AMQP_Values_Timestamp___toString, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_timestamp_class, toAmqpValue, arginfo_class_AMQP_Values_Timestamp_toAmqpValue, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_timestamp_class, __serialize, arginfo_class_AMQP_Values_Timestamp___serialize, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_timestamp_class, __unserialize, arginfo_class_AMQP_Values_Timestamp___unserialize, ZEND_ACC_PUBLIC)
+    ZEND_FE_END
 };
 
 

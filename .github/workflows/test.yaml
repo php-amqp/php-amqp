@@ -94,10 +94,10 @@ jobs:
         env:
           debug: true
 
-      - name: Check generated connection code
+      - name: Check generated C code
         run: |
           ./infra/tools/pamqp-connection-info-withers --check
-          php -n ./infra/tools/pamqp-arginfo --check
+          ./infra/tools/pamqp-arginfo --check
 
       - name: Check stubs
         run: ./infra/tools/pamqp-stubs-lint

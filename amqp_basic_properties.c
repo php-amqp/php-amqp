@@ -421,178 +421,27 @@ static PHP_METHOD(AMQPBasicProperties, __unserialize)
 }
 /* }}} */
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_basic_properties_class_serialize, ZEND_SEND_BY_VAL, 0, IS_ARRAY, 0)
-ZEND_END_ARG_INFO()
+#include "generated/AMQP_BasicProperties_arginfo.h"
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(
-    arginfo_amqp_basic_properties_class_unserialize,
-    ZEND_SEND_BY_VAL,
-    1,
-    IS_VOID,
-    0
-)
-    ZEND_ARG_TYPE_INFO(0, data, IS_ARRAY, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_basic_properties_class__construct, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 0)
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, contentType, IS_STRING, 1, "null")
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, contentEncoding, IS_STRING, 1, "null")
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, headers, IS_ARRAY, 0, "[]")
-    ZEND_ARG_OBJ_TYPE_MASK(0, deliveryMode, AMQP\\DeliveryMode, MAY_BE_LONG, "AMQP\\DeliveryMode::Transient")
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, priority, IS_LONG, 0, "0")
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, correlationId, IS_STRING, 1, "null")
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, replyTo, IS_STRING, 1, "null")
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, expiration, IS_STRING, 1, "null")
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, messageId, IS_STRING, 1, "null")
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, timestamp, IS_LONG, 1, "null")
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, type, IS_STRING, 1, "null")
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, userId, IS_STRING, 1, "null")
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, appId, IS_STRING, 1, "null")
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, clusterId, IS_STRING, 1, "null")
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(
-    arginfo_amqp_basic_properties_class_getContentType,
-    ZEND_SEND_BY_VAL,
-    0,
-    IS_STRING,
-    1
-)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(
-    arginfo_amqp_basic_properties_class_getContentEncoding,
-    ZEND_SEND_BY_VAL,
-    0,
-    IS_STRING,
-    1
-)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(
-    arginfo_amqp_basic_properties_class_getHeaders,
-    ZEND_SEND_BY_VAL,
-    0,
-    IS_ARRAY,
-    0
-)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(
-    arginfo_amqp_basic_properties_class_getDeliveryMode,
-    ZEND_SEND_BY_VAL,
-    0,
-    IS_LONG,
-    0
-)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(
-    arginfo_amqp_basic_properties_class_getPriority,
-    ZEND_SEND_BY_VAL,
-    0,
-    IS_LONG,
-    0
-)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(
-    arginfo_amqp_basic_properties_class_getCorrelationId,
-    ZEND_SEND_BY_VAL,
-    0,
-    IS_STRING,
-    1
-)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(
-    arginfo_amqp_basic_properties_class_getReplyTo,
-    ZEND_SEND_BY_VAL,
-    0,
-    IS_STRING,
-    1
-)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(
-    arginfo_amqp_basic_properties_class_getExpiration,
-    ZEND_SEND_BY_VAL,
-    0,
-    IS_STRING,
-    1
-)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(
-    arginfo_amqp_basic_properties_class_getMessageId,
-    ZEND_SEND_BY_VAL,
-    0,
-    IS_STRING,
-    1
-)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(
-    arginfo_amqp_basic_properties_class_getTimestamp,
-    ZEND_SEND_BY_VAL,
-    0,
-    IS_LONG,
-    1
-)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_basic_properties_class_getType, ZEND_SEND_BY_VAL, 0, IS_STRING, 1)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(
-    arginfo_amqp_basic_properties_class_getUserId,
-    ZEND_SEND_BY_VAL,
-    0,
-    IS_STRING,
-    1
-)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_basic_properties_class_getAppId, ZEND_SEND_BY_VAL, 0, IS_STRING, 1)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(
-    arginfo_amqp_basic_properties_class_getClusterId,
-    ZEND_SEND_BY_VAL,
-    0,
-    IS_STRING,
-    1
-)
-ZEND_END_ARG_INFO()
-
-
-zend_function_entry amqp_basic_properties_class_functions[] = {
-        PHP_ME(AMQPBasicProperties, __construct, arginfo_amqp_basic_properties_class__construct, ZEND_ACC_PUBLIC | ZEND_ACC_CTOR)
-
-        PHP_ME(AMQPBasicProperties, getContentType, arginfo_amqp_basic_properties_class_getContentType, ZEND_ACC_PUBLIC)
-        PHP_ME(AMQPBasicProperties, getContentEncoding, arginfo_amqp_basic_properties_class_getContentEncoding, ZEND_ACC_PUBLIC)
-
-        PHP_ME(AMQPBasicProperties, getHeaders, arginfo_amqp_basic_properties_class_getHeaders, ZEND_ACC_PUBLIC)
-
-        PHP_ME(AMQPBasicProperties, getDeliveryMode, arginfo_amqp_basic_properties_class_getDeliveryMode, ZEND_ACC_PUBLIC)
-        PHP_ME(AMQPBasicProperties, getPriority, arginfo_amqp_basic_properties_class_getPriority, ZEND_ACC_PUBLIC)
-
-        PHP_ME(AMQPBasicProperties, getCorrelationId, arginfo_amqp_basic_properties_class_getCorrelationId, ZEND_ACC_PUBLIC)
-        PHP_ME(AMQPBasicProperties, getReplyTo, arginfo_amqp_basic_properties_class_getReplyTo, ZEND_ACC_PUBLIC)
-        PHP_ME(AMQPBasicProperties, getExpiration, arginfo_amqp_basic_properties_class_getExpiration, ZEND_ACC_PUBLIC)
-        PHP_ME(AMQPBasicProperties, getMessageId, arginfo_amqp_basic_properties_class_getMessageId, ZEND_ACC_PUBLIC)
-
-        PHP_ME(AMQPBasicProperties, getTimestamp, arginfo_amqp_basic_properties_class_getTimestamp, ZEND_ACC_PUBLIC)
-
-        PHP_ME(AMQPBasicProperties, getType, arginfo_amqp_basic_properties_class_getType, ZEND_ACC_PUBLIC)
-        PHP_ME(AMQPBasicProperties, getUserId, arginfo_amqp_basic_properties_class_getUserId, ZEND_ACC_PUBLIC)
-        PHP_ME(AMQPBasicProperties, getAppId, arginfo_amqp_basic_properties_class_getAppId, ZEND_ACC_PUBLIC)
-        PHP_ME(AMQPBasicProperties, getClusterId, arginfo_amqp_basic_properties_class_getClusterId, ZEND_ACC_PUBLIC)
-
-        PHP_ME(AMQPBasicProperties, __serialize, arginfo_amqp_basic_properties_class_serialize, ZEND_ACC_PUBLIC)
-        PHP_ME(AMQPBasicProperties, __unserialize, arginfo_amqp_basic_properties_class_unserialize, ZEND_ACC_PUBLIC)
-
-    {NULL, NULL, NULL}
+static const zend_function_entry amqp_basic_properties_class_functions[] = {
+    PHP_ME(AMQPBasicProperties, __construct, arginfo_class_AMQP_BasicProperties___construct, ZEND_ACC_PUBLIC | ZEND_ACC_CTOR)
+    PHP_ME(AMQPBasicProperties, getContentType, arginfo_class_AMQP_BasicProperties_getContentType, ZEND_ACC_PUBLIC)
+    PHP_ME(AMQPBasicProperties, getContentEncoding, arginfo_class_AMQP_BasicProperties_getContentEncoding, ZEND_ACC_PUBLIC)
+    PHP_ME(AMQPBasicProperties, getHeaders, arginfo_class_AMQP_BasicProperties_getHeaders, ZEND_ACC_PUBLIC)
+    PHP_ME(AMQPBasicProperties, getDeliveryMode, arginfo_class_AMQP_BasicProperties_getDeliveryMode, ZEND_ACC_PUBLIC)
+    PHP_ME(AMQPBasicProperties, getPriority, arginfo_class_AMQP_BasicProperties_getPriority, ZEND_ACC_PUBLIC)
+    PHP_ME(AMQPBasicProperties, getCorrelationId, arginfo_class_AMQP_BasicProperties_getCorrelationId, ZEND_ACC_PUBLIC)
+    PHP_ME(AMQPBasicProperties, getReplyTo, arginfo_class_AMQP_BasicProperties_getReplyTo, ZEND_ACC_PUBLIC)
+    PHP_ME(AMQPBasicProperties, getExpiration, arginfo_class_AMQP_BasicProperties_getExpiration, ZEND_ACC_PUBLIC)
+    PHP_ME(AMQPBasicProperties, getMessageId, arginfo_class_AMQP_BasicProperties_getMessageId, ZEND_ACC_PUBLIC)
+    PHP_ME(AMQPBasicProperties, getTimestamp, arginfo_class_AMQP_BasicProperties_getTimestamp, ZEND_ACC_PUBLIC)
+    PHP_ME(AMQPBasicProperties, getType, arginfo_class_AMQP_BasicProperties_getType, ZEND_ACC_PUBLIC)
+    PHP_ME(AMQPBasicProperties, getUserId, arginfo_class_AMQP_BasicProperties_getUserId, ZEND_ACC_PUBLIC)
+    PHP_ME(AMQPBasicProperties, getAppId, arginfo_class_AMQP_BasicProperties_getAppId, ZEND_ACC_PUBLIC)
+    PHP_ME(AMQPBasicProperties, getClusterId, arginfo_class_AMQP_BasicProperties_getClusterId, ZEND_ACC_PUBLIC)
+    PHP_ME(AMQPBasicProperties, __serialize, arginfo_class_AMQP_BasicProperties___serialize, ZEND_ACC_PUBLIC)
+    PHP_ME(AMQPBasicProperties, __unserialize, arginfo_class_AMQP_BasicProperties___unserialize, ZEND_ACC_PUBLIC)
+    ZEND_FE_END
 };
 
 PHP_MINIT_FUNCTION(amqp_basic_properties)

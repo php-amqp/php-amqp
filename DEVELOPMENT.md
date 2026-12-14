@@ -94,16 +94,22 @@ Run this to format the stubs:
 pamqp-stubs-format
 ```
 
-### Generating connection code
+### Generating C declarations
 
-The published `stubs/AMQP/ConnectionPool.php` defines the signatures and visibility of the pool methods.
-After editing the stub, run `php -n infra/tools/pamqp-arginfo` from the repository root and commit
-`amqp_connection_pool_arginfo.h`. The generator reflects the stub with the extension unloaded. Method bodies,
-object handlers and the restriction on serialization stay in `amqp_connection_pool.c`.
+Edit the published PHP signatures in `stubs/` and run `infra/tools/pamqp-arginfo` from the repository root.
+Commit the updated headers in `generated/`. Building the extension uses the committed headers directly.
 
-This first class uses required object parameters and object or void returns. Extend the generator for other
-signatures before migrating more classes. Rebuild and run `pamqp-stubs-validate` to compare the compiled API
-with the published stubs.
+The tool prepares temporary stubs in `build/arginfo/stubs/` and runs PHP core's `gen_stub.php`. It resolves
+imports and keeps the original PHPDoc and static analysis types in the published files. The first run uses
+`curl` and `tar` to cache the pinned generator and PHP-Parser in `build/arginfo/`. It reuses the generator
+from `phpize` when the checksum matches. Use PHP with `tokenizer` enabled.
+
+Each class with its own argument metadata has an entry in `infra/tools/pamqp-arginfo`. The flag enums share
+the `Flag` interface signature and the flag sets share the `QueueFlagSet` method table. The generator also
+produces the `ConnectionPool` method table and class registration. Other method tables stay in C to preserve
+registration order, shared handlers and aliases.
+
+### Generating ConnectionInfo methods
 
 After changing the field table in `amqp_connection_info.c`, run `infra/tools/pamqp-connection-info-withers`.
 It updates the methods that return a copy with one field changed. Keep one field per line in the table.

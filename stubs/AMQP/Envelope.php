@@ -89,7 +89,7 @@ readonly class Envelope extends BasicProperties
      *
      * @return mixed The contents of the specified header or null if not set.
      */
-    public function getHeader(string $headerName)
+    public function getHeader(string $headerName): mixed
     {
     }
 
