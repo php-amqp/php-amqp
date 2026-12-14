@@ -322,6 +322,17 @@ int php_amqp_connect_with_params(
     char *key = NULL;
     size_t key_len = 0;
 
+    if ((connection_params->cacert || connection_params->default_ca) &&
+        ((connection_params->cert == NULL) != (connection_params->key == NULL))) {
+        zend_throw_exception(
+            amqp_connection_exception_class_entry,
+            connection_params->cert ? "A TLS client certificate requires a private key."
+                                    : "A TLS client private key requires a certificate.",
+            0
+        );
+        return 0;
+    }
+
     if (connection->connection_resource && php_amqp_connection_resource_is_foreign(connection->connection_resource)) {
         /* Connection inherited from parent process: release it locally, without any frames sent, and open a new one */
         php_amqp_disconnect_force(connection->connection_resource);

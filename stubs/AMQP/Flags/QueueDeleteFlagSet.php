@@ -3,7 +3,7 @@
 namespace AMQP\Flags;
 
 /**
- * Several flags combined with |, ^ or &, accepted by every method accepting all of them. Created by combining flags only.
+ * Several flags combined with |, ^ or &, accepted by every method accepting all of them.
  */
 final class QueueDeleteFlagSet implements QueueDeleteFlags
 {
@@ -15,6 +15,21 @@ final class QueueDeleteFlagSet implements QueueDeleteFlags
      * Whether all flags of the given flag are set
      */
     public function has(Flag $flag): bool
+    {
+    }
+
+    /**
+     * @return list<Flag> Constituent flags in declaration order.
+     */
+    public function toArray(): array
+    {
+    }
+
+    public function __serialize(): array
+    {
+    }
+
+    public function __unserialize(array $data): void
     {
     }
 }

@@ -9,8 +9,8 @@ namespace AMQP\Flags;
  *     $flags &= ~Exclusive::Flag;
  *     $flags->has(Durable::Flag);
  *
- * Every combination of flags is a single object, so equal combinations are identical (===). Combining flags no method
- * accepts together throws a TypeError. Only the flags of the extension implement this interface.
+ * Operators share identical combinations within a request. Unserializing a set creates a separate object.
+ * Combining flags no method accepts together throws a TypeError. Only extension flags implement this interface.
  */
 interface Flag
 {
@@ -18,4 +18,9 @@ interface Flag
      * Whether all flags of the given flag are set
      */
     public function has(Flag $flag): bool;
+
+    /**
+     * @return list<Flag> Constituent flags in declaration order.
+     */
+    public function toArray(): array;
 }

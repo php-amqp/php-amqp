@@ -30,6 +30,8 @@ final class ConnectionPool
 
     /**
      * Close the connection, including a persistent one, and remove it from the pool.
+     *
+     * @throws ConnectionException If the connection belongs to another pool.
      */
     public function disconnect(Connection $connection): void
     {

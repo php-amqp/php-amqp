@@ -506,32 +506,38 @@ Closes the connection, including a persistent one, and removes it from the pool 
 static PHP_METHOD(AMQP_ConnectionPool, disconnect)
 {
     zval *connection_zv;
-    zend_object *connection_obj;
+    amqp_connection_object *connection;
     amqp_connection_pool_object *pool;
     zend_string *key;
-    zend_string *found = NULL;
-    zval *connection;
+    zval *existing;
 
     if (zend_parse_parameters(ZEND_NUM_ARGS(), "O", &connection_zv, amqp_pooled_connection_class_entry) == FAILURE) {
         RETURN_THROWS();
     }
 
-    connection_obj = Z_OBJ_P(connection_zv);
+    connection = PHP_AMQP_GET_CONNECTION(connection_zv);
+    if (!connection->pool) {
+        /* A connection can outlive its pool. */
+        php_amqp_pooled_connection_close(connection);
+        return;
+    }
 
     pool = php_amqp_connection_pool_object_fetch(Z_OBJ_P(ZEND_THIS));
-
-    ZEND_HASH_FOREACH_STR_KEY_VAL(&pool->connections, key, connection)
-        if (Z_OBJ_P(connection) == connection_obj) {
-            found = key;
-            break;
-        }
-    ZEND_HASH_FOREACH_END();
-
-    php_amqp_pooled_connection_close(PHP_AMQP_FETCH_CONNECTION(connection_obj));
-
-    if (found) {
-        php_amqp_connection_pool_forget(pool, found);
+    key = php_amqp_connection_info_key(php_amqp_pooled_connection_info(Z_OBJ_P(connection_zv)));
+    existing = zend_hash_find(&pool->connections, key);
+    if (!existing || Z_OBJ_P(existing) != Z_OBJ_P(connection_zv)) {
+        zend_string_release(key);
+        zend_throw_exception(
+            amqp_connection_exception_class_entry,
+            "Could not disconnect. The connection belongs to another pool.",
+            0
+        );
+        RETURN_THROWS();
     }
+
+    php_amqp_pooled_connection_close(connection);
+    php_amqp_connection_pool_forget(pool, key);
+    zend_string_release(key);
 }
 /* }}} */
 

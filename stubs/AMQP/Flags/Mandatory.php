@@ -15,4 +15,11 @@ enum Mandatory implements PublishFlags
     public function has(Flag $flag): bool
     {
     }
+
+    /**
+     * @return list<Flag> Constituent flags in declaration order.
+     */
+    public function toArray(): array
+    {
+    }
 }
