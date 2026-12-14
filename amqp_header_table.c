@@ -1344,129 +1344,50 @@ static PHP_METHOD(amqp_header_table_class, __unserialize)
 }
 /* }}} */
 
-ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_field_value_class_toAmqpValue, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 0)
-ZEND_END_ARG_INFO()
+#include "generated/AMQP_Values_Boolean_arginfo.h"
+#include "generated/AMQP_Values_FieldArray_arginfo.h"
+#include "generated/AMQP_Values_Float32_arginfo.h"
+#include "generated/AMQP_Values_HeaderTable_arginfo.h"
+#include "generated/AMQP_Values_Int8_arginfo.h"
+#include "generated/AMQP_Values_LongString_arginfo.h"
+#include "generated/AMQP_Values_UInt64_arginfo.h"
+#include "generated/AMQP_Values__Void_arginfo.h"
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_field_value_class_serialize, ZEND_SEND_BY_VAL, 0, IS_ARRAY, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_field_value_class_unserialize, ZEND_SEND_BY_VAL, 1, IS_VOID, 0)
-    ZEND_ARG_TYPE_INFO(0, data, IS_ARRAY, 0)
-ZEND_END_ARG_INFO()
-
-#define PHP_AMQP_FIELD_VALUE_ARGINFO(group, type)                                                                      \
-    ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_##group##_class_construct, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 1)             \
-        ZEND_ARG_TYPE_MASK(0, value, type, NULL)                                                                       \
-    ZEND_END_ARG_INFO()                                                                                                \
-                                                                                                                       \
-    ZEND_BEGIN_ARG_WITH_RETURN_TYPE_MASK_EX(arginfo_amqp_##group##_class_getValue, 0, 0, type)                         \
-    ZEND_END_ARG_INFO                                                                                                  \
-    ()
-
-PHP_AMQP_FIELD_VALUE_ARGINFO(boolean, MAY_BE_BOOL)
-PHP_AMQP_FIELD_VALUE_ARGINFO(long, MAY_BE_LONG)
-PHP_AMQP_FIELD_VALUE_ARGINFO(uint64, MAY_BE_LONG | MAY_BE_STRING)
-PHP_AMQP_FIELD_VALUE_ARGINFO(double, MAY_BE_DOUBLE)
-PHP_AMQP_FIELD_VALUE_ARGINFO(string, MAY_BE_STRING)
-
-#define PHP_AMQP_FIELD_VALUE_FUNCTIONS(group)                                                                          \
+// clang-format off
+#define PHP_AMQP_FIELD_VALUE_FUNCTIONS(group, T, getter)                                                               \
     static const zend_function_entry amqp_##group##_class_functions[] = {                                              \
-        PHP_ME(amqp_##group##_class, __construct, arginfo_amqp_##group##_class_construct, ZEND_ACC_PUBLIC) PHP_ME(amqp_field_value_class, getValue, arginfo_amqp_##group##_class_getValue, ZEND_ACC_PUBLIC) PHP_ME(amqp_field_value_class, toAmqpValue, arginfo_amqp_field_value_class_toAmqpValue, ZEND_ACC_PUBLIC) PHP_ME(amqp_field_value_class, __serialize, arginfo_amqp_field_value_class_serialize, ZEND_ACC_PUBLIC) PHP_ME(amqp_field_value_class, __unserialize, arginfo_amqp_field_value_class_unserialize, ZEND_ACC_PUBLIC) {NULL, NULL, NULL} \
+        PHP_ME(amqp_##group##_class, __construct, arginfo_class_AMQP_Values_##T##___construct, ZEND_ACC_PUBLIC)        \
+        PHP_ME(getter, getValue, arginfo_class_AMQP_Values_##T##_getValue, ZEND_ACC_PUBLIC)                            \
+        PHP_ME(amqp_field_value_class, toAmqpValue, arginfo_class_AMQP_Values_##T##_toAmqpValue, ZEND_ACC_PUBLIC)      \
+        PHP_ME(amqp_field_value_class, __serialize, arginfo_class_AMQP_Values_##T##___serialize, ZEND_ACC_PUBLIC)      \
+        PHP_ME(amqp_field_value_class, __unserialize, arginfo_class_AMQP_Values_##T##___unserialize, ZEND_ACC_PUBLIC)  \
+        ZEND_FE_END                                                                                                    \
     };
+// clang-format on
 
-PHP_AMQP_FIELD_VALUE_FUNCTIONS(boolean)
-PHP_AMQP_FIELD_VALUE_FUNCTIONS(long)
-PHP_AMQP_FIELD_VALUE_FUNCTIONS(uint64)
-PHP_AMQP_FIELD_VALUE_FUNCTIONS(double)
-PHP_AMQP_FIELD_VALUE_FUNCTIONS(string)
-
-ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_field_array_class_construct, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 0)
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, values, IS_ARRAY, 0, "[]")
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_field_array_class_getValue, ZEND_SEND_BY_VAL, 0, IS_ARRAY, 0)
-ZEND_END_ARG_INFO()
-
-static const zend_function_entry amqp_field_array_class_functions[] = {
-    PHP_ME(amqp_field_array_class, __construct, arginfo_amqp_field_array_class_construct, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_field_value_class, getValue, arginfo_amqp_field_array_class_getValue, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_field_value_class, toAmqpValue, arginfo_amqp_field_value_class_toAmqpValue, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_field_value_class, __serialize, arginfo_amqp_field_value_class_serialize, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_field_value_class, __unserialize, arginfo_amqp_field_value_class_unserialize, ZEND_ACC_PUBLIC)
-
-    {NULL, NULL, NULL}
-};
-
-ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_void_class_construct, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_MASK_EX(arginfo_amqp_void_class_getValue, 0, 0, MAY_BE_NULL)
-ZEND_END_ARG_INFO
-()
-
-    static const zend_function_entry amqp_void_class_functions[] = {
-    PHP_ME(amqp_void_class, __construct, arginfo_amqp_void_class_construct, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_void_class, getValue, arginfo_amqp_void_class_getValue, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_field_value_class, toAmqpValue, arginfo_amqp_field_value_class_toAmqpValue, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_field_value_class, __serialize, arginfo_amqp_field_value_class_serialize, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_field_value_class, __unserialize, arginfo_amqp_field_value_class_unserialize, ZEND_ACC_PUBLIC)
-
-        {NULL, NULL, NULL}
-};
-
-ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_header_table_class_construct, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 0)
-    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, fields, IS_ARRAY, 0, "[]")
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_header_table_class_has, ZEND_SEND_BY_VAL, 1, _IS_BOOL, 0)
-    ZEND_ARG_TYPE_INFO(0, name, IS_STRING, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_amqp_header_table_class_get, 0, 1, AMQP\\Values\\Value, 1)
-    ZEND_ARG_TYPE_INFO(0, name, IS_STRING, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_amqp_header_table_class_with, 0, 2, AMQP\\Values\\HeaderTable, 0)
-    ZEND_ARG_TYPE_INFO(0, name, IS_STRING, 0)
-    ZEND_ARG_TYPE_INFO(0, value, IS_MIXED, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_amqp_header_table_class_without, 0, 1, AMQP\\Values\\HeaderTable, 0)
-    ZEND_ARG_TYPE_INFO(0, name, IS_STRING, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_header_table_class_getFields, ZEND_SEND_BY_VAL, 0, IS_ARRAY, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_header_table_class_count, ZEND_SEND_BY_VAL, 0, IS_LONG, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_amqp_header_table_class_getIterator, 0, 0, Iterator, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_header_table_class_encode, ZEND_SEND_BY_VAL, 0, IS_STRING, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_amqp_header_table_class_decode, 0, 1, AMQP\\Values\\HeaderTable, 0)
-    ZEND_ARG_TYPE_INFO(0, encoded, IS_STRING, 0)
-ZEND_END_ARG_INFO()
+PHP_AMQP_FIELD_VALUE_FUNCTIONS(boolean, Boolean, amqp_field_value_class)
+PHP_AMQP_FIELD_VALUE_FUNCTIONS(long, Int8, amqp_field_value_class)
+PHP_AMQP_FIELD_VALUE_FUNCTIONS(uint64, UInt64, amqp_field_value_class)
+PHP_AMQP_FIELD_VALUE_FUNCTIONS(double, Float32, amqp_field_value_class)
+PHP_AMQP_FIELD_VALUE_FUNCTIONS(string, LongString, amqp_field_value_class)
+PHP_AMQP_FIELD_VALUE_FUNCTIONS(field_array, FieldArray, amqp_field_value_class)
+PHP_AMQP_FIELD_VALUE_FUNCTIONS(void, _Void, amqp_void_class)
 
 static const zend_function_entry amqp_header_table_class_functions[] = {
-    PHP_ME(amqp_header_table_class, __construct, arginfo_amqp_header_table_class_construct, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_header_table_class, has, arginfo_amqp_header_table_class_has, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_header_table_class, get, arginfo_amqp_header_table_class_get, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_header_table_class, with, arginfo_amqp_header_table_class_with, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_header_table_class, without, arginfo_amqp_header_table_class_without, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_header_table_class, getFields, arginfo_amqp_header_table_class_getFields, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_header_table_class, count, arginfo_amqp_header_table_class_count, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_header_table_class, getIterator, arginfo_amqp_header_table_class_getIterator, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_header_table_class, encode, arginfo_amqp_header_table_class_encode, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_header_table_class, decode, arginfo_amqp_header_table_class_decode, ZEND_ACC_PUBLIC | ZEND_ACC_STATIC)
-    PHP_ME(amqp_header_table_class, toAmqpValue, arginfo_amqp_field_value_class_toAmqpValue, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_header_table_class, __serialize, arginfo_amqp_field_value_class_serialize, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_header_table_class, __unserialize, arginfo_amqp_field_value_class_unserialize, ZEND_ACC_PUBLIC)
-
-    {NULL, NULL, NULL}
+    PHP_ME(amqp_header_table_class, __construct, arginfo_class_AMQP_Values_HeaderTable___construct, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_header_table_class, has, arginfo_class_AMQP_Values_HeaderTable_has, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_header_table_class, get, arginfo_class_AMQP_Values_HeaderTable_get, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_header_table_class, with, arginfo_class_AMQP_Values_HeaderTable_with, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_header_table_class, without, arginfo_class_AMQP_Values_HeaderTable_without, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_header_table_class, getFields, arginfo_class_AMQP_Values_HeaderTable_getFields, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_header_table_class, count, arginfo_class_AMQP_Values_HeaderTable_count, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_header_table_class, getIterator, arginfo_class_AMQP_Values_HeaderTable_getIterator, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_header_table_class, encode, arginfo_class_AMQP_Values_HeaderTable_encode, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_header_table_class, decode, arginfo_class_AMQP_Values_HeaderTable_decode, ZEND_ACC_PUBLIC | ZEND_ACC_STATIC)
+    PHP_ME(amqp_header_table_class, toAmqpValue, arginfo_class_AMQP_Values_HeaderTable_toAmqpValue, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_header_table_class, __serialize, arginfo_class_AMQP_Values_HeaderTable___serialize, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_header_table_class, __unserialize, arginfo_class_AMQP_Values_HeaderTable___unserialize, ZEND_ACC_PUBLIC)
+    ZEND_FE_END
 };
 
 /* A final readonly class in AMQP\Values implementing AMQP\Values\Value. The value property has the given type, none

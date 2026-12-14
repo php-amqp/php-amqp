@@ -4,6 +4,8 @@ Constructing AMQPQueue with AMQPConnection segfaults
 <?php
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 ?>
+--INI--
+amqp.deprecate_aliases=0
 --FILE--
 <?php
 class Amqptest {

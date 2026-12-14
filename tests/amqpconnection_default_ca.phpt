@@ -4,6 +4,8 @@ AMQPConnection default CA getter, setters and constructor parameter
 <?php
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 ?>
+--INI--
+amqp.deprecate_aliases=0
 --FILE--
 <?php
 $cnn = new AMQPConnection();

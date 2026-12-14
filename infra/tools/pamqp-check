@@ -3,6 +3,8 @@
 set -o errexit
 set -o nounset
 
+pamqp-connection-info-withers --check
+pamqp-arginfo --check
 make test
 pamqp-stubs-lint
 pamqp-stubs-validate

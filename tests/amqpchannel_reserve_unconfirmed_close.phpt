@@ -4,6 +4,8 @@ AMQP\Channel - a channel id whose close the broker never confirmed is not handed
 <?php
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 ?>
+--INI--
+amqp.deprecate_aliases=0
 --FILE--
 <?php
 // The broker negotiates channel-max = 3 and answers Channel.Close for channel 1 with its own Channel.Close

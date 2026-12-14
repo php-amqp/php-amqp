@@ -4,6 +4,8 @@ AMQPConnection constructor with write_timeout parameter in $cnntials
 <?php
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 ?>
+--INI--
+amqp.deprecate_aliases=0
 --FILE--
 <?php
 $credentials = array('write_timeout' => 303.303);

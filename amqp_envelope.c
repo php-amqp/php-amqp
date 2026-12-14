@@ -236,58 +236,19 @@ static PHP_METHOD(amqp_envelope_class, hasHeader)
 }
 /* }}} */
 
+#include "generated/AMQP_Envelope_arginfo.h"
 
-/* amqp_envelope_class ARG_INFO definition */
-ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_envelope_class__construct, ZEND_SEND_BY_VAL, ZEND_RETURN_VALUE, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_envelope_class_getBody, ZEND_SEND_BY_VAL, 0, IS_STRING, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_envelope_class_getRoutingKey, ZEND_SEND_BY_VAL, 0, IS_STRING, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_envelope_class_getConsumerTag, ZEND_SEND_BY_VAL, 0, IS_STRING, 1)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_envelope_class_getDeliveryTag, ZEND_SEND_BY_VAL, 0, IS_LONG, 1)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_envelope_class_getExchangeName, ZEND_SEND_BY_VAL, 0, IS_STRING, 1)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_envelope_class_isRedelivery, ZEND_SEND_BY_VAL, 0, _IS_BOOL, 0)
-ZEND_END_ARG_INFO()
-
-#ifdef IS_MIXED
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_envelope_class_getHeader, ZEND_SEND_BY_VAL, 1, IS_MIXED, 1)
-#else
-/* PHP < 8.0 */
-ZEND_BEGIN_ARG_INFO_EX(arginfo_amqp_envelope_class_getHeader, 0, 0, 1)
-#endif
-    ZEND_ARG_TYPE_INFO(0, headerName, IS_STRING, 0)
-ZEND_END_ARG_INFO()
-
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_amqp_envelope_class_hasHeader, ZEND_SEND_BY_VAL, 1, _IS_BOOL, 0)
-    ZEND_ARG_TYPE_INFO(0, headerName, IS_STRING, 0)
-ZEND_END_ARG_INFO()
-
-
-zend_function_entry amqp_envelope_class_functions[] = {
-    PHP_ME(amqp_envelope_class, __construct, arginfo_amqp_envelope_class__construct, ZEND_ACC_PUBLIC | ZEND_ACC_CTOR)
-
-    PHP_ME(amqp_envelope_class, getBody, arginfo_amqp_envelope_class_getBody, ZEND_ACC_PUBLIC)
-
-    PHP_ME(amqp_envelope_class, getRoutingKey, arginfo_amqp_envelope_class_getRoutingKey, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_envelope_class, getConsumerTag, arginfo_amqp_envelope_class_getConsumerTag, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_envelope_class, getDeliveryTag, arginfo_amqp_envelope_class_getDeliveryTag, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_envelope_class, getExchangeName, arginfo_amqp_envelope_class_getExchangeName, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_envelope_class, isRedelivery, arginfo_amqp_envelope_class_isRedelivery, ZEND_ACC_PUBLIC)
-
-    PHP_ME(amqp_envelope_class, getHeader, arginfo_amqp_envelope_class_getHeader, ZEND_ACC_PUBLIC)
-    PHP_ME(amqp_envelope_class, hasHeader, arginfo_amqp_envelope_class_hasHeader, ZEND_ACC_PUBLIC)
-
-    {NULL, NULL, NULL}
+static const zend_function_entry amqp_envelope_class_functions[] = {
+    PHP_ME(amqp_envelope_class, __construct, arginfo_class_AMQP_Envelope___construct, ZEND_ACC_PUBLIC | ZEND_ACC_CTOR)
+    PHP_ME(amqp_envelope_class, getBody, arginfo_class_AMQP_Envelope_getBody, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_envelope_class, getRoutingKey, arginfo_class_AMQP_Envelope_getRoutingKey, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_envelope_class, getConsumerTag, arginfo_class_AMQP_Envelope_getConsumerTag, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_envelope_class, getDeliveryTag, arginfo_class_AMQP_Envelope_getDeliveryTag, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_envelope_class, getExchangeName, arginfo_class_AMQP_Envelope_getExchangeName, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_envelope_class, isRedelivery, arginfo_class_AMQP_Envelope_isRedelivery, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_envelope_class, getHeader, arginfo_class_AMQP_Envelope_getHeader, ZEND_ACC_PUBLIC)
+    PHP_ME(amqp_envelope_class, hasHeader, arginfo_class_AMQP_Envelope_hasHeader, ZEND_ACC_PUBLIC)
+    ZEND_FE_END
 };
 
 

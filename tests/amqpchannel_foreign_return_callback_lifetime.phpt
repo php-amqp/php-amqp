@@ -5,6 +5,8 @@ A return callback dispatched while waiting on another channel may destroy or rep
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable is not set";
 ?>
+--INI--
+amqp.deprecate_aliases=0
 --FILE--
 <?php
 $cnn = new AMQPConnection();

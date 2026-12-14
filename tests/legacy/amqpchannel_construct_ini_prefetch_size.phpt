@@ -8,9 +8,8 @@ if (!extension_loaded("amqp")) {
     print "skip PHP_AMQP_HOST environment variable is not set";
 } else {
     try {
-        $cnn = new AMQPConnection();
-        $cnn->setHost(getenv('PHP_AMQP_HOST'));
-        $cnn->connect();
+        $pool = new AMQP\ConnectionPool();
+        $cnn = $pool->connect(AMQP\ConnectionInfo::create(['host' => getenv('PHP_AMQP_HOST')]));
         $ch = new AMQP\Channel($cnn);
         $ch->setPrefetchSize(123);
     } catch (AMQP\Exceptions\ConnectionException $e) {

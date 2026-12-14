@@ -7,6 +7,8 @@ elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable
 elseif (getenv("SKIP_SLOW_TESTS")) print "skip slow test and SKIP_SLOW_TESTS is set";
 ?>
 <?php //print "skip - WIP"; ?>
+--INI--
+amqp.deprecate_aliases=0
 --FILE--
 <?php
 

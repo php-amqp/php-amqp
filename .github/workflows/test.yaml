@@ -94,6 +94,12 @@ jobs:
         env:
           debug: true
 
+      - name: Check generated C code
+        run: |
+          phpize
+          ./infra/tools/pamqp-connection-info-withers --check
+          ./infra/tools/pamqp-arginfo --check
+
       - name: Check stubs
         run: ./infra/tools/pamqp-stubs-lint
 
@@ -101,7 +107,7 @@ jobs:
         run: ./infra/tools/pamqp-install-librabbitmq master
 
       - name: Build PHP extension
-        run: phpize && ./configure && make
+        run: ./configure && make
 
       - name: Validate stubs
         run: ./infra/tools/pamqp-stubs-validate

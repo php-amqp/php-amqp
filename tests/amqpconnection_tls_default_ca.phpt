@@ -8,6 +8,8 @@ elseif (!getenv("PHP_AMQP_SSL_HOST")) print "skip PHP_AMQP_SSL_HOST environment 
 elseif (!file_exists(__DIR__ . "/../infra/tls/certificates/testca/cacert.pem")) print "skip CA certificate is not available";
 elseif (version_compare(librabbitmq_version(), "0.14.0", "<")) print "skip librabbitmq 0.14.0 or later required";
 ?>
+--INI--
+amqp.deprecate_aliases=0
 --FILE--
 <?php
 // The test CA is not part of the system trust store, so verification against the default CA certificates must fail

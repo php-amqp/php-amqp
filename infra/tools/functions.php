@@ -187,7 +187,7 @@ function updateFiles(): void
 {
     $xml = simplexml_import_dom(packageXml());
     assert($xml !== null);
-    $sourceExpression = '*.[ch]';
+    $sourceExpressions = ['*.[ch]', 'generated/*_arginfo.h'];
     $testsExpression = '*.phpt';
     $stubExpressions = [
         'stubs/*.php',
@@ -197,12 +197,16 @@ function updateFiles(): void
         'stubs/AMQP/Values/*.php',
     ];
 
-    removeFromPackageXmlNodes($xml->contents->dir, $sourceExpression);
+    foreach ($sourceExpressions as $sourceExpression) {
+        removeFromPackageXmlNodes($xml->contents->dir, $sourceExpression);
+    }
     removeFromPackageXmlNodes($xml->contents->dir, $testsExpression);
     foreach ($stubExpressions as $stubExpression) {
         removeFromPackageXmlNodes($xml->contents->dir, $stubExpression);
     }
-    addFilesToPackageXml($xml->contents->dir, $sourceExpression, 'src');
+    foreach ($sourceExpressions as $sourceExpression) {
+        addFilesToPackageXml($xml->contents->dir, $sourceExpression, 'src');
+    }
     addFilesToPackageXml($xml->contents->dir, 'tests/' . $testsExpression, 'test');
     foreach ($stubExpressions as $stubExpression) {
         addFilesToPackageXml($xml->contents->dir, $stubExpression, 'doc');

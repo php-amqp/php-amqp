@@ -4,6 +4,8 @@ TLS, SASL and timeout configuration reject ambiguous or unrepresentable values
 <?php
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 ?>
+--INI--
+amqp.deprecate_aliases=0
 --FILE--
 <?php
 foreach (['true', 'OFF', 'Yes', '0', true, false] as $v) {

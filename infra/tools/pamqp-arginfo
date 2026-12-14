@@ -1,0 +1,168 @@
+#!/usr/bin/env php
+<?php
+
+use PhpParser\Comment\Doc;
+use PhpParser\Node;
+use PhpParser\NodeFinder;
+use PhpParser\NodeTraverser;
+use PhpParser\NodeVisitor\NameResolver;
+use PhpParser\ParserFactory;
+use PhpParser\PhpVersion;
+use PhpParser\PrettyPrinter\Standard;
+
+const ROOT = __DIR__ . '/../..';
+const BUILD = ROOT . '/build/arginfo';
+const GENERATOR = ROOT . '/build/gen_stub.php';
+
+function prepareGenerator(): void
+{
+    if (!is_file(GENERATOR)) {
+        throw new RuntimeException('Run phpize to install build/gen_stub.php');
+    }
+    if (!is_dir(BUILD . '/stubs')) {
+        mkdir(BUILD . '/stubs', 0777, true);
+    }
+
+    // gen_stub.php scans the current directory when loaded without arguments.
+    // Load it here, away from any generated *.stub.php files.
+    $cwd = getcwd();
+    chdir(__DIR__);
+    $argv = [];
+    require GENERATOR;
+    chdir($cwd);
+    initPhpParser();
+}
+
+// gen_stub.php expects resolved names and a restricted PHPDoc dialect. Work on
+// a temporary syntax tree so the published stubs retain their documentation.
+function coreStub(string $path): string
+{
+    $parser = (new ParserFactory())->createForNewestSupportedVersion();
+    $nodes = $parser->parse(file_get_contents(ROOT . "/stubs/$path.php"));
+    $traverser = new NodeTraverser();
+    $traverser->addVisitor(new NameResolver());
+    $class = (new NodeFinder())->findFirstInstanceOf($traverser->traverse($nodes), Node\Stmt\ClassLike::class);
+    if (!$class || $class->namespacedName->toString() !== str_replace('/', '\\', $path)) {
+        throw new RuntimeException("Expected a declaration for $path");
+    }
+
+    $class->setAttribute('comments', []);
+    $class->stmts = $class->getMethods();
+    foreach ($class->stmts as $method) {
+        $tags = [];
+        foreach ($method->params as $param) {
+            if ($param->default instanceof Node\Scalar\String_ && $param->default->value === '') {
+                $param->default->setAttribute('kind', Node\Scalar\String_::KIND_DOUBLE_QUOTED);
+            }
+            if (!$param->type) {
+                $tags[] = '@param mixed $' . $param->var->name;
+            }
+        }
+        if (!$method->returnType && $method->name->toString() !== '__construct') {
+            $tags[] = '@return mixed';
+        }
+        if ($method->returnType instanceof Node\Name && $method->returnType->toString() === 'self') {
+            // ConnectionInfo reflects literal self. HeaderTable reflects its full class name.
+            $method->returnType = new Node\Name\FullyQualified(
+                $path === 'AMQP/ConnectionInfo' ? 'PHP_AMQP_SELF' : $class->namespacedName->toString()
+            );
+        }
+        $method->setAttribute('comments', $tags ? [new Doc("/**\n * " . implode("\n * ", $tags) . "\n */")] : []);
+    }
+
+    $code = "<?php\n";
+    if ($path === 'AMQP/ConnectionPool') {
+        $code .= "/**\n * @generate-class-entries static\n * @generate-legacy-arginfo 80300\n */\n";
+    }
+    if (str_contains($path, '/')) {
+        $code .= 'namespace ' . str_replace('/', '\\', dirname($path)) . ";\n";
+    }
+
+    // Target PHP 8 so PHP-Parser versions agree on inline parameter attributes.
+    $printer = new Standard(['phpVersion' => PhpVersion::fromString('8.3')]);
+
+    return $code . $printer->prettyPrint([$class]) . "\n";
+}
+
+prepareGenerator();
+$paths = [
+    'AMQP/BasicProperties',
+    'AMQP/Channel',
+    'AMQP/Connection',
+    'AMQP/ConnectionIO',
+    'AMQP/ConnectionInfo',
+    'AMQP/ConnectionPool',
+    'AMQP/Envelope',
+    'AMQP/Exceptions/EnvelopeException',
+    'AMQP/Exchange',
+    // Flag enums use the interface signature. All flag sets share one method table.
+    'AMQP/Flags/Flag',
+    'AMQP/Flags/QueueFlagSet',
+    'AMQP/Flags/Complement',
+    'AMQP/Queue',
+    'AMQP/Values/Boolean',
+    'AMQP/Values/Decimal',
+    'AMQP/Values/FieldArray',
+    'AMQP/Values/Float32', // Also Float64.
+    'AMQP/Values/HeaderTable',
+    'AMQP/Values/Int8', // All integer fields except UInt64.
+    'AMQP/Values/LongString', // Also Bytes.
+    'AMQP/Values/Timestamp',
+    'AMQP/Values/UInt64',
+    'AMQP/Values/Value',
+    'AMQP/Values/_Void',
+    'AMQPConnection',
+    'AMQPExchange',
+    'AMQPQueue',
+];
+
+$context = new Context();
+$context->forceParse = true;
+$context->forceRegeneration = true;
+foreach ($paths as $path) {
+    $name = str_replace('/', '_', $path);
+    $stub = coreStub($path);
+    $file = BUILD . "/stubs/$name.stub.php";
+    if (file_put_contents($file, $stub) !== strlen($stub)) {
+        throw new RuntimeException("Cannot prepare $path");
+    }
+    processStubFile($file, $context);
+}
+
+$check = in_array('--check', $argv, true);
+$stale = false;
+if (!$check && !is_dir(ROOT . '/generated')) {
+    mkdir(ROOT . '/generated');
+}
+foreach ($paths as $path) {
+    $class = str_replace('/', '_', $path);
+    $name = $class . '_arginfo.h';
+    $target = ROOT . "/generated/$name";
+    $code = file_get_contents(BUILD . "/stubs/$name");
+    if (!$code) {
+        throw new RuntimeException("Failed to generate $name");
+    }
+    // PHP 8.6 names the input file in the banner. Older versions use a generic name.
+    $code = str_replace(["$class.stub.php", 'the .stub.php file'], "stubs/$path.php", $code);
+    $code = str_replace('PHP_AMQP_SELF', 'self', $code);
+
+    // Keep the registration path shared by PHP 8.3 and newer versions.
+    if ($path === 'AMQP/ConnectionPool') {
+        $code = preg_replace(
+            '/^#if \(PHP_VERSION_ID >= 80400\)\n[ \t]*class_entry = zend_register_internal_class_with_flags[^\n]*\n#else\n([^#]+)#endif\n/m',
+            '$1',
+            $code
+        );
+    }
+    $code = preg_replace('/\n{3,}/', "\n\n", rtrim($code)) . "\n";
+    if (is_file($target) && file_get_contents($target) === $code) {
+        continue;
+    }
+    if ($check) {
+        fwrite(STDERR, "$name is stale. Run infra/tools/pamqp-arginfo\n");
+        $stale = true;
+    } elseif (file_put_contents($target, $code) !== strlen($code)) {
+        throw new RuntimeException("Cannot write $target");
+    }
+}
+exit((int) $stale);

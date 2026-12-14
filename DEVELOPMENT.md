@@ -94,6 +94,31 @@ Run this to format the stubs:
 pamqp-stubs-format
 ```
 
+### Generating C declarations
+
+Run `phpize` in the repository root before generating headers. The development
+containers run `phpize` as part of `pamqp-build`. Repeat `phpize` when switching PHP versions.
+
+Edit the published signatures in `stubs/`, run `infra/tools/pamqp-arginfo` and commit the updated headers
+in `generated/`. The tool resolves imports and prepares temporary stubs in `build/arginfo/stubs/`, keeping
+the original PHPDoc and static analysis types in the published files. It uses PHP core’s `build/gen_stub.php`
+from `phpize`. On the first run, `gen_stub.php` downloads its version of PHP-Parser into `build/`.
+Subsequent runs reuse the cached parser. Building the extension uses the committed headers directly.
+
+Each class with its own argument metadata has an entry in `infra/tools/pamqp-arginfo`. The flag enums share
+the `Flag` interface signature and the flag sets share the `QueueFlagSet` method table. Integer fields except
+`UInt64` share the `Int8` table. `Float64` shares `Float32` and `Bytes` shares `LongString`.
+The generator also produces the `ConnectionPool` method table and class registration. Other method tables
+stay in C to preserve registration order, shared handlers and aliases.
+
+### Generating ConnectionInfo methods
+
+After changing the field table in `amqp_connection_info.c`, run `infra/tools/pamqp-connection-info-withers`.
+It updates the methods that return a copy with one field changed. Keep one field per line in the table.
+Commit the generated C code with the field change.
+
+`pamqp-check` and CI run both generators with `--check` to catch stale output.
+
 ### Validating stubs
 
 When PHP AMQP’s API changes, it is very important that reflection info is correct and in sync with the stubs. For that

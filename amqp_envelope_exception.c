@@ -43,20 +43,11 @@ static PHP_METHOD(amqp_envelope_exception_class, getEnvelope)
 }
 /* }}} */
 
+#include "generated/AMQP_Exceptions_EnvelopeException_arginfo.h"
 
-ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(
-    arginfo_amqp_envelope_exception_class_getEnvelope,
-    ZEND_SEND_BY_VAL,
-    0,
-    AMQP\\Envelope,
-    0
-)
-ZEND_END_ARG_INFO()
-
-zend_function_entry amqp_envelope_exception_class_functions[] = {
-	PHP_ME(amqp_envelope_exception_class, getEnvelope, 	arginfo_amqp_envelope_exception_class_getEnvelope,	ZEND_ACC_PUBLIC)
-
-    {NULL, NULL, NULL}
+static const zend_function_entry amqp_envelope_exception_class_functions[] = {
+    PHP_ME(amqp_envelope_exception_class, getEnvelope, arginfo_class_AMQP_Exceptions_EnvelopeException_getEnvelope, ZEND_ACC_PUBLIC)
+    ZEND_FE_END
 };
 
 

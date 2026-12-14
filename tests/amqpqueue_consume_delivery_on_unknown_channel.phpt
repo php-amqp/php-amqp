@@ -6,6 +6,8 @@ if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable is not set";
 elseif (!function_exists('proc_open')) print "skip proc_open() is not available";
 ?>
+--INI--
+amqp.deprecate_aliases=0
 --FILE--
 <?php
 // A proxy that forwards AMQP traffic to the broker and moves message deliveries (basic.deliver

@@ -4,6 +4,8 @@ AMQPConnection setTimeout out of range
 <?php
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 ?>
+--INI--
+amqp.deprecate_aliases=0
 --FILE--
 <?php
 $cnn = new AMQPConnection();
@@ -16,6 +18,6 @@ try {
 }
 ?>
 --EXPECTF--
-%s: AMQPConnection::setTimeout(): AMQPConnection::setTimeout($timeout) method is deprecated; use AMQPConnection::setReadTimeout($timeout) instead in %s on line 4
+Deprecated: Method AMQPConnection::setTimeout() is deprecated%S in %s on line 4
 AMQP\Exceptions\ConnectionException
 Parameter 'timeout' must be greater than or equal to zero.
