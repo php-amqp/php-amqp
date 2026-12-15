@@ -220,9 +220,34 @@ struct _amqp_pending_confirm {
     amqp_boolean_t requeue;
 };
 
+/* A checked-out transport is OPEN. Teardown enters CLOSING before draining channels, then either
+ * returns a persistent transport to IDLE or destroys it. FAILED transports skip protocol shutdown. */
+typedef enum {
+    PHP_AMQP_CONNECTION_OPENING,
+    PHP_AMQP_CONNECTION_OPEN,
+    PHP_AMQP_CONNECTION_CLOSING,
+    PHP_AMQP_CONNECTION_IDLE,
+    PHP_AMQP_CONNECTION_FAILED
+} php_amqp_connection_state;
+
+typedef enum {
+    PHP_AMQP_CHANNEL_CLOSED,
+    PHP_AMQP_CHANNEL_OPENING,
+    PHP_AMQP_CHANNEL_OPEN,
+    PHP_AMQP_CHANNEL_CLOSING
+} php_amqp_channel_state;
+
+/* A slot outlives its PHP channel when the broker has not confirmed channel.close. */
+typedef enum { PHP_AMQP_SLOT_FREE, PHP_AMQP_SLOT_ATTACHED, PHP_AMQP_SLOT_RESERVED } php_amqp_slot_state;
+
+typedef struct {
+    amqp_channel_resource *channel;
+    php_amqp_slot_state state;
+} php_amqp_channel_slot;
+
 struct _amqp_channel_resource {
     uint64_t generation;
-    char is_connected;
+    php_amqp_channel_state state;
     amqp_channel_t channel_id;
     amqp_connection_resource *connection_resource;
     amqp_channel_object *parent;
@@ -257,15 +282,13 @@ struct _amqp_channel_object {
 };
 
 struct _amqp_connection_resource {
-    bool is_connected;
+    php_amqp_connection_state state;
     bool is_persistent;
-    bool is_dirty;
     zend_resource *resource;
     amqp_connection_object *parent;
     amqp_channel_t max_slots;
     amqp_channel_t used_slots;
-    amqp_channel_resource **slots;
-    bool *reserved_slots; /* channel ids closed without the broker's close-ok, never handed out again */
+    php_amqp_channel_slot *slots;
     amqp_connection_state_t connection_state;
     amqp_socket_t *socket;
     double read_timeout;                   /* last value applied with php_amqp_set_resource_read_timeout() */
@@ -413,6 +436,40 @@ static inline bool php_amqp_connection_resource_is_foreign(const amqp_connection
 #endif
 }
 
+static inline bool php_amqp_connection_is_open(const amqp_connection_resource *resource)
+{
+    return resource && resource->state == PHP_AMQP_CONNECTION_OPEN;
+}
+
+static inline bool php_amqp_connection_is_usable(const amqp_connection_resource *resource)
+{
+    return php_amqp_connection_is_open(resource) && !php_amqp_connection_resource_is_foreign(resource);
+}
+
+static inline bool php_amqp_channel_is_open(const amqp_channel_resource *channel)
+{
+    return channel && channel->state == PHP_AMQP_CHANNEL_OPEN;
+}
+
+static inline bool php_amqp_channel_is_usable(const amqp_channel_resource *channel)
+{
+    return php_amqp_channel_is_open(channel) && php_amqp_connection_is_usable(channel->connection_resource);
+}
+
+/* Re-read the resource from its PHP object after user code runs. A replacement can reuse both the address
+ * and the channel id. Callers check process ownership separately to report the fork-specific exception. */
+static inline bool php_amqp_channel_is_current(const amqp_channel_resource *channel, uint64_t generation)
+{
+    return php_amqp_channel_is_open(channel) && channel->generation == generation &&
+           php_amqp_connection_is_open(channel->connection_resource);
+}
+
+static inline bool php_amqp_channel_can_resume(const amqp_channel_resource *channel, uint64_t generation)
+{
+    return php_amqp_channel_is_current(channel, generation) &&
+           !php_amqp_connection_resource_is_foreign(channel->connection_resource);
+}
+
 #ifdef PHP_WIN32
     #define PHP_AMQP_VERIFY_CONNECTION_OWNER(resource, error)
 #else
@@ -440,7 +497,7 @@ static inline bool php_amqp_connection_resource_is_foreign(const amqp_connection
     if (!connection) {                                                                                                 \
         PHP_AMQP_VERIFY_CONNECTION_ERROR(error, "Stale reference to the connection object.")                           \
     }                                                                                                                  \
-    if (!(connection)->connection_resource || !(connection)->connection_resource->is_connected) {                      \
+    if (!php_amqp_connection_is_open((connection)->connection_resource)) {                                             \
         PHP_AMQP_VERIFY_CONNECTION_ERROR(error, "No connection available.")                                            \
     }                                                                                                                  \
     PHP_AMQP_VERIFY_CONNECTION_OWNER((connection)->connection_resource, error)
@@ -455,13 +512,13 @@ static inline bool php_amqp_connection_resource_is_foreign(const amqp_connection
     if (!resource) {                                                                                                   \
         PHP_AMQP_VERIFY_CHANNEL_ERROR(error, "Stale reference to the channel object.")                                 \
     }                                                                                                                  \
-    if (!(resource)->is_connected) {                                                                                   \
+    if (!php_amqp_channel_is_open(resource)) {                                                                         \
         PHP_AMQP_VERIFY_CHANNEL_ERROR(error, "No channel available.")                                                  \
     }                                                                                                                  \
     if (!(resource)->connection_resource) {                                                                            \
         PHP_AMQP_VERIFY_CONNECTION_ERROR(error, "Stale reference to the connection object.")                           \
     }                                                                                                                  \
-    if (!(resource)->connection_resource->is_connected) {                                                              \
+    if (!php_amqp_connection_is_open((resource)->connection_resource)) {                                               \
         PHP_AMQP_VERIFY_CONNECTION_ERROR(error, "No connection available.")                                            \
     }                                                                                                                  \
     PHP_AMQP_VERIFY_CONNECTION_OWNER((resource)->connection_resource, error)
@@ -473,7 +530,7 @@ static inline bool php_amqp_connection_resource_is_foreign(const amqp_connection
     if (!(resource)->connection_resource) {                                                                            \
         PHP_AMQP_VERIFY_CONNECTION_ERROR(error, "Stale reference to the connection object.")                           \
     }                                                                                                                  \
-    if (!(resource)->connection_resource->is_connected) {                                                              \
+    if (!php_amqp_connection_is_open((resource)->connection_resource)) {                                               \
         PHP_AMQP_VERIFY_CONNECTION_ERROR(error, "No connection available.")                                            \
     }                                                                                                                  \
     PHP_AMQP_VERIFY_CONNECTION_OWNER((resource)->connection_resource, error)

@@ -62,10 +62,6 @@ static inline amqp_connection_pool_object *php_amqp_connection_pool_object_fetch
     return (amqp_connection_pool_object *) ((char *) obj - offsetof(amqp_connection_pool_object, zo));
 }
 
-#define PHP_AMQP_POOLED_CONNECTION_IS_CONNECTED(connection)                                                            \
-    ((connection)->connection_resource && (connection)->connection_resource->is_connected &&                           \
-     !php_amqp_connection_resource_is_foreign((connection)->connection_resource))
-
 static zend_object *php_amqp_pooled_connection_info(zend_object *connection)
 {
     zval rv;
@@ -77,17 +73,7 @@ static zend_object *php_amqp_pooled_connection_info(zend_object *connection)
 
 static void php_amqp_pooled_connection_close(amqp_connection_object *connection)
 {
-    if (!connection->connection_resource) {
-        return;
-    }
-
-    if (connection->connection_resource->is_persistent ||
-        php_amqp_connection_resource_is_foreign(connection->connection_resource)) {
-        /* Also drops a persistent resource from the persistent list */
-        php_amqp_disconnect_force(connection->connection_resource);
-    } else {
-        php_amqp_disconnect(connection->connection_resource);
-    }
+    php_amqp_disconnect_force(connection->connection_resource);
 }
 
 /* AMQP\Connection */
@@ -124,7 +110,7 @@ static PHP_METHOD(amqp_pooled_connection_class, isConnected)
 {
     PHP_AMQP_NOPARAMS()
 
-    RETURN_BOOL(PHP_AMQP_POOLED_CONNECTION_IS_CONNECTED(PHP_AMQP_GET_CONNECTION(ZEND_THIS)));
+    RETURN_BOOL(php_amqp_connection_is_usable(PHP_AMQP_GET_CONNECTION(ZEND_THIS)->connection_resource));
 }
 /* }}} */
 
@@ -183,7 +169,7 @@ static void php_amqp_pooled_connection_adjust_timeout(
 
         existing = zend_hash_find(&pool->connections, key);
         if (existing && Z_OBJ_P(existing) != Z_OBJ_P(this_zv)) {
-            if (PHP_AMQP_POOLED_CONNECTION_IS_CONNECTED(PHP_AMQP_GET_CONNECTION(existing))) {
+            if (php_amqp_connection_is_usable(PHP_AMQP_GET_CONNECTION(existing)->connection_resource)) {
                 zend_throw_exception_ex(
                     amqp_connection_exception_class_entry,
                     0,
@@ -292,7 +278,9 @@ static PHP_METHOD(amqp_pooled_connection_class, getUsedChannels)
 
     connection = PHP_AMQP_GET_CONNECTION(ZEND_THIS);
 
-    RETURN_LONG(PHP_AMQP_POOLED_CONNECTION_IS_CONNECTED(connection) ? connection->connection_resource->used_slots : 0);
+    RETURN_LONG(
+        php_amqp_connection_is_usable(connection->connection_resource) ? connection->connection_resource->used_slots : 0
+    );
 }
 /* }}} */
 
@@ -306,7 +294,7 @@ static PHP_METHOD(amqp_pooled_connection_class, getMaxChannels)
 
     connection = PHP_AMQP_GET_CONNECTION(ZEND_THIS);
 
-    if (PHP_AMQP_POOLED_CONNECTION_IS_CONNECTED(connection)) {
+    if (php_amqp_connection_is_usable(connection->connection_resource)) {
         RETURN_LONG(connection->connection_resource->max_slots);
     }
 
@@ -327,7 +315,7 @@ static PHP_METHOD(amqp_pooled_connection_class, getMaxFrameSize)
 
     connection = PHP_AMQP_GET_CONNECTION(ZEND_THIS);
 
-    if (PHP_AMQP_POOLED_CONNECTION_IS_CONNECTED(connection)) {
+    if (php_amqp_connection_is_usable(connection->connection_resource)) {
         RETURN_LONG(amqp_get_frame_max(connection->connection_resource->connection_state));
     }
 
@@ -348,7 +336,7 @@ static PHP_METHOD(amqp_pooled_connection_class, getHeartbeatInterval)
 
     connection = PHP_AMQP_GET_CONNECTION(ZEND_THIS);
 
-    if (PHP_AMQP_POOLED_CONNECTION_IS_CONNECTED(connection)) {
+    if (php_amqp_connection_is_usable(connection->connection_resource)) {
         RETURN_LONG(amqp_get_heartbeat(connection->connection_resource->connection_state));
     }
 
@@ -459,7 +447,7 @@ static PHP_METHOD(AMQP_ConnectionPool, connect)
 
     existing = zend_hash_find(&pool->connections, key);
     if (existing) {
-        if (PHP_AMQP_POOLED_CONNECTION_IS_CONNECTED(PHP_AMQP_GET_CONNECTION(existing))) {
+        if (php_amqp_connection_is_usable(PHP_AMQP_GET_CONNECTION(existing)->connection_resource)) {
             zend_string_release(key);
             RETURN_COPY(existing);
         }

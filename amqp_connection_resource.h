@@ -115,15 +115,10 @@ bool php_amqp_connection_resource_peer_closed(amqp_connection_resource *resource
 int php_amqp_set_resource_rpc_timeout(amqp_connection_resource *resource, double rpc_timeout);
 
 /* Channel-related functions */
-amqp_channel_t php_amqp_connection_resource_get_available_channel_id(amqp_connection_resource *resource);
-int php_amqp_connection_resource_unregister_channel(amqp_connection_resource *resource, amqp_channel_t channel_id);
-void php_amqp_connection_resource_reserve_channel(amqp_connection_resource *resource, amqp_channel_t channel_id);
-void php_amqp_connection_resource_release_channel(amqp_connection_resource *resource, amqp_channel_t channel_id);
-int php_amqp_connection_resource_register_channel(
-    amqp_connection_resource *resource,
-    amqp_channel_resource *channel_resource,
-    amqp_channel_t channel_id
-);
+bool php_amqp_attach_channel(amqp_connection_resource *connection, amqp_channel_resource *channel);
+void php_amqp_invalidate_channel(amqp_channel_resource *channel);
+amqp_connection_resource *php_amqp_begin_channel_close(amqp_channel_resource *channel);
+void php_amqp_confirm_channel_close(amqp_connection_resource *connection, amqp_channel_resource *channel);
 
 /* Creating and destroying resource */
 amqp_connection_resource *connection_resource_constructor(amqp_connection_params *params, bool persistent);

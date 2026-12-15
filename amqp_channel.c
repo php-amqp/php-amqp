@@ -65,75 +65,29 @@ zend_object_handlers amqp_channel_object_handlers;
 
 void php_amqp_close_channel(amqp_channel_resource *channel_resource, bool throw_exception)
 {
-    assert(channel_resource != NULL);
-
-    amqp_connection_resource *connection_resource = channel_resource->connection_resource;
-
-    if (connection_resource != NULL) {
-        /* First, remove it from active channels table to prevent recursion in case of connection error */
-        php_amqp_connection_resource_unregister_channel(connection_resource, channel_resource->channel_id);
-    } else {
-        channel_resource->is_connected = '\0';
-    }
-
-    assert(channel_resource->connection_resource == NULL);
-
-    if (!channel_resource->is_connected) {
-        /* Nothing to do more - channel was previously marked as closed, possibly, due to channel-level error */
+    amqp_connection_resource *connection = php_amqp_begin_channel_close(channel_resource);
+    if (!connection) {
         return;
     }
 
-    channel_resource->is_connected = '\0';
-
-    if (connection_resource && php_amqp_connection_resource_is_foreign(connection_resource)) {
-        /* Connection belongs to another process (we are forked child): release channel locally only */
+    amqp_rpc_reply_t reply =
+        amqp_channel_close(connection->connection_state, channel_resource->channel_id, AMQP_REPLY_SUCCESS);
+    if (reply.reply_type == AMQP_RESPONSE_NORMAL) {
+        reply = amqp_get_rpc_reply(connection->connection_state);
+    }
+    if (reply.reply_type != AMQP_RESPONSE_NORMAL) {
+        php_amqp_invalidate_channel(channel_resource);
+        if (throw_exception) {
+            php_amqp_handle_reply_error(reply, connection, channel_resource, amqp_channel_exception_class_entry);
+        } else if (reply.reply_type != AMQP_RESPONSE_SERVER_EXCEPTION || reply.reply.id != AMQP_CHANNEL_CLOSE_METHOD) {
+            /* Destructors suppress exceptions, but a transport failure still invalidates every sibling. */
+            php_amqp_fail_connection(connection);
+        }
         return;
     }
 
-    if (connection_resource && connection_resource->is_connected && channel_resource->channel_id > 0) {
-        assert(connection_resource != NULL);
-
-        // Reserve the channel id until the broker confirms the close, assuming the methods below fail.
-        // Handling a failed reply may free the connection_resource by calling php_amqp_disconnect_force,
-        // so the reservation cannot be made after the error as some code paths result in `use after free` on the
-        // connection_resource.
-        // In other code paths (error but not free) the connection stays open and the broker may still associate the
-        // id with this channel, so it stays reserved for the rest of the connection's lifetime.
-        php_amqp_connection_resource_reserve_channel(connection_resource, channel_resource->channel_id);
-
-        amqp_rpc_reply_t close_res =
-            amqp_channel_close(connection_resource->connection_state, channel_resource->channel_id, AMQP_REPLY_SUCCESS);
-
-        if (close_res.reply_type != AMQP_RESPONSE_NORMAL) {
-            if (throw_exception) {
-                php_amqp_handle_reply_error(
-                    close_res,
-                    connection_resource,
-                    channel_resource,
-                    amqp_channel_exception_class_entry
-                );
-            }
-            return;
-        }
-
-        amqp_rpc_reply_t reply_res = amqp_get_rpc_reply(connection_resource->connection_state);
-        if (reply_res.reply_type != AMQP_RESPONSE_NORMAL) {
-            if (throw_exception) {
-                php_amqp_handle_reply_error(
-                    reply_res,
-                    connection_resource,
-                    channel_resource,
-                    amqp_channel_exception_class_entry
-                );
-            }
-            return;
-        }
-
-        php_amqp_maybe_release_buffers_on_channel(connection_resource, channel_resource);
-        // was successful, let the channel id be used again
-        // we know connection_resource is still valid at this point
-        php_amqp_connection_resource_release_channel(connection_resource, channel_resource->channel_id);
-    }
+    php_amqp_maybe_release_buffers_on_channel(connection, channel_resource);
+    php_amqp_confirm_channel_close(connection, channel_resource);
 }
 
 static void php_amqp_destroy_fci(zend_fcall_info *fci)
@@ -348,53 +302,15 @@ static PHP_METHOD(amqp_channel_class, __construct)
     connection = PHP_AMQP_GET_CONNECTION(connection_object);
     PHP_AMQP_VERIFY_CONNECTION(connection, "Could not create channel.");
 
-    if (!connection->connection_resource) {
-        zend_throw_exception(
-            amqp_channel_exception_class_entry,
-            "Could not create channel. No connection resource.",
-            0
-        );
-        RETURN_THROWS();
-    }
-
-    if (!connection->connection_resource->is_connected) {
-        zend_throw_exception(
-            amqp_channel_exception_class_entry,
-            "Could not create channel. Connection resource is not connected.",
-            0
-        );
-        return;
-    }
-
     zend_update_property(this_ce, Z_OBJ_P(getThis()), ZEND_STRL("connection"), connection_object);
 
     channel_resource = (amqp_channel_resource *) ecalloc(1, sizeof(amqp_channel_resource));
     channel->channel_resource = channel_resource;
     channel_resource->parent = channel;
-    channel_resource->generation = ++PHP_AMQP_G(channel_generation);
-
-    /* Figure out what the next available channel is on this connection */
-    channel_resource->channel_id =
-        php_amqp_connection_resource_get_available_channel_id(connection->connection_resource);
-
-    /* Check that we got a valid channel */
-    if (!channel_resource->channel_id) {
+    if (!php_amqp_attach_channel(connection->connection_resource, channel_resource)) {
         zend_throw_exception(
             amqp_channel_exception_class_entry,
             "Could not create channel. Connection has no open channel slots remaining.",
-            0
-        );
-        return;
-    }
-
-    if (php_amqp_connection_resource_register_channel(
-            connection->connection_resource,
-            channel_resource,
-            channel_resource->channel_id
-        ) == FAILURE) {
-        zend_throw_exception(
-            amqp_channel_exception_class_entry,
-            "Could not create channel. Failed to add channel to connection slot.",
             0
         );
         return;
@@ -411,23 +327,13 @@ static PHP_METHOD(amqp_channel_class, __construct)
         php_amqp_handle_channel_error(res, channel_resource, amqp_channel_exception_class_entry);
         php_amqp_maybe_release_buffers_on_channel(channel_resource->connection_resource, channel_resource);
 
-        /* Prevent double free, it may happen in case the channel resource was already freed due to some hard error. */
-        if (channel_resource->connection_resource) {
-            php_amqp_connection_resource_unregister_channel(
-                channel_resource->connection_resource,
-                channel_resource->channel_id
-            );
-            channel_resource->channel_id = 0;
-        }
-
+        php_amqp_invalidate_channel(channel_resource);
         return;
     }
 
     /* r->channel_id is a 16-bit channel number inside amqp_bytes_t, assertion below will without converting to uint16_t*/
     /* assert (r->channel_id == channel_resource->channel_id);*/
     php_amqp_maybe_release_buffers_on_channel(channel_resource->connection_resource, channel_resource);
-
-    channel_resource->is_connected = '\1';
 
     /* Set the prefetch count: */
     amqp_basic_qos(
@@ -470,6 +376,8 @@ static PHP_METHOD(amqp_channel_class, __construct)
 
         php_amqp_maybe_release_buffers_on_channel(channel_resource->connection_resource, channel_resource);
     }
+
+    channel_resource->state = PHP_AMQP_CHANNEL_OPEN;
 }
 /* }}} */
 
@@ -484,12 +392,7 @@ static PHP_METHOD(amqp_channel_class, isConnected)
 
     channel_resource = PHP_AMQP_GET_CHANNEL_RESOURCE(getThis());
 
-    /* Channel inherited from parent process after fork() is reported as not connected in child */
-    RETURN_BOOL(
-        channel_resource && channel_resource->is_connected &&
-        !(channel_resource->connection_resource &&
-          php_amqp_connection_resource_is_foreign(channel_resource->connection_resource))
-    );
+    RETURN_BOOL(php_amqp_channel_is_usable(channel_resource));
 }
 /* }}} */
 
@@ -503,7 +406,7 @@ static PHP_METHOD(amqp_channel_class, close)
 
     channel_resource = PHP_AMQP_GET_CHANNEL_RESOURCE(getThis());
 
-    if (channel_resource && channel_resource->is_connected) {
+    if (channel_resource) {
         php_amqp_close_channel(channel_resource, 1);
     }
 }
@@ -555,7 +458,7 @@ static PHP_METHOD(amqp_channel_class, setPrefetchCount)
     // TODO: verify that connection is active and resource exists. that is enough
 
     /* If we are already connected, set the new prefetch count */
-    if (channel_resource->is_connected) {
+    if (php_amqp_channel_is_open(channel_resource)) {
         amqp_basic_qos(
             channel_resource->connection_resource->connection_state,
             channel_resource->channel_id,
@@ -640,7 +543,7 @@ static PHP_METHOD(amqp_channel_class, setPrefetchSize)
     PHP_AMQP_VERIFY_CHANNEL_CONNECTION_RESOURCE(channel_resource, "Could not set prefetch size.");
 
     /* If we are already connected, set the new prefetch count */
-    if (channel_resource->is_connected) {
+    if (php_amqp_channel_is_open(channel_resource)) {
         amqp_basic_qos(
             channel_resource->connection_resource->connection_state,
             channel_resource->channel_id,
@@ -723,7 +626,7 @@ static PHP_METHOD(amqp_channel_class, setGlobalPrefetchCount)
     PHP_AMQP_VERIFY_CHANNEL_CONNECTION_RESOURCE(channel_resource, "Could not set global prefetch count.");
 
     /* If we are already connected, set the new prefetch count */
-    if (channel_resource->is_connected) {
+    if (php_amqp_channel_is_open(channel_resource)) {
         /* Applying global prefetch settings retains existing consumer prefetch settings */
         amqp_basic_qos(
             channel_resource->connection_resource->connection_state,
@@ -784,7 +687,7 @@ static PHP_METHOD(amqp_channel_class, setGlobalPrefetchSize)
     PHP_AMQP_VERIFY_CHANNEL_CONNECTION_RESOURCE(channel_resource, "Could not set prefetch size.");
 
     /* If we are already connected, set the new prefetch count */
-    if (channel_resource->is_connected) {
+    if (php_amqp_channel_is_open(channel_resource)) {
         /* Applying global prefetch settings retains existing consumer prefetch settings */
         amqp_basic_qos(
             channel_resource->connection_resource->connection_state,
@@ -868,7 +771,7 @@ static PHP_METHOD(amqp_channel_class, qos)
     }
 
     /* If we are already connected, set the new prefetch count */
-    if (channel_resource->is_connected) {
+    if (php_amqp_channel_is_open(channel_resource)) {
         amqp_basic_qos(
             channel_resource->connection_resource->connection_state,
             channel_resource->channel_id,
@@ -1113,7 +1016,7 @@ static void php_amqp_channel_wait(amqp_channel_object *channel, double timeout, 
         /* Any callback may have closed or replaced the waiting channel. */
         channel_resource = channel->channel_resource;
         PHP_AMQP_VERIFY_CHANNEL_RESOURCE(channel_resource, wait_error);
-        if (channel_resource->generation != generation) {
+        if (!php_amqp_channel_is_current(channel_resource, generation)) {
             zend_throw_exception(amqp_channel_exception_class_entry, "Channel changed during the callback.", 0);
             return;
         }

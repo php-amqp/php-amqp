@@ -184,7 +184,7 @@ static PHP_METHOD(amqp_connection_io_class, getStream)
     resource = connection->connection_resource;
 
     /* A connection inherited from the parent process reports as not connected, see AMQPConnection::isConnected() */
-    if (resource == NULL || !resource->is_connected || php_amqp_connection_resource_is_foreign(resource)) {
+    if (!php_amqp_connection_is_usable(resource)) {
         RETURN_NULL();
     }
 
@@ -227,8 +227,7 @@ static PHP_METHOD(amqp_connection_io_class, hasBufferedInput)
 
     connection = PHP_AMQP_GET_CONNECTION(PHP_AMQP_READ_THIS_PROP("connection"));
 
-    if (connection->connection_resource == NULL || !connection->connection_resource->is_connected ||
-        php_amqp_connection_resource_is_foreign(connection->connection_resource)) {
+    if (!php_amqp_connection_is_usable(connection->connection_resource)) {
         RETURN_FALSE;
     }
 

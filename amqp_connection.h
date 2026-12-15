@@ -32,6 +32,7 @@ int php_amqp_connect_with_params(
 );
 void php_amqp_disconnect(amqp_connection_resource *resource);
 void php_amqp_disconnect_force(amqp_connection_resource *resource);
+void php_amqp_fail_connection(amqp_connection_resource *resource);
 void amqp_connection_free(zend_object *object);
 
 /* AMQPConnection or AMQP\Connection, both are backed by amqp_connection_object */
