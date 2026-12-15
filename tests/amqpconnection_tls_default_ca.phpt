@@ -9,7 +9,7 @@ elseif (!file_exists(__DIR__ . "/../infra/tls/certificates/testca/cacert.pem")) 
 elseif (version_compare(librabbitmq_version(), "0.14.0", "<")) print "skip librabbitmq 0.14.0 or later required";
 ?>
 --INI--
-amqp.deprecate_aliases=0
+auto_prepend_file={PWD}/_legacy_connection.php.inc
 --FILE--
 <?php
 // The test CA is not part of the system trust store, so verification against the default CA certificates must fail

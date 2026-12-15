@@ -1,11 +1,9 @@
 --TEST--
-Classes moved into the AMQP namespace keep their old names as aliases, except the classes keeping the int flags API
+Namespaced classes keep their aliases while the three legacy classes retain separate identities
 --SKIPIF--
 <?php
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 ?>
---INI--
-amqp.deprecate_aliases=0
 --FILE--
 <?php
 $aliases = [

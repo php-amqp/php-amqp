@@ -7,7 +7,7 @@ elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable
 elseif (!@file_get_contents('http://guest:guest@' . getenv('PHP_AMQP_HOST') . ':15672/api/overview')) print "skip RabbitMQ management API is not reachable";
 ?>
 --INI--
-amqp.deprecate_aliases=0
+auto_prepend_file={PWD}/_legacy_connection.php.inc
 --FILE--
 <?php
 $connectionName = 'test.connection.' . bin2hex(random_bytes(16));

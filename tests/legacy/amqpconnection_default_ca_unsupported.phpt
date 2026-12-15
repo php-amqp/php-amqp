@@ -8,7 +8,6 @@ elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable
 elseif (version_compare(librabbitmq_version(), "0.14.0", ">=")) print "skip librabbitmq older than 0.14.0 required";
 ?>
 --INI--
-amqp.deprecate_aliases=0
 error_reporting=E_ALL & ~E_DEPRECATED
 --FILE--
 <?php

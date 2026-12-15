@@ -7,7 +7,6 @@ elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable
 elseif (!defined("AMQP_NB_CONSUME")) print "skip AMQP_NB_CONSUME constant is not available";
 ?>
 --INI--
-amqp.deprecate_aliases=0
 error_reporting=E_ALL & ~E_DEPRECATED
 --FILE--
 <?php

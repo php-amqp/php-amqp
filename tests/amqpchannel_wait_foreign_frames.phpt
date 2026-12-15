@@ -5,22 +5,17 @@ AMQPChannel::waitForConfirm() and AMQPQueue::consume() - frames for other channe
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable is not set";
 ?>
---INI--
-amqp.deprecate_aliases=0
 --FILE--
 <?php
 set_error_handler(function ($errno, $errstr) {
     echo $errstr, PHP_EOL;
 });
 
-function connection(): AMQPConnection
+function connection(): AMQP\Connection
 {
-    $cnn = new AMQPConnection();
-    $cnn->setHost(getenv('PHP_AMQP_HOST'));
-    $cnn->setReadTimeout(2);
-    $cnn->connect();
-
-    return $cnn;
+    return (new AMQP\ConnectionPool())->connect(
+        AMQP\ConnectionInfo::create(['host' => getenv('PHP_AMQP_HOST'), 'readTimeout' => 2])
+    );
 }
 
 // A basic.return for another channel without a return callback does not stop waiting

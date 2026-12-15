@@ -9,7 +9,6 @@ elseif (!file_exists(__DIR__ . "/../../infra/tls/certificates/testca/cacert.pem"
 elseif (version_compare(librabbitmq_version(), "0.14.0", "<")) print "skip librabbitmq 0.14.0 or later required";
 ?>
 --INI--
-amqp.deprecate_aliases=0
 error_reporting=E_ALL & ~E_DEPRECATED
 --FILE--
 <?php

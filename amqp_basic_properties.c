@@ -54,7 +54,6 @@
 
 #include "amqp_basic_properties.h"
 #include "php_amqp.h"
-#include "amqp_deprecated_aliases.h"
 #include "amqp_enums.h"
 #include "amqp_timestamp.h"
 #include "amqp_decimal.h"
@@ -715,7 +714,7 @@ PHP_MINIT_FUNCTION(amqp_basic_properties)
     amqp_basic_properties_object_handlers.free_obj = amqp_basic_properties_free;
     amqp_basic_properties_object_handlers.clone_obj = amqp_basic_properties_clone;
     amqp_basic_properties_object_handlers.get_properties_for = amqp_basic_properties_get_properties_for;
-    php_amqp_register_deprecated_alias("AMQPBasicProperties", this_ce);
+    zend_register_class_alias("AMQPBasicProperties", this_ce);
 
     PHP_AMQP_DECLARE_READONLY_PROPERTY(this_ce, "contentType", IS_STRING, 1);
     PHP_AMQP_DECLARE_READONLY_PROPERTY(this_ce, "contentEncoding", IS_STRING, 1);

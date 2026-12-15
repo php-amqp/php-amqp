@@ -50,7 +50,6 @@
 #endif
 
 #include "php_amqp.h"
-#include "amqp_deprecated_aliases.h"
 #include "amqp_envelope.h"
 #include "amqp_envelope_exception.h"
 #include "amqp_connection.h"
@@ -117,6 +116,13 @@ static PHP_METHOD(amqp_queue_class, __construct)
 
     if (zend_parse_parameters(ZEND_NUM_ARGS(), "O", &channelObj, amqp_channel_class_entry) == FAILURE) {
         RETURN_THROWS();
+    }
+
+    if (this_ce == amqp_queue_legacy_class_entry) {
+        zend_error(E_DEPRECATED, "Class AMQPQueue is deprecated, use AMQP\\Queue instead");
+        if (EG(exception)) {
+            RETURN_THROWS();
+        }
     }
 
     ZVAL_UNDEF(&arguments);
@@ -1642,7 +1648,6 @@ PHP_MINIT_FUNCTION(amqp_queue)
     INIT_CLASS_ENTRY(ce, "AMQPQueue", amqp_queue_legacy_class_functions);
     amqp_queue_legacy_class_entry = zend_register_internal_class(&ce);
     php_amqp_queue_declare_properties(amqp_queue_legacy_class_entry);
-    php_amqp_register_deprecated_class("AMQPQueue", amqp_queue_class_entry);
 
     return SUCCESS;
 }

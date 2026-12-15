@@ -52,7 +52,6 @@
 #include "amqp_envelope.h"
 #include "amqp_basic_properties.h"
 #include "php_amqp.h"
-#include "amqp_deprecated_aliases.h"
 
 zend_class_entry *amqp_envelope_class_entry;
 #define this_ce amqp_envelope_class_entry
@@ -260,7 +259,7 @@ PHP_MINIT_FUNCTION(amqp_envelope)
     /* Set before registering: inheriting from the readonly AMQP\\BasicProperties requires a readonly class */
     ce.ce_flags |= ZEND_ACC_READONLY_CLASS | ZEND_ACC_NO_DYNAMIC_PROPERTIES;
     this_ce = zend_register_internal_class_ex(&ce, amqp_basic_properties_class_entry);
-    php_amqp_register_deprecated_alias("AMQPEnvelope", this_ce);
+    zend_register_class_alias("AMQPEnvelope", this_ce);
 
     PHP_AMQP_DECLARE_READONLY_PROPERTY(this_ce, "body", IS_STRING, 0);
     PHP_AMQP_DECLARE_READONLY_PROPERTY(this_ce, "consumerTag", IS_STRING, 1);

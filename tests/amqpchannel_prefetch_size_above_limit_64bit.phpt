@@ -7,7 +7,7 @@ elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable
 elseif (PHP_INT_SIZE < 8) print "skip 64-bit only, no 32-bit int exceeds the prefetch size limit";
 ?>
 --INI--
-amqp.deprecate_aliases=0
+auto_prepend_file={PWD}/_legacy_connection.php.inc
 --FILE--
 <?php
 $cnn = new AMQPConnection();

@@ -1,7 +1,6 @@
 --TEST--
 Test the tests
 --INI--
-amqp.deprecate_aliases=0
 error_reporting=E_ALL & ~E_DEPRECATED
 --FILE--
 <?php

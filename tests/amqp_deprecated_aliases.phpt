@@ -1,78 +1,42 @@
 --TEST--
-Using a deprecated class alias in compiled code raises E_DEPRECATED
+Legacy class aliases work in imports, type declarations and catches without deprecations
 --SKIPIF--
 <?php
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 ?>
---INI--
-amqp.deprecate_aliases=1
 --FILE--
 <?php
-$code = <<<'PHP'
-use AMQPQueue as LegacyQueue;
-use AMQP\Envelope;
-use Vendor\AMQPExchange;
-
-function consume(AMQPChannel $channel, ?AMQPQueue $queue): AMQPEnvelope|false {
-    try {
-        return $queue instanceof \AMQPQueue ? $queue->get() : false;
-    } catch (AMQPQueueException|AMQP\Exceptions\QueueException $e) {
-        return false;
-    }
-}
-
-new AMQPDecimal(1, 2);
-AMQPTimestamp::class;
-namespace\AMQPValue::class;
-AMQPExchange::class;
-class_exists('AMQPValueException');
-new AMQPConnection();
-PHP;
-
-$namespaced = <<<'PHP'
 namespace App;
 
-use AMQPEnvelopeException;
+use AMQPDecimal as Decimal;
+use AMQPValue;
+use AMQPQueueException as QueueError;
+use AMQPQueue as LegacyQueue;
 
-function f(AMQPChannel $relative, \AMQPChannelException $global) {}
+function identity(AMQPValue $value): \AMQPDecimal {
+    return $value;
+}
 
-class Q extends \AMQPException {}
-PHP;
+// Referring to a legacy class does not run its constructor.
+function unused(LegacyQueue $queue): \AMQPExchange {
+    return new \AMQPExchange($queue->getChannel());
+}
 
-eval($code);
-echo "---\n";
-eval($namespaced);
-echo "---\n";
-ini_set('amqp.deprecate_aliases', '0');
-eval('new AMQPDecimal(1, 2); new AMQPConnection();');
-echo "done\n";
+$value = new Decimal(1, 2);
+var_dump($value instanceof \AMQP\Values\Decimal, identity($value) === $value);
+var_dump(identity(new \AMQP\Values\Decimal(1, 2)) instanceof Decimal);
+var_dump(class_exists(\AMQPConnection::class), class_exists(LegacyQueue::class));
+
+try {
+    throw new \AMQP\Exceptions\QueueException('caught');
+} catch (QueueError $e) {
+    echo $e->getMessage(), PHP_EOL;
+}
 ?>
---EXPECTF--
-Deprecated: Class AMQPQueue is deprecated, use AMQP\Queue instead in %s : eval()'d code on line 1
-
-Deprecated: Class AMQPChannel is deprecated, use AMQP\Channel instead in %s : eval()'d code on line 5
-
-Deprecated: Class AMQPQueue is deprecated, use AMQP\Queue instead in %s : eval()'d code on line 5
-
-Deprecated: Class AMQPEnvelope is deprecated, use AMQP\Envelope instead in %s : eval()'d code on line 5
-
-Deprecated: Class AMQPQueue is deprecated, use AMQP\Queue instead in %s : eval()'d code on line 7
-
-Deprecated: Class AMQPQueueException is deprecated, use AMQP\Exceptions\QueueException instead in %s : eval()'d code on line 8
-
-Deprecated: Class AMQPDecimal is deprecated, use AMQP\Values\Decimal instead in %s : eval()'d code on line 13
-
-Deprecated: Class AMQPTimestamp is deprecated, use AMQP\Values\Timestamp instead in %s : eval()'d code on line 14
-
-Deprecated: Class AMQPValue is deprecated, use AMQP\Values\Value instead in %s : eval()'d code on line 15
-
-Deprecated: Class AMQPConnection is deprecated, use AMQP\ConnectionInfo instead in %s : eval()'d code on line 18
----
-
-Deprecated: Class AMQPEnvelopeException is deprecated, use AMQP\Exceptions\EnvelopeException instead in %s : eval()'d code on line 3
-
-Deprecated: Class AMQPChannelException is deprecated, use AMQP\Exceptions\ChannelException instead in %s : eval()'d code on line 5
-
-Deprecated: Class AMQPException is deprecated, use AMQP\Exceptions\Exception instead in %s : eval()'d code on line 7
----
-done
+--EXPECT--
+bool(true)
+bool(true)
+bool(true)
+bool(true)
+bool(true)
+caught

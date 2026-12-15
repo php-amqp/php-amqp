@@ -7,7 +7,7 @@ elseif (!getenv("PHP_AMQP_HOST")) print "skip PHP_AMQP_HOST environment variable
 elseif (!function_exists('proc_open')) print "skip proc_open() is not available";
 ?>
 --INI--
-amqp.deprecate_aliases=0
+auto_prepend_file={PWD}/_legacy_connection.php.inc
 --FILE--
 <?php
 // A proxy that forwards AMQP traffic to the broker and moves message deliveries (basic.deliver

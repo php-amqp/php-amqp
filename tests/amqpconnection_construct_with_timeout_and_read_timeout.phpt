@@ -5,7 +5,7 @@ AMQPConnection constructor with both timeout and read_timeout parameters in cred
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
 ?>
 --INI--
-amqp.deprecate_aliases=0
+auto_prepend_file={PWD}/_legacy_connection.php.inc
 --FILE--
 <?php
 $credentials = array('timeout' => 101.101, 'read_timeout' => 202.202);
