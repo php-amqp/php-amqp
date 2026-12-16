@@ -4,6 +4,8 @@ namespace AMQP;
 
 use DateTimeImmutable;
 use DOMDocument;
+use InvalidArgumentException;
+use RuntimeException;
 use SimpleXMLElement;
 use function dom_import_simplexml;
 use function escapeshellarg;
@@ -201,7 +203,7 @@ function getSourceVersion(): string
     $content = file_get_contents(HEADER_VERSION_FILE);
 
     if (!preg_match(re(SOURCE_VERSION_REGEX), $content, $matches)) {
-        throw new \RuntimeException('Cannot read the version from ' . HEADER_VERSION_FILE);
+        throw new RuntimeException('Cannot read the version from ' . HEADER_VERSION_FILE);
     }
 
     return $matches['version'];
@@ -210,7 +212,7 @@ function getSourceVersion(): string
 function validateVersion(string $version, string $pattern = VERSION_REGEX): void
 {
     if (!preg_match('/\A' . $pattern . '\z/', $version)) {
-        throw new \InvalidArgumentException('Invalid version ' . $version);
+        throw new InvalidArgumentException('Invalid version ' . $version);
     }
 }
 
@@ -228,7 +230,7 @@ function setSourceVersion(string $nextVersion): void
         $id = sprintf('%02d%02d', $minor, $patch);
     }
     if (strlen($id) !== 5) {
-        throw new \InvalidArgumentException('Version does not fit PHP_AMQP_VERSION_ID');
+        throw new InvalidArgumentException('Version does not fit PHP_AMQP_VERSION_ID');
     }
 
     file_put_contents(
