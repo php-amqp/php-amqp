@@ -185,7 +185,7 @@ function updateFiles(): void
     $xml = simplexml_import_dom(packageXml());
     assert($xml !== null);
     $sourceExpressions = ['*.[ch]', 'generated/*_arginfo.h'];
-    $testsExpression = '*.phpt';
+    $testPatterns = ['*.phpt', '*.php.inc'];
     $stubExpressions = [
         'stubs/*.php',
         'stubs/AMQP/*.php',
@@ -197,14 +197,19 @@ function updateFiles(): void
     foreach ($sourceExpressions as $sourceExpression) {
         removeFromPackageXmlNodes($xml->contents->dir, $sourceExpression);
     }
-    removeFromPackageXmlNodes($xml->contents->dir, $testsExpression);
+    // fnmatch() matches slashes by default. Git's glob pathspec needs ** for nested suites.
+    foreach ($testPatterns as $pattern) {
+        removeFromPackageXmlNodes($xml->contents->dir, 'tests/' . $pattern);
+    }
     foreach ($stubExpressions as $stubExpression) {
         removeFromPackageXmlNodes($xml->contents->dir, $stubExpression);
     }
     foreach ($sourceExpressions as $sourceExpression) {
         addFilesToPackageXml($xml->contents->dir, $sourceExpression, 'src');
     }
-    addFilesToPackageXml($xml->contents->dir, 'tests/' . $testsExpression, 'test');
+    foreach ($testPatterns as $pattern) {
+        addFilesToPackageXml($xml->contents->dir, 'tests/**/' . $pattern, 'test');
+    }
     foreach ($stubExpressions as $stubExpression) {
         addFilesToPackageXml($xml->contents->dir, $stubExpression, 'doc');
     }
