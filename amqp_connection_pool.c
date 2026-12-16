@@ -447,6 +447,10 @@ static PHP_METHOD(AMQP_ConnectionPool, connect)
 
     existing = zend_hash_find(&pool->connections, key);
     if (existing) {
+        amqp_connection_resource *resource = PHP_AMQP_GET_CONNECTION(existing)->connection_resource;
+        if (php_amqp_connection_is_usable(resource) && php_amqp_connection_resource_peer_closed(resource)) {
+            php_amqp_fail_connection(resource);
+        }
         if (php_amqp_connection_is_usable(PHP_AMQP_GET_CONNECTION(existing)->connection_resource)) {
             zend_string_release(key);
             RETURN_COPY(existing);

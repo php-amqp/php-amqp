@@ -183,6 +183,24 @@ static void php_amqp_release_channel_resource(amqp_channel_object *channel)
         efree(channel->channel_resource);
         channel->channel_resource = NULL;
     }
+
+    /* A repeated constructor also starts a fresh set of subscriptions. */
+    if (channel->ack_consumers) {
+        zend_hash_destroy(channel->ack_consumers);
+        FREE_HASHTABLE(channel->ack_consumers);
+        channel->ack_consumers = NULL;
+    }
+
+    if (channel->cancelled_consumers) {
+        zend_hash_destroy(channel->cancelled_consumers);
+        FREE_HASHTABLE(channel->cancelled_consumers);
+        channel->cancelled_consumers = NULL;
+    }
+
+    if (channel->consumer_aliases) {
+        zend_array_destroy(channel->consumer_aliases);
+        channel->consumer_aliases = NULL;
+    }
 }
 
 void amqp_channel_free(zend_object *object)
@@ -193,16 +211,6 @@ void amqp_channel_free(zend_object *object)
 
     if (channel->gc_data) {
         efree(channel->gc_data);
-    }
-
-    if (channel->ack_consumers) {
-        zend_hash_destroy(channel->ack_consumers);
-        FREE_HASHTABLE(channel->ack_consumers);
-    }
-
-    if (channel->cancelled_consumers) {
-        zend_hash_destroy(channel->cancelled_consumers);
-        FREE_HASHTABLE(channel->cancelled_consumers);
     }
 
     php_amqp_clean_callbacks(&channel->callbacks);

@@ -238,7 +238,12 @@ typedef enum {
 } php_amqp_channel_state;
 
 /* A slot outlives its PHP channel when the broker has not confirmed channel.close. */
-typedef enum { PHP_AMQP_SLOT_FREE, PHP_AMQP_SLOT_ATTACHED, PHP_AMQP_SLOT_RESERVED } php_amqp_slot_state;
+typedef enum {
+    PHP_AMQP_SLOT_FREE,
+    PHP_AMQP_SLOT_ATTACHED,
+    PHP_AMQP_SLOT_RESERVED,
+    PHP_AMQP_SLOT_RETIRED
+} php_amqp_slot_state;
 
 typedef struct {
     amqp_channel_resource *channel;
@@ -277,7 +282,8 @@ struct _amqp_channel_object {
     int gc_data_count;
     amqp_channel_resource *channel_resource;
     HashTable *ack_consumers;       /* tags of active consumers started without AMQP_AUTOACK */
-    HashTable *cancelled_consumers; /* tags of such consumers cancelled while deliveries were still buffered locally */
+    HashTable *cancelled_consumers; /* buffered wire tags, true if unacknowledged deliveries can be requeued */
+    HashTable *consumer_aliases;    /* requested tag => broker tag when recycling a tag with pending deliveries */
     zend_object zo;
 };
 

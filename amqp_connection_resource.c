@@ -304,6 +304,25 @@ int php_amqp_connection_dispatch_frame(
         return PHP_AMQP_RESOURCE_RESPONSE_BREAK;
     }
 
+    if (!owner && frame->channel > 0 && frame->channel <= connection->max_slots &&
+        connection->slots[frame->channel - 1].state == PHP_AMQP_SLOT_RETIRED) {
+        /* The channel is closed, so its buffered confirms and returns have no recipient. */
+        switch (method->id) {
+            case AMQP_BASIC_ACK_METHOD:
+            case AMQP_BASIC_NACK_METHOD:
+                return PHP_AMQP_RESOURCE_RESPONSE_OK;
+            case AMQP_BASIC_RETURN_METHOD:
+            case AMQP_BASIC_DELIVER_METHOD: {
+                amqp_message_t discarded;
+                amqp_rpc_reply_t reply = amqp_read_message(connection->connection_state, frame->channel, &discarded, 0);
+                if (reply.reply_type == AMQP_RESPONSE_NORMAL) {
+                    amqp_destroy_message(&discarded);
+                    return PHP_AMQP_RESOURCE_RESPONSE_OK;
+                }
+                break;
+            }
+        }
+    }
     if (!owner || !owner->parent) {
         spprintf(&error->message, 0, "Channel mismatch");
         return PHP_AMQP_RESOURCE_RESPONSE_UNEXPECTED;
@@ -512,11 +531,24 @@ bool php_amqp_attach_channel(amqp_connection_resource *connection, amqp_channel_
         return false;
     }
 
+    /* A close-ok ends the broker's stream for this id, but an RPC may already have queued earlier
+     * frames. With no channels left every queued channel frame is obsolete. Otherwise keep retired
+     * ids out of circulation until the active channels have read their frames. */
+    if (!connection->used_slots) {
+        while (amqp_frames_enqueued(connection->connection_state)) {
+            amqp_frame_t frame;
+            if (amqp_simple_wait_frame(connection->connection_state, &frame) != AMQP_STATUS_OK) {
+                return false;
+            }
+        }
+    }
+    bool queued = amqp_frames_enqueued(connection->connection_state);
+
     /* Start at the used count to avoid immediately recycling the most recently freed id (gh50). */
     for (amqp_channel_t i = 0; i < connection->max_slots; i++) {
         amqp_channel_t index = (amqp_channel_t) ((connection->used_slots + i) % connection->max_slots);
         php_amqp_channel_slot *slot = &connection->slots[index];
-        if (slot->state != PHP_AMQP_SLOT_FREE) {
+        if (slot->state != PHP_AMQP_SLOT_FREE && (queued || slot->state != PHP_AMQP_SLOT_RETIRED)) {
             continue;
         }
 
@@ -544,6 +576,9 @@ static void php_amqp_detach_channel(amqp_channel_resource *channel, php_amqp_slo
     slot->channel = NULL;
     slot->state = next;
     if (next == PHP_AMQP_SLOT_FREE) {
+        if (amqp_frames_enqueued(connection->connection_state)) {
+            slot->state = PHP_AMQP_SLOT_RETIRED;
+        }
         connection->used_slots--;
     }
 }
@@ -583,7 +618,7 @@ void php_amqp_confirm_channel_close(amqp_connection_resource *connection, amqp_c
 {
     php_amqp_channel_slot *slot = &connection->slots[channel->channel_id - 1];
     assert(channel->state == PHP_AMQP_CHANNEL_CLOSING && slot->state == PHP_AMQP_SLOT_RESERVED);
-    slot->state = PHP_AMQP_SLOT_FREE;
+    slot->state = amqp_frames_enqueued(connection->connection_state) ? PHP_AMQP_SLOT_RETIRED : PHP_AMQP_SLOT_FREE;
     connection->used_slots--;
     channel->state = PHP_AMQP_CHANNEL_CLOSED;
 }

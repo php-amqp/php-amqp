@@ -3,7 +3,7 @@ AMQPConnection - TLS - unusable CA certificate or client certificate
 --SKIPIF--
 <?php
 if (!extension_loaded("amqp")) print "skip AMQP extension is not loaded";
-elseif (!file_exists(__DIR__ . "/../infra/tls/certificates/testca/cacert.pem")) print "skip CA certificate is not available";
+elseif (!file_exists(__DIR__ . "/../../infra/tls/certificates/testca/cacert.pem")) print "skip CA certificate is not available";
 ?>
 --INI--
 error_reporting=E_ALL & ~E_DEPRECATED
@@ -20,7 +20,7 @@ try {
     echo get_class($e), ': ', $e->getMessage(), PHP_EOL;
 }
 
-$credentials['cacert'] = __DIR__ . '/../infra/tls/certificates/testca/cacert.pem';
+$credentials['cacert'] = __DIR__ . '/../../infra/tls/certificates/testca/cacert.pem';
 $credentials['cert'] = __DIR__ . '/no-such-cert.pem';
 $credentials['key'] = __DIR__ . '/no-such-key.pem';
 try {
