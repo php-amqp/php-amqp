@@ -242,6 +242,16 @@ int php_amqp_connect(amqp_connection_object *connection, bool persistent, INTERN
             le = NULL;
         }
 
+        /* An idle persistent socket may have missed heartbeats between requests. */
+        if (le && le->type == le_amqp_connection_resource_persistent) {
+            amqp_connection_resource *idle = le->ptr;
+            if (!idle->resource && php_amqp_connection_resource_peer_closed(idle)) {
+                idle->is_connected = false;
+                zend_hash_str_del(&EG(persistent_list), key, key_len);
+                le = NULL;
+            }
+        }
+
         if (le != NULL) {
             efree(key);
 
