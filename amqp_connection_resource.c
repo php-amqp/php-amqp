@@ -523,13 +523,28 @@ amqp_channel_t php_amqp_connection_resource_get_available_channel_id(amqp_connec
 
     amqp_channel_t i;
     amqp_channel_t slot;
+    /* A close-ok ends the broker's stream for this id, but an RPC may already have queued earlier
+     * frames. With no channels left every queued channel frame is obsolete. Otherwise keep retired
+     * ids out of circulation until the active channels have read their frames. */
+    if (!resource->used_slots) {
+        while (amqp_frames_enqueued(resource->connection_state)) {
+            amqp_frame_t frame;
+            if (amqp_simple_wait_frame(resource->connection_state, &frame) != AMQP_STATUS_OK) {
+                return 0;
+            }
+        }
+    }
+    if (!amqp_frames_enqueued(resource->connection_state)) {
+        memset(resource->retired_slots, 0, resource->max_slots * sizeof(bool));
+    }
+
     /* Start at the used slots count so a just-freed channel id is not reused right away (see gh50), but wrap
      * around as slots are freed in any order. Reserved slots count as used and are never handed out */
     amqp_channel_t start = resource->used_slots < resource->max_slots ? resource->used_slots : 0;
 
     for (i = 0; i < resource->max_slots; i++) {
         slot = (amqp_channel_t) ((start + i) % resource->max_slots);
-        if (resource->slots[slot] == 0 && !resource->reserved_slots[slot]) {
+        if (!resource->slots[slot] && !resource->reserved_slots[slot] && !resource->retired_slots[slot]) {
             return (amqp_channel_t) (slot + 1);
         }
     }
@@ -567,6 +582,7 @@ int php_amqp_connection_resource_unregister_channel(amqp_connection_resource *re
     if (resource->slots[channel_id - 1] != 0) {
         resource->slots[channel_id - 1]->connection_resource = NULL;
 
+        resource->retired_slots[channel_id - 1] = amqp_frames_enqueued(resource->connection_state);
         resource->slots[channel_id - 1] = 0;
         resource->used_slots--;
     }
@@ -596,6 +612,7 @@ void php_amqp_connection_resource_release_channel(amqp_connection_resource *reso
     assert(channel_id > 0 && channel_id <= resource->max_slots);
 
     if (resource->reserved_slots[channel_id - 1]) {
+        resource->retired_slots[channel_id - 1] = amqp_frames_enqueued(resource->connection_state);
         resource->reserved_slots[channel_id - 1] = false;
         resource->used_slots--;
     }
@@ -862,6 +879,7 @@ amqp_connection_resource *connection_resource_constructor(amqp_connection_params
 
     resource->slots =
         (amqp_channel_resource **) pecalloc(resource->max_slots + 1, sizeof(amqp_channel_object *), persistent);
+    resource->retired_slots = pecalloc(resource->max_slots, sizeof(bool), persistent);
     resource->reserved_slots = (bool *) pecalloc(resource->max_slots, sizeof(bool), persistent);
 
     resource->is_connected = '\1';
@@ -941,6 +959,10 @@ static void connection_resource_destructor(amqp_connection_resource *resource, i
 
         pefree(resource->slots, persistent);
         resource->slots = NULL;
+    }
+
+    if (resource->retired_slots) {
+        pefree(resource->retired_slots, persistent);
     }
 
     if (resource->reserved_slots) {

@@ -786,7 +786,7 @@ static PHP_METHOD(amqp_exchange_class, bind)
         channel_resource->channel_id,
         amqp_cstring_bytes(PHP_AMQP_READ_THIS_PROP_STRLEN("name") ? PHP_AMQP_READ_THIS_PROP_STR("name") : ""),
         (src_name_len > 0 ? amqp_cstring_bytes(src_name) : amqp_empty_bytes),
-        (keyname != NULL && keyname_len > 0 ? amqp_cstring_bytes(keyname) : amqp_empty_bytes),
+        php_amqp_type_char_to_amqp_long(keyname, keyname_len),
         (arguments ? *arguments : amqp_empty_table)
     );
 
@@ -855,7 +855,7 @@ static PHP_METHOD(amqp_exchange_class, unbind)
         channel_resource->channel_id,
         amqp_cstring_bytes(PHP_AMQP_READ_THIS_PROP_STRLEN("name") ? PHP_AMQP_READ_THIS_PROP_STR("name") : ""),
         (src_name_len > 0 ? amqp_cstring_bytes(src_name) : amqp_empty_bytes),
-        (keyname != NULL && keyname_len > 0 ? amqp_cstring_bytes(keyname) : amqp_empty_bytes),
+        php_amqp_type_char_to_amqp_long(keyname, keyname_len),
         (arguments ? *arguments : amqp_empty_table)
     );
 

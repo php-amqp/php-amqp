@@ -214,7 +214,8 @@ struct _amqp_channel_object {
     int gc_data_count;
     amqp_channel_resource *channel_resource;
     HashTable *ack_consumers;       /* tags of active consumers started without AMQP_AUTOACK */
-    HashTable *cancelled_consumers; /* tags of such consumers cancelled while deliveries were still buffered locally */
+    HashTable *cancelled_consumers; /* buffered wire tags, true if unacknowledged deliveries can be requeued */
+    HashTable *consumer_aliases;    /* requested tag => broker tag when recycling a tag with pending deliveries */
     zend_object zo;
 };
 
@@ -227,6 +228,7 @@ struct _amqp_connection_resource {
     amqp_channel_t max_slots;
     amqp_channel_t used_slots;
     amqp_channel_resource **slots;
+    bool *retired_slots;  /* closed ids whose old frames may still be queued */
     bool *reserved_slots; /* channel ids closed without the broker's close-ok, never handed out again */
     amqp_connection_state_t connection_state;
     amqp_socket_t *socket;

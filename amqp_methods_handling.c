@@ -367,6 +367,25 @@ int php_amqp_handle_foreign_method(char **message, amqp_connection_resource *res
 
     if (frame->channel > 0 && frame->channel <= resource->max_slots) {
         owner = resource->slots[frame->channel - 1];
+        if (!owner && resource->retired_slots[frame->channel - 1] && frame->frame_type == AMQP_FRAME_METHOD) {
+            /* The channel is closed, so its buffered confirms and returns have no recipient. */
+            switch (frame->payload.method.id) {
+                case AMQP_BASIC_ACK_METHOD:
+                case AMQP_BASIC_NACK_METHOD:
+                    return PHP_AMQP_RESOURCE_RESPONSE_OK;
+                case AMQP_BASIC_RETURN_METHOD:
+                case AMQP_BASIC_DELIVER_METHOD: {
+                    amqp_message_t discarded;
+                    amqp_rpc_reply_t reply =
+                        amqp_read_message(resource->connection_state, frame->channel, &discarded, 0);
+                    if (reply.reply_type == AMQP_RESPONSE_NORMAL) {
+                        amqp_destroy_message(&discarded);
+                        return PHP_AMQP_RESOURCE_RESPONSE_OK;
+                    }
+                    break;
+                }
+            }
+        }
     }
 
     if (AMQP_FRAME_METHOD != frame->frame_type || !owner || !owner->parent) {
