@@ -114,9 +114,6 @@ class Exchange
      * @param string $exchangeName Optional name of exchange to delete. If not specified it uses the name of the
      *                             exchange object
      * @param ExchangeDeleteFlags $flags Flags\IfUnused to only delete an exchange without bindings.
-     *                                   to indicate the exchange should not be
-     *                                   deleted until no clients are connected to
-     *                                   it.
      *
      * @throws ExchangeException On failure.
      * @throws ChannelException If the channel is not open.
@@ -157,9 +154,6 @@ class Exchange
 
     /**
      * Get all the flags currently set on the given exchange.
-     *
-     * @return int An integer bitmask of all the flags currently set on this
-     *             exchange object.
      */
     public function getFlags(): ExchangeFlags
     {

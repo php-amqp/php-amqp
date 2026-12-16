@@ -181,9 +181,6 @@ class Queue
      *
      * @param QueueDeleteFlags $flags Flags\IfUnused to only delete an unused queue, Flags\IfEmpty to only delete an
      *                                empty queue.
-     *                                to indicate the queue should not be
-     *                                deleted until no clients are connected to
-     *                                it.
      *
      * @throws ChannelException If the channel is not open.
      * @throws ConnectionException If the connection to the broker was lost.
@@ -195,25 +192,14 @@ class Queue
     }
 
     /**
-     * Retrieve the next message from the queue.
+     * Retrieve the next message without blocking. Returns null if the queue is empty.
      *
-     * Retrieve the next available message from the queue. If no messages are
-     * present in the queue, this function will return NULL immediately. This
-     * is a non blocking alternative to the Queue::consume() method.
-     * Currently, the only supported flag for the flags parameter is
-     * Flags\AutoAck. If this flag is passed in, then the message returned will
-     * automatically be marked as acknowledged by the broker as soon as the
-     * frames are sent to the client.
-     *
-     * @param int $flags A bitmask of supported flags for the
-     *                   method call. Currently, the only the
-     *                   supported flag is Flags\AutoAck. If this
-     *                   value is not provided, it will use the
-     *                   value of ini-setting amqp.auto_ack.
+     * @param GetFlags $flags Pass Flags\AutoAck to acknowledge the message on delivery.
+     *                        By default, the caller must acknowledge the message.
      *
      * @throws ChannelException If the channel is not open.
      * @throws ConnectionException If the connection to the broker was lost.
-     * @throws QueueException If queue is not exist.
+     * @throws QueueException If the queue does not exist.
      */
     public function get(GetFlags $flags = None::Flag): ?Envelope
     {
@@ -221,9 +207,6 @@ class Queue
 
     /**
      * Get all the flags currently set on the given queue.
-     *
-     * @return int An integer bitmask of all the flags currently set on this
-     *             exchange object.
      */
     public function getFlags(): QueueFlags
     {
@@ -371,9 +354,8 @@ class Queue
     /**
      * Set the flags on the queue.
      *
-     * @param int|null $flags A bitmask of flags:
-     *                        Flags\Durable, Flags\Passive,
-     *                        Flags\Exclusive, Flags\AutoDelete.
+     * @param QueueFlags $flags Flags\Durable, Flags\Passive, Flags\Exclusive, Flags\AutoDelete
+     *                          or a combination of these flags.
      */
     public function setFlags(QueueFlags $flags = None::Flag): void
     {
