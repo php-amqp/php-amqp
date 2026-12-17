@@ -1,16 +1,8 @@
 name: Test
 
+# Called by ci.yaml, which runs it next to the Windows builds
 on:
-  push:
-  pull_request:
-    types: [ opened, synchronize, reopened ]
-
-# One run at a time across all branches and pull requests, so a build gets every runner and finishes before the next
-# starts. Waiting runs queue instead of replacing each other. Superseded runs are canceled by cancel-superseded.yaml,
-# cancel-in-progress cannot be combined with a queue.
-concurrency:
-  group: ${{ github.workflow }}
-  queue: max
+  workflow_call:
 
 env:
   TEST_TIMEOUT: 120
