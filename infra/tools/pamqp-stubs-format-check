@@ -9,4 +9,5 @@ if test ! -x $base_dir/vendor/bin/ecs; then
   composer --working-dir=$base_dir install
 fi
 
-$base_dir/vendor/bin/ecs --config=$base_dir/ecs.php $@
+# Blink skips extensionless PHP scripts even when ecs.php lists them explicitly.
+"$base_dir/vendor/bin/ecs" --no-blink --config="$base_dir/ecs.php" "$@"
