@@ -1,0 +1,46 @@
+name: Cancel superseded builds
+
+# Test and Windows queue in one concurrency group each, so a new push no longer cancels the run of the previous commit.
+# This cancels the older runs of the same branch or pull request instead, whether they are waiting or running.
+on:
+  push:
+    branches: [ '**' ]
+  # The pull_request token is read-only for forks. No code from the pull request is checked out or run here.
+  pull_request_target:
+    types: [ synchronize ]
+
+permissions:
+  actions: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cancel:
+    name: Cancel superseded builds
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Cancel older Test and Windows runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name == 'push' && 'push' || 'pull_request' }}
+          HEAD_BRANCH: ${{ github.event_name == 'push' && github.ref_name || github.event.pull_request.head.ref }}
+          HEAD_REPO: ${{ github.event_name == 'push' && github.repository || github.event.pull_request.head.repo.full_name }}
+          HEAD_SHA: ${{ github.event_name == 'push' && github.sha || github.event.pull_request.head.sha }}
+        run: |
+          # Runs created after this one belong to a newer commit and must stay
+          created_before=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID" --jq .created_at)
+          for workflow in test.yaml windows.yaml; do
+            gh api --method GET "repos/$GH_REPO/actions/workflows/$workflow/runs" \
+              -f event="$EVENT" -f branch="$HEAD_BRANCH" -F per_page=100 \
+              --jq ".workflow_runs[]
+                | select(.status != \"completed\" and .head_sha != \"$HEAD_SHA\")
+                | select(.head_repository.full_name == \"$HEAD_REPO\" and .created_at < \"$created_before\")
+                | .id" \
+            | while read -r run; do
+              echo "Canceling $workflow run $run"
+              gh api --method POST "repos/$GH_REPO/actions/runs/$run/cancel" || true
+            done
+          done
