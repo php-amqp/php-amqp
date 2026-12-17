@@ -97,7 +97,7 @@ void php_amqp_type_zval_to_amqp_container_internal(zval *array, amqp_field_value
     field = *field_ptr;
     if (is_amqp_array) {
         field->kind = AMQP_FIELD_KIND_ARRAY;
-        php_amqp_type_zval_to_amqp_array_internal(array, &field->value.array, depth);
+        php_amqp_type_zval_to_amqp_array_internal(array, &field->value.array, depth + 1);
     } else {
         field->kind = AMQP_FIELD_KIND_TABLE;
         php_amqp_type_zval_to_amqp_table_internal(array, &field->value.table, depth, depth > 0);
@@ -318,7 +318,7 @@ bool php_amqp_type_zval_to_amqp_value_internal(zval *value, amqp_field_value_t *
 
             break;
         case IS_ARRAY:
-            php_amqp_type_zval_to_amqp_container_internal(value, &field, depth + 1);
+            php_amqp_type_zval_to_amqp_container_internal(value, &field, depth);
             break;
         case IS_NULL:
             field->kind = AMQP_FIELD_KIND_VOID;
@@ -364,7 +364,7 @@ bool php_amqp_type_zval_to_amqp_value_internal(zval *value, amqp_field_value_t *
                 }
 
                 field->kind = AMQP_FIELD_KIND_TABLE;
-                php_amqp_type_zval_to_amqp_table_internal(fields, &field->value.table, depth + 1, true);
+                php_amqp_type_zval_to_amqp_table_internal(fields, &field->value.table, depth, true);
 
                 break;
             } else if ((kind = php_amqp_field_value_kind(Z_OBJCE_P(value))) != 0) {

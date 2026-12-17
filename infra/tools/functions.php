@@ -2,10 +2,10 @@
 
 namespace AMQP;
 
-ini_set('assert.bail', true);
-
 use DateTimeImmutable;
 use DOMDocument;
+use InvalidArgumentException;
+use RuntimeException;
 use SimpleXMLElement;
 use function dom_import_simplexml;
 use function escapeshellarg;
@@ -13,7 +13,6 @@ use function escapeshellcmd;
 use function exec;
 use function file_get_contents;
 use function file_put_contents;
-use function ini_set;
 use function preg_match;
 use function simplexml_import_dom;
 use function strpos;
@@ -97,7 +96,7 @@ function getPackageVersion(): string
 
     $release = $xml->version->release;
 
-    assert(preg_match(re(VERSION_REGEX), $release));
+    validateVersion((string) $release);
 
     return $release;
 }
@@ -188,7 +187,7 @@ function updateFiles(): void
     $xml = simplexml_import_dom(packageXml());
     assert($xml !== null);
     $sourceExpressions = ['*.[ch]', 'generated/*_arginfo.h'];
-    $testsExpression = '*.phpt';
+    $testPatterns = ['*.phpt', '*.php.inc'];
     $stubExpressions = [
         'stubs/*.php',
         'stubs/AMQP/*.php',
@@ -200,14 +199,19 @@ function updateFiles(): void
     foreach ($sourceExpressions as $sourceExpression) {
         removeFromPackageXmlNodes($xml->contents->dir, $sourceExpression);
     }
-    removeFromPackageXmlNodes($xml->contents->dir, $testsExpression);
+    // fnmatch() matches slashes by default. Git's glob pathspec needs ** for nested suites.
+    foreach ($testPatterns as $pattern) {
+        removeFromPackageXmlNodes($xml->contents->dir, 'tests/' . $pattern);
+    }
     foreach ($stubExpressions as $stubExpression) {
         removeFromPackageXmlNodes($xml->contents->dir, $stubExpression);
     }
     foreach ($sourceExpressions as $sourceExpression) {
         addFilesToPackageXml($xml->contents->dir, $sourceExpression, 'src');
     }
-    addFilesToPackageXml($xml->contents->dir, 'tests/' . $testsExpression, 'test');
+    foreach ($testPatterns as $pattern) {
+        addFilesToPackageXml($xml->contents->dir, 'tests/**/' . $pattern, 'test');
+    }
     foreach ($stubExpressions as $stubExpression) {
         addFilesToPackageXml($xml->contents->dir, $stubExpression, 'doc');
     }
@@ -217,16 +221,25 @@ function getSourceVersion(): string
 {
     $content = file_get_contents(HEADER_VERSION_FILE);
 
-    assert(preg_match(re(SOURCE_VERSION_REGEX), $content, $matches));
-    assert(preg_match(re(VERSION_REGEX), $matches['version']));
+    if (!preg_match(re(SOURCE_VERSION_REGEX), $content, $matches)) {
+        throw new RuntimeException('Cannot read the version from ' . HEADER_VERSION_FILE);
+    }
 
     return $matches['version'];
 }
 
+function validateVersion(string $version, string $pattern = VERSION_REGEX): void
+{
+    if (!preg_match('/\A' . $pattern . '\z/', $version)) {
+        throw new InvalidArgumentException('Invalid version ' . $version);
+    }
+}
+
 function setSourceVersion(string $nextVersion): void
 {
+    validateVersion($nextVersion);
     [$major, $minor, $patchExtra] = explode('.', $nextVersion);
-    assert(preg_match('/^(?P<patch>\d+)(?P<extra>\w*)$/', $patchExtra, $matches) === 1);
+    preg_match('/^(?P<patch>\d+)(?P<extra>\w*)$/', $patchExtra, $matches);
     $patch = $matches['patch'];
     $extra = $matches['extra'];
 
@@ -235,7 +248,9 @@ function setSourceVersion(string $nextVersion): void
     } else {
         $id = sprintf('%02d%02d', $minor, $patch);
     }
-    assert(strlen($id) === 5);
+    if (strlen($id) !== 5) {
+        throw new InvalidArgumentException('Version does not fit PHP_AMQP_VERSION_ID');
+    }
 
     file_put_contents(
         HEADER_VERSION_FILE,

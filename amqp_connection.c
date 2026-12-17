@@ -239,6 +239,13 @@ static bool php_amqp_find_idle_persistent_resource(amqp_connection_params *param
             continue;
         }
 
+        /* An idle persistent socket may have missed heartbeats between requests. */
+        if (php_amqp_connection_resource_peer_closed(candidate)) {
+            candidate->state = PHP_AMQP_CONNECTION_FAILED;
+            zend_hash_del(&EG(persistent_list), key);
+            continue;
+        }
+
         if (*idle == NULL) {
             *idle = le;
         }
