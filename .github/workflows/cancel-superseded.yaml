@@ -1,7 +1,7 @@
 name: Cancel superseded builds
 
-# Test and Windows queue in one concurrency group each, so a new push no longer cancels the run of the previous commit.
-# This cancels the older runs of the same branch or pull request instead, whether they are waiting or running.
+# CI builds queue in one concurrency group, so a new push no longer cancels the build of the previous commit. This
+# cancels the older builds of the same branch or pull request instead, whether they are waiting or running.
 on:
   push:
     branches: [ '**' ]
@@ -21,7 +21,7 @@ jobs:
     name: Cancel superseded builds
     runs-on: ubuntu-26.04
     steps:
-      - name: Cancel older Test and Windows runs
+      - name: Cancel older CI runs
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -32,15 +32,13 @@ jobs:
         run: |
           # Runs created after this one belong to a newer commit and must stay
           created_before=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID" --jq .created_at)
-          for workflow in test.yaml windows.yaml; do
-            gh api --method GET "repos/$GH_REPO/actions/workflows/$workflow/runs" \
-              -f event="$EVENT" -f branch="$HEAD_BRANCH" -F per_page=100 \
-              --jq ".workflow_runs[]
-                | select(.status != \"completed\" and .head_sha != \"$HEAD_SHA\")
-                | select(.head_repository.full_name == \"$HEAD_REPO\" and .created_at < \"$created_before\")
-                | .id" \
-            | while read -r run; do
-              echo "Canceling $workflow run $run"
-              gh api --method POST "repos/$GH_REPO/actions/runs/$run/cancel" || true
-            done
+          gh api --method GET "repos/$GH_REPO/actions/workflows/ci.yaml/runs" \
+            -f event="$EVENT" -f branch="$HEAD_BRANCH" -F per_page=100 \
+          | jq -r --arg sha "$HEAD_SHA" --arg repo "$HEAD_REPO" --arg before "$created_before" '.workflow_runs[]
+              | select(.status != "completed" and .head_sha != $sha)
+              | select(.head_repository.full_name == $repo and .created_at < $before)
+              | .id' \
+          | while read -r run; do
+            echo "Canceling CI run $run"
+            gh api --method POST "repos/$GH_REPO/actions/runs/$run/cancel" || true
           done

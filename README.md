@@ -1,4 +1,4 @@
-# PHP AMQP bindings [![Test](https://github.com/php-amqp/php-amqp/actions/workflows/test.yaml/badge.svg)](https://github.com/php-amqp/php-amqp/actions/workflows/test.yaml)
+# PHP AMQP bindings [![CI](https://github.com/php-amqp/php-amqp/actions/workflows/ci.yaml/badge.svg)](https://github.com/php-amqp/php-amqp/actions/workflows/ci.yaml)
 
 Object-oriented PHP bindings for the AMQP C library (https://github.com/alanxz/rabbitmq-c)
 
