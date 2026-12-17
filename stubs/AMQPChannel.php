@@ -243,9 +243,10 @@ class AMQPChannel
     }
 
     /**
-     * Wait until all messages published since the last call have been either ack'd or nack'd by the broker.
+     * Dispatch publisher confirms and basic.return messages until a callback returns false.
      *
-     * Note, this method also catch all basic.return message from server.
+     * Track outstanding publishes in the callbacks. Returning true after the last confirm keeps
+     * the loop running. A zero timeout waits indefinitely, a positive timeout limits each wait.
      *
      * @param float $timeout Timeout in seconds. May be fractional.
      *

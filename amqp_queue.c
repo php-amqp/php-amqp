@@ -61,6 +61,7 @@
 #include "amqp_connection.h"
 #include "amqp_envelope.h"
 #include "amqp_queue.h"
+#include "amqp_methods_handling.h"
 #include "amqp_type.h"
 #include "amqp_value.h"
 #include "amqp_decimal.h"
@@ -92,9 +93,19 @@ static bool php_amqp_consumer_tag_del(HashTable *tags, amqp_bytes_t tag)
     return tags && zend_hash_str_del(tags, (const char *) tag.bytes, tag.len) == SUCCESS;
 }
 
-static bool php_amqp_consumer_tag_exists(HashTable *tags, amqp_bytes_t tag)
+/* Keep the public consumer tag stable even when the broker had to assign a fresh wire tag. */
+static amqp_bytes_t php_amqp_consumer_public_tag(amqp_channel_object *channel, amqp_bytes_t wire)
 {
-    return tags && zend_hash_str_exists(tags, (const char *) tag.bytes, tag.len);
+    if (channel->consumer_aliases) {
+        zend_string *name;
+        zval *tag;
+        ZEND_HASH_FOREACH_STR_KEY_VAL(channel->consumer_aliases, name, tag)
+            if (Z_STRLEN_P(tag) == wire.len && memcmp(Z_STRVAL_P(tag), wire.bytes, wire.len) == 0) {
+                return php_amqp_type_char_to_amqp_long(ZSTR_VAL(name), ZSTR_LEN(name));
+            }
+        ZEND_HASH_FOREACH_END();
+    }
+    return wire;
 }
 
 /* {{{ proto AMQPQueue::__construct(AMQPChannel channel)
@@ -478,7 +489,7 @@ static PHP_METHOD(amqp_queue_class, bind)
         channel_resource->channel_id,
         PHP_AMQP_QUEUE_NAME_BYTES(),
         (exchange_name_len > 0 ? amqp_cstring_bytes(exchange_name) : amqp_empty_bytes),
-        (keyname_len > 0 ? amqp_cstring_bytes(keyname) : amqp_empty_bytes),
+        php_amqp_type_char_to_amqp_long(keyname, keyname_len),
         (arguments ? *arguments : amqp_empty_table)
     );
 
@@ -655,13 +666,28 @@ static PHP_METHOD(amqp_queue_class, consume)
             RETURN_THROWS();
         }
 
+        /* A cancelled subscription can still have deliveries ahead of consume-ok. A distinct wire
+         * tag lets us requeue them without confusing them with deliveries for the new subscription. */
+        amqp_bytes_t requested = php_amqp_type_char_to_amqp_long(consumer_tag, consumer_tag_len);
+        if (channel->cancelled_consumers &&
+            !amqp_frames_enqueued(channel_resource->connection_resource->connection_state)) {
+            zend_hash_clean(channel->cancelled_consumers);
+        }
+        bool reuse = consumer_tag_len && channel->cancelled_consumers &&
+                     zend_hash_str_exists(channel->cancelled_consumers, consumer_tag, consumer_tag_len);
+        if (consumer_tag_len && zend_hash_str_exists(Z_ARRVAL_P(consumers), consumer_tag, consumer_tag_len)) {
+            php_amqp_type_free_amqp_table(arguments);
+            zend_throw_exception(amqp_exception_class_entry, "Duplicate consumer tag", 0);
+            RETURN_THROWS();
+        }
+
         amqp_basic_consume_ok_t *r = amqp_basic_consume(
             channel_resource->connection_resource->connection_state,
             channel_resource->channel_id,
             PHP_AMQP_QUEUE_NAME_BYTES(),
-            (consumer_tag_len > 0 ? amqp_cstring_bytes(consumer_tag) : amqp_empty_bytes), /* Consumer tag */
-            (AMQP_NOLOCAL & flags) ? 1 : 0,                                               /* No local */
-            (AMQP_AUTOACK & flags) ? 1 : 0,                                               /* no_ack, aka AUTOACK */
+            reuse ? amqp_empty_bytes : requested, /* Consumer tag */
+            (AMQP_NOLOCAL & flags) ? 1 : 0,       /* No local */
+            (AMQP_AUTOACK & flags) ? 1 : 0,       /* no_ack, aka AUTOACK */
             PHP_AMQP_READ_THIS_PROP_BOOL("exclusive"),
             *arguments
         );
@@ -678,23 +704,22 @@ static PHP_METHOD(amqp_queue_class, consume)
             RETURN_THROWS();
         }
 
-        char *key;
-        key = estrndup((char *) r->consumer_tag.bytes, (unsigned) r->consumer_tag.len);
-
-        if (zend_hash_str_find(Z_ARRVAL_P(consumers), key, r->consumer_tag.len) != NULL) {
-            // This should never happen as AMQP server guarantees that consumer tag is unique within channel
+        amqp_bytes_t tag = reuse ? requested : r->consumer_tag;
+        zval tmp;
+        ZVAL_COPY(&tmp, getThis());
+        if (!zend_hash_str_add(Z_ARRVAL_P(consumers), tag.bytes, tag.len, &tmp)) {
+            zval_ptr_dtor(&tmp);
             zend_throw_exception(amqp_exception_class_entry, "Duplicate consumer tag", 0);
-            efree(key);
             RETURN_THROWS();
         }
-
-        zval tmp;
-
-        ZVAL_UNDEF(&tmp);
-        ZVAL_COPY(&tmp, getThis());
-
-        zend_hash_str_add(Z_ARRVAL_P(consumers), key, r->consumer_tag.len, &tmp);
-        efree(key);
+        if (reuse) {
+            if (!channel->consumer_aliases) {
+                channel->consumer_aliases = zend_new_array(1);
+            }
+            zval wire;
+            ZVAL_STRINGL(&wire, r->consumer_tag.bytes, r->consumer_tag.len);
+            zend_hash_str_update(channel->consumer_aliases, tag.bytes, tag.len, &wire);
+        }
 
         if (!(AMQP_AUTOACK & flags)) {
             php_amqp_consumer_tag_add(&channel->ack_consumers, r->consumer_tag);
@@ -705,8 +730,8 @@ static PHP_METHOD(amqp_queue_class, consume)
             this_ce,
             PHP_AMQP_COMPAT_OBJ_P(getThis()),
             ZEND_STRL("consumerTag"),
-            (const char *) r->consumer_tag.bytes,
-            (size_t) r->consumer_tag.len
+            (const char *) tag.bytes,
+            (size_t) tag.len
         );
     }
 
@@ -760,6 +785,16 @@ static PHP_METHOD(amqp_queue_class, consume)
         );
 
         php_amqp_maybe_release_buffers_on_channel(channel_resource->connection_resource, channel_resource);
+
+        /* A sibling wait may have queued earlier confirms. As with live confirms, false only stops
+         * a confirm wait. Revalidate the channel after each batch of callbacks. */
+        if (channel_resource->pending_confirms_count > 0) {
+            php_amqp_handle_pending_confirms(&PHP_AMQP_G(error_message), channel);
+            if (EG(exception)) {
+                return;
+            }
+            continue;
+        }
 
         /* Deliveries of a cancelled consumer only ever come from the local frame queue, see cancel() */
         if (channel->cancelled_consumers &&
@@ -836,6 +871,11 @@ static PHP_METHOD(amqp_queue_class, consume)
             RETURN_THROWS();
         }
 
+        if (channel_resource->connection_resource->retired_slots[envelope.channel - 1]) {
+            amqp_destroy_envelope(&envelope);
+            continue;
+        }
+
         ZVAL_UNDEF(&message);
         convert_amqp_envelope_to_zval(&envelope, &message);
 
@@ -881,14 +921,22 @@ static PHP_METHOD(amqp_queue_class, consume)
             break;
         }
 
-        char *key;
-        key = estrndup((char *) envelope.consumer_tag.bytes, (unsigned) envelope.consumer_tag.len);
-
-        if ((current_queue_zv = zend_hash_str_find(Z_ARRVAL_P(consumers), key, envelope.consumer_tag.len)) == NULL &&
-            php_amqp_consumer_tag_exists(
-                current_channel_resource->parent->cancelled_consumers,
-                envelope.consumer_tag
-            )) {
+        amqp_channel_object *owner = current_channel_resource->parent;
+        amqp_bytes_t wire = envelope.consumer_tag;
+        zval *cancelled =
+            owner->cancelled_consumers ? zend_hash_str_find(owner->cancelled_consumers, wire.bytes, wire.len) : NULL;
+        amqp_bytes_t tag = php_amqp_consumer_public_tag(owner, wire);
+        current_queue_zv = cancelled ? NULL : zend_hash_str_find(Z_ARRVAL_P(consumers), tag.bytes, tag.len);
+        if (current_queue_zv && tag.bytes != wire.bytes) {
+            zend_update_property_stringl(
+                amqp_envelope_class_entry,
+                PHP_AMQP_COMPAT_OBJ_P(&message),
+                ZEND_STRL("consumerTag"),
+                tag.bytes,
+                tag.len
+            );
+        }
+        if (cancelled && Z_TYPE_P(cancelled) == IS_TRUE) {
             /* Buffered before the consumer was cancelled: hand it back to the broker like a channel close would */
             int status = amqp_basic_reject(
                 channel_resource->connection_resource->connection_state,
@@ -899,7 +947,6 @@ static PHP_METHOD(amqp_queue_class, consume)
 
             zval_ptr_dtor(&message);
             amqp_destroy_envelope(&envelope);
-            efree(key);
 
             if (status != AMQP_STATUS_OK) {
                 /* Emulate library error */
@@ -947,11 +994,9 @@ static PHP_METHOD(amqp_queue_class, consume)
             zval_ptr_dtor(&message);
 
             amqp_destroy_envelope(&envelope);
-            efree(key);
             break;
         }
 
-        efree(key);
         amqp_destroy_envelope(&envelope);
 
         /* Make the callback */
@@ -1227,11 +1272,17 @@ static PHP_METHOD(amqp_queue_class, cancel)
         return;
     }
 
+    amqp_channel_object *channel = PHP_AMQP_GET_CHANNEL(channel_zv);
+    amqp_bytes_t tag = consumer_tag_len ? php_amqp_type_char_to_amqp_long(consumer_tag, consumer_tag_len)
+                                        : php_amqp_type_char_to_amqp_long(
+                                              PHP_AMQP_READ_THIS_PROP_STR("consumerTag"),
+                                              PHP_AMQP_READ_THIS_PROP_STRLEN("consumerTag")
+                                          );
+    zval *alias = channel->consumer_aliases ? zend_hash_str_find(channel->consumer_aliases, tag.bytes, tag.len) : NULL;
     amqp_basic_cancel_ok_t *r = amqp_basic_cancel(
         channel_resource->connection_resource->connection_state,
         channel_resource->channel_id,
-        consumer_tag_len > 0 ? amqp_cstring_bytes(consumer_tag)
-                             : amqp_cstring_bytes(PHP_AMQP_READ_THIS_PROP_STR("consumerTag"))
+        alias ? php_amqp_type_char_to_amqp_long(Z_STRVAL_P(alias), Z_STRLEN_P(alias)) : tag
     );
 
     if (!r) {
@@ -1249,21 +1300,24 @@ static PHP_METHOD(amqp_queue_class, cancel)
         return;
     }
 
-    if (!consumer_tag_len ||
-        (previous_consumer_tag_exists && strcmp(consumer_tag, PHP_AMQP_READ_THIS_PROP_STR("consumerTag")) == 0)) {
-        zend_update_property_null(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("consumerTag"));
+    bool manual = php_amqp_consumer_tag_del(channel->ack_consumers, r->consumer_tag);
+    if (amqp_frames_enqueued(channel_resource->connection_resource->connection_state)) {
+        if (!channel->cancelled_consumers) {
+            channel->cancelled_consumers = zend_new_array(1);
+        }
+        zval requeue;
+        ZVAL_BOOL(&requeue, manual);
+        zend_hash_str_update(channel->cancelled_consumers, r->consumer_tag.bytes, r->consumer_tag.len, &requeue);
     }
 
-    zend_hash_str_del_ind(Z_ARRVAL_P(consumers), r->consumer_tag.bytes, r->consumer_tag.len);
-
-    /* The broker sends cancel-ok after the last delivery to this consumer, and while waiting for it librabbitmq queues
-     * every frame it reads. So deliveries still pending for this consumer can only be in that local queue, and once it
-     * is empty, none can show up anymore. Remember the tag until then so consume() can requeue them instead of
-     * failing with an orphaned envelope. */
-    amqp_channel_object *channel = PHP_AMQP_GET_CHANNEL(channel_zv);
-    if (php_amqp_consumer_tag_del(channel->ack_consumers, r->consumer_tag) &&
-        amqp_frames_enqueued(channel_resource->connection_resource->connection_state)) {
-        php_amqp_consumer_tag_add(&channel->cancelled_consumers, r->consumer_tag);
+    if (alias) {
+        zend_hash_str_del(channel->consumer_aliases, tag.bytes, tag.len);
+    }
+    zend_hash_str_del_ind(Z_ARRVAL_P(consumers), tag.bytes, tag.len);
+    if (!consumer_tag_len ||
+        (previous_consumer_tag_exists && consumer_tag_len == PHP_AMQP_READ_THIS_PROP_STRLEN("consumerTag") &&
+         memcmp(consumer_tag, PHP_AMQP_READ_THIS_PROP_STR("consumerTag"), consumer_tag_len) == 0)) {
+        zend_update_property_null(this_ce, PHP_AMQP_COMPAT_OBJ_P(getThis()), ZEND_STRL("consumerTag"));
     }
 
     php_amqp_maybe_release_buffers_on_channel(channel_resource->connection_resource, channel_resource);
@@ -1363,7 +1417,7 @@ static PHP_METHOD(amqp_queue_class, unbind)
         channel_resource->channel_id,
         PHP_AMQP_QUEUE_NAME_BYTES(),
         (exchange_name_len > 0 ? amqp_cstring_bytes(exchange_name) : amqp_empty_bytes),
-        (keyname_len > 0 ? amqp_cstring_bytes(keyname) : amqp_empty_bytes),
+        php_amqp_type_char_to_amqp_long(keyname, keyname_len),
         (arguments ? *arguments : amqp_empty_table)
     );
 

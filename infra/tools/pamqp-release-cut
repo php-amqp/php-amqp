@@ -14,7 +14,7 @@ if ($nextVersion === null) {
     exit(1);
 }
 
-assert(preg_match(re(VERSION_REGEX), $nextVersion));
+validateVersion($nextVersion);
 
 gitFetch();
 assertReleaseBranch($nextVersion);
