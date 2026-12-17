@@ -3,18 +3,33 @@ const PHP_VERSIONS = ["8.6", "8.5", "8.4", "8.3", "8.2", "8.1", "8.0", "7.4"]
 const LIBRABBITMQ_VERSIONS = ["master", "0.18.1", "0.17.0", "0.16.0", "0.15.0", "0.11.0"]
 
 const toOutput = (k, v) => console.log(`${k}=${JSON.stringify(v)}`)
-const stringSum = (s) => ([...s].map(c => c.charCodeAt(0)).reduce((c, v) => c + v, 0))
 
-const memoryBuilds = PHP_VERSIONS.flatMap(php => [LIBRABBITMQ_VERSIONS[0], LIBRABBITMQ_VERSIONS.slice(-1)[0]].map(librabbitmq => ({
+const NEWEST_RELEASE = LIBRABBITMQ_VERSIONS.find(v => v !== 'master')
+const PHP_BOUNDS = [PHP_VERSIONS[0], PHP_VERSIONS.at(-1)]
+
+const build = (php, threadSafe, librabbitmq, compiler, testPhpArgs = '') => ({
     "php-version": php,
-    "php-thread-safe": (stringSum(php) + stringSum(librabbitmq)) % 2 === 0,
+    "php-thread-safe": threadSafe,
     "librabbitmq-version": librabbitmq,
-    "test-php-args": "-m",
-    "compiler": "gcc"
-})))
+    "test-php-args": testPhpArgs,
+    "compiler": compiler
+})
+
+// Not the full product of all dimensions: each one is covered against the others at their newest and oldest version
+const testBuilds = [
+    // Every PHP version, thread safety and compiler against the newest librabbitmq release
+    ...PHP_VERSIONS.flatMap(php => [true, false].flatMap(ts => ["gcc", "clang"].map(compiler => build(php, ts, NEWEST_RELEASE, compiler)))),
+    // Every other librabbitmq version against the newest and oldest PHP version
+    ...LIBRABBITMQ_VERSIONS.filter(v => v !== NEWEST_RELEASE).flatMap(librabbitmq => PHP_BOUNDS.map(php => build(php, false, librabbitmq, "gcc"))),
+]
+
+// Valgrind runs take several times longer than the other builds, so only the edges are checked. Alternating thread
+// safety covers both modes for each PHP and librabbitmq version
+const memoryBuilds = PHP_BOUNDS.flatMap((php, i) => [LIBRABBITMQ_VERSIONS[0], LIBRABBITMQ_VERSIONS.at(-1)].map((librabbitmq, j) =>
+    build(php, (i + j) % 2 === 0, librabbitmq, "gcc", "-m")
+))
 
 toOutput('php_versions', PHP_VERSIONS)
-toOutput('librabbitmq_versions', LIBRABBITMQ_VERSIONS)
-toOutput('memory_build_matrix', memoryBuilds)
+toOutput('test_matrix', {include: [...testBuilds, ...memoryBuilds]})
 // The test build against the newest librabbitmq release collects coverage, once per PHP version
-toOutput('coverage_librabbitmq_version', LIBRABBITMQ_VERSIONS.find(v => v !== 'master'))
+toOutput('coverage_librabbitmq_version', NEWEST_RELEASE)

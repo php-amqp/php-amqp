@@ -25,8 +25,7 @@ jobs:
     outputs:
       should_skip: ${{ steps.skip_check.outputs.should_skip }}
       php_versions: ${{ steps.matrix.outputs.php_versions }}
-      librabbitmq_versions: ${{ steps.matrix.outputs.librabbitmq_versions }}
-      memory_build_matrix: ${{ steps.matrix.outputs.memory_build_matrix }}
+      test_matrix: ${{ steps.matrix.outputs.test_matrix }}
       coverage_librabbitmq_version: ${{ steps.matrix.outputs.coverage_librabbitmq_version }}
     steps:
       - id: skip_check
@@ -130,14 +129,10 @@ jobs:
       # One build per PHP version collects coverage, see the coverage-report job
       COVERAGE: ${{ matrix.compiler == 'gcc' && !matrix.php-thread-safe && matrix.test-php-args != '-m' && matrix.librabbitmq-version == fromJson(needs.prep.outputs.coverage_librabbitmq_version) }}
 
+    # See infra/tools/pamqp-matrix for which combinations are built
     strategy:
       fail-fast: false
-      matrix:
-        php-version: ${{ fromJson(needs.prep.outputs.php_versions) }}
-        php-thread-safe: [ true, false ]
-        librabbitmq-version: ${{ fromJson(needs.prep.outputs.librabbitmq_versions) }}
-        compiler: [gcc, clang]
-        include: ${{ fromJson(needs.prep.outputs.memory_build_matrix) }}
+      matrix: ${{ fromJson(needs.prep.outputs.test_matrix) }}
 
     steps:
       - name: Checkout
