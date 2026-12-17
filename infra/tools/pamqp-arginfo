@@ -38,12 +38,12 @@ function prepareGenerator(): void
 function coreStub(string $path): string
 {
     $parser = (new ParserFactory())->createForNewestSupportedVersion();
-    $nodes = $parser->parse(file_get_contents(ROOT . "/stubs/$path.php"));
+    $nodes = $parser->parse(file_get_contents(ROOT . "/stubs/{$path}.php"));
     $traverser = new NodeTraverser();
     $traverser->addVisitor(new NameResolver());
     $class = (new NodeFinder())->findFirstInstanceOf($traverser->traverse($nodes), Node\Stmt\ClassLike::class);
     if (!$class || $class->namespacedName->toString() !== str_replace('/', '\\', $path)) {
-        throw new RuntimeException("Expected a declaration for $path");
+        throw new RuntimeException("Expected a declaration for {$path}");
     }
 
     $class->setAttribute('comments', []);
@@ -79,7 +79,9 @@ function coreStub(string $path): string
     }
 
     // Target PHP 8 so PHP-Parser versions agree on inline parameter attributes.
-    $printer = new Standard(['phpVersion' => PhpVersion::fromString('8.3')]);
+    $printer = new Standard([
+        'phpVersion' => PhpVersion::fromString('8.3'),
+    ]);
 
     return $code . $printer->prettyPrint([$class]) . "\n";
 }
@@ -122,9 +124,9 @@ $context->forceRegeneration = true;
 foreach ($paths as $path) {
     $name = str_replace('/', '_', $path);
     $stub = coreStub($path);
-    $file = BUILD . "/stubs/$name.stub.php";
+    $file = BUILD . "/stubs/{$name}.stub.php";
     if (file_put_contents($file, $stub) !== strlen($stub)) {
-        throw new RuntimeException("Cannot prepare $path");
+        throw new RuntimeException("Cannot prepare {$path}");
     }
     processStubFile($file, $context);
 }
@@ -137,13 +139,13 @@ if (!$check && !is_dir(ROOT . '/generated')) {
 foreach ($paths as $path) {
     $class = str_replace('/', '_', $path);
     $name = $class . '_arginfo.h';
-    $target = ROOT . "/generated/$name";
-    $code = file_get_contents(BUILD . "/stubs/$name");
+    $target = ROOT . "/generated/{$name}";
+    $code = file_get_contents(BUILD . "/stubs/{$name}");
     if (!$code) {
-        throw new RuntimeException("Failed to generate $name");
+        throw new RuntimeException("Failed to generate {$name}");
     }
     // PHP 8.6 names the input file in the banner. Older versions use a generic name.
-    $code = str_replace(["$class.stub.php", 'the .stub.php file'], "stubs/$path.php", $code);
+    $code = str_replace(["{$class}.stub.php", 'the .stub.php file'], "stubs/{$path}.php", $code);
     $code = str_replace('PHP_AMQP_SELF', 'self', $code);
 
     // Keep the registration path shared by PHP 8.3 and newer versions.
@@ -159,10 +161,10 @@ foreach ($paths as $path) {
         continue;
     }
     if ($check) {
-        fwrite(STDERR, "$name is stale. Run infra/tools/pamqp-arginfo\n");
+        fwrite(STDERR, "{$name} is stale. Run infra/tools/pamqp-arginfo\n");
         $stale = true;
     } elseif (file_put_contents($target, $code) !== strlen($code)) {
-        throw new RuntimeException("Cannot write $target");
+        throw new RuntimeException("Cannot write {$target}");
     }
 }
 exit((int) $stale);

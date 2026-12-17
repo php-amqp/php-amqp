@@ -24,45 +24,39 @@ function generateWithers(string $source): string
 
 function generateWither(string $field, string $name, string $type): string
 {
+    $wrapNullableString = <<<C
+    if ({$name}) {
+        ZVAL_STR_COPY(&value, {$name});
+    } else {
+        ZVAL_NULL(&value);
+    }
+    C;
+
     [$declaration, $format, $wrap] = match ($type) {
-        'STRING' => ["zend_string *$name", 'S', "ZVAL_STR_COPY(&value, $name);"],
-        'LONG' => ["zend_long $name", 'l', "ZVAL_LONG(&value, $name);"],
-        'DOUBLE' => ["double $name", 'd', "ZVAL_DOUBLE(&value, $name);"],
-        'BOOL' => ["bool $name", 'b', "ZVAL_BOOL(&value, $name);"],
-        'SASL_METHOD' => [
-            "zval *$name",
-            'O',
-            "ZVAL_COPY(&value, $name);",
-        ],
-        'NULLABLE_STRING' => [
-            "zend_string *$name = NULL",
-            'S!',
-            <<<C
-            if ($name) {
-                ZVAL_STR_COPY(&value, $name);
-            } else {
-                ZVAL_NULL(&value);
-            }
-            C,
-        ],
+        'STRING' => ["zend_string *{$name}", 'S', "ZVAL_STR_COPY(&value, {$name});"],
+        'LONG' => ["zend_long {$name}", 'l', "ZVAL_LONG(&value, {$name});"],
+        'DOUBLE' => ["double {$name}", 'd', "ZVAL_DOUBLE(&value, {$name});"],
+        'BOOL' => ["bool {$name}", 'b', "ZVAL_BOOL(&value, {$name});"],
+        'SASL_METHOD' => ["zval *{$name}", 'O', "ZVAL_COPY(&value, {$name});"],
+        'NULLABLE_STRING' => ["zend_string *{$name} = NULL", 'S!', $wrapNullableString],
     };
 
     $extra = $type === 'SASL_METHOD' ? ', amqp_sasl_method_class_entry' : '';
     $wrap = str_replace("\n", "\n    ", $wrap);
 
     return <<<C
-    /* {{{ proto AMQP\\ConnectionInfo AMQP\\ConnectionInfo::$name($name) */
-    static PHP_METHOD(amqp_connection_info_class, $name)
+    /* {{{ proto AMQP\\ConnectionInfo AMQP\\ConnectionInfo::{$name}({$name}) */
+    static PHP_METHOD(amqp_connection_info_class, {$name})
     {
-        $declaration;
+        {$declaration};
         zval value;
 
-        if (zend_parse_parameters(ZEND_NUM_ARGS(), "$format", &$name$extra) == FAILURE) {
+        if (zend_parse_parameters(ZEND_NUM_ARGS(), "{$format}", &{$name}{$extra}) == FAILURE) {
             RETURN_THROWS();
         }
 
-        $wrap
-        php_amqp_connection_info_wither(ZEND_THIS, $field, &value, return_value);
+        {$wrap}
+        php_amqp_connection_info_wither(ZEND_THIS, {$field}, &value, return_value);
     }
     /* }}} */
     C;
@@ -90,5 +84,5 @@ if (in_array('--check', $argv, true)) {
 }
 
 if (file_put_contents($path, $updated) !== strlen($updated)) {
-    throw new RuntimeException("Cannot write $path");
+    throw new RuntimeException("Cannot write {$path}");
 }
