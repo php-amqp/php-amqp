@@ -12,9 +12,8 @@ on:
 permissions:
   actions: write
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
+# No concurrency group: for pull_request_target github.ref is the base branch, so a group would cancel the runs of other
+# pull requests and leave canceled checks behind, which keep Renovate from automerging. Canceling twice is harmless.
 
 jobs:
   cancel:
