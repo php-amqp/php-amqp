@@ -129,7 +129,7 @@ services:
       context: infra/dev
       target: debian-php
       additional_contexts:
-        base: docker-image://php:8.3.38-zts-bookworm@sha256:8d152c47437f1b40f09f83ac9ed43df4f1f21ee63a531f0727f7cc9b1e25da73
+        base: docker-image://php:8.3.38-zts-bookworm@sha256:00e18a7fd7f425e409dbd43b297da25910aa421a4eca0dd0a4f6bbabab10ddf5
     volumes:
       - ./:/src
     depends_on:
