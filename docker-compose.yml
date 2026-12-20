@@ -226,7 +226,7 @@ services:
     build:
       <<: *debian-dev-build
       additional_contexts:
-        base: docker-image://php:8.2.37-zts-bookworm@sha256:31f015fea280198771165042ab31ea6b96dbaca699e25e8d6205f73b6ef9e560
+        base: docker-image://php:8.2.37-zts-bookworm@sha256:e88fece0c3d11b9da3a3fe250baae12e4dc8f8da48390348256f436741a4c9aa
     working_dir: /src/build/debian-82
 
   debian-83:
