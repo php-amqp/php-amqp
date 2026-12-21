@@ -20,3 +20,14 @@ jobs:
   windows:
     name: Windows
     uses: ./.github/workflows/windows.yaml
+
+  # The one check branch rules require, so Windows builds and new jobs need not be listed one by one
+  passed:
+    name: All checks passed
+    needs: [ test, windows ]
+    if: always()
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Check build results
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
