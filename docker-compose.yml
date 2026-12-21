@@ -242,7 +242,7 @@ services:
     build:
       <<: *debian-dev-build
       additional_contexts:
-        base: docker-image://php:8.4.28-zts-trixie@sha256:41ffa437240c13387cc0518b33a0d5ba020f5b3fa7a9e4e843a1cbcaa1185e30
+        base: docker-image://php:8.4.29-zts-trixie@sha256:d93cfbcae771ce1bbb54cdf2bd8b267a8acce3adbd607568c134a3c1d35b078e
     working_dir: /src/build/debian-84
 
   debian-85:
