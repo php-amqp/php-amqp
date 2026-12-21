@@ -17,10 +17,12 @@
   lockFileMaintenance: {
     enabled: true,
   },
-  // No status checks are required on the develop branches, so GitHub's auto-merge would merge before CI finishes.
-  // Renovate's own automerge waits for every check to pass. Squash keeps history linear.
-  platformAutomerge: false,
+  // GitHub merges as soon as the required "All checks passed" gate is green, instead of waiting for the next Renovate
+  // run, which merges at most one branch per base branch. Squash keeps history linear.
+  platformAutomerge: true,
   automergeStrategy: 'squash',
+  // Branches need not be up to date to merge, so rebasing every open branch after each merge would only rerun CI
+  rebaseWhen: 'conflicted',
   customManagers: [
     {
       // Base images passed to infra/dev/Dockerfile as named build contexts
