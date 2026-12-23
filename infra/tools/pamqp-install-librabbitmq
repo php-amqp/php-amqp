@@ -11,7 +11,7 @@ if test -z "$LIBRABBITMQ_VERSION"; then
 fi
 
 # Pinned so that CI only moves to a newer master when Renovate bumps this commit
-LIBRABBITMQ_MASTER_REF=67154e528975a3d913189520c177b9ec3ba15a1f
+LIBRABBITMQ_MASTER_REF=140b911e946af09b65b7e339f85be3b793223475
 if test "$LIBRABBITMQ_VERSION" = master; then
     LIBRABBITMQ_VERSION="$LIBRABBITMQ_MASTER_REF"
 fi
