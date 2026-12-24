@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "852c5535593277f3473ba9de4dfa2a95",
+    "content-hash": "3e58c93909f29ba4757abc1716a1b38a",
     "packages": [],
     "packages-dev": [
         {
@@ -305,16 +305,16 @@
         },
         {
             "name": "symplify/easy-coding-standard",
-            "version": "13.3.27",
+            "version": "13.3.28",
             "source": {
                 "type": "git",
                 "url": "https://github.com/ecsphp/ecs.git",
-                "reference": "1376e3fec2ffa10083f586b2dd21ccc94c31d61a"
+                "reference": "ced6855dae5d666f49ed41f96add344d6e0ab938"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/ecsphp/ecs/zipball/1376e3fec2ffa10083f586b2dd21ccc94c31d61a",
-                "reference": "1376e3fec2ffa10083f586b2dd21ccc94c31d61a",
+                "url": "https://api.github.com/repos/ecsphp/ecs/zipball/ced6855dae5d666f49ed41f96add344d6e0ab938",
+                "reference": "ced6855dae5d666f49ed41f96add344d6e0ab938",
                 "shasum": ""
             },
             "require": {
@@ -347,10 +347,10 @@
             ],
             "support": {
                 "issues": "https://github.com/ecsphp/ecs/issues",
-                "source": "https://github.com/ecsphp/ecs/tree/13.3.27"
+                "source": "https://github.com/ecsphp/ecs/tree/13.3.28"
             },
-            "time": "2026-12-18T13:22:17+00:00",
-            "published-time": "2026-12-18T13:22:25+00:00"
+            "time": "2026-12-22T15:07:40+00:00",
+            "published-time": "2026-12-22T15:07:47+00:00"
         }
     ],
     "aliases": [],
