@@ -565,20 +565,7 @@ static bool php_amqp_field_value_from_amqp(amqp_field_value_t *field, zval *resu
             return php_amqp_header_table_from_amqp(&field->value.table, result, depth);
 
         case AMQP_FIELD_KIND_TIMESTAMP:
-            /* Passed as digits, a float cannot hold every 64-bit value */
-            php_amqp_integer_to_zval(false, field->value.u64, &value);
-            convert_to_string(&value);
-
-            object_init_ex(result, amqp_timestamp_class_entry);
-            zend_call_method_with_1_params(
-                Z_OBJ_P(result),
-                amqp_timestamp_class_entry,
-                NULL,
-                "__construct",
-                NULL,
-                &value
-            );
-            zval_ptr_dtor(&value);
+            php_amqp_timestamp_init(result, field->value.u64);
             break;
 
         case AMQP_FIELD_KIND_DECIMAL: {
