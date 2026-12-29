@@ -185,10 +185,13 @@ void php_amqp_basic_properties_headers(zend_object *obj, zval *result)
 {
     amqp_basic_properties_object *properties = php_amqp_basic_properties_object_fetch(obj);
 
-    array_init(result);
-    if (properties->header_table) {
-        php_amqp_basic_properties_table_to_zval_internal(properties->header_table, result, 0);
+    if (!properties->header_table || !properties->header_table->num_entries) {
+        ZVAL_EMPTY_ARRAY(result);
+        return;
     }
+
+    array_init(result);
+    php_amqp_basic_properties_table_to_zval_internal(properties->header_table, result, 0);
 }
 
 /* The last field of a name wins, like in the array of getHeaders() */
