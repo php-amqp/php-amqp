@@ -177,13 +177,7 @@ static void php_amqp_connection_info_build(zval *values, zval *result)
     object_init_ex(result, this_ce);
 
     for (int field = 0; field < PHP_AMQP_INFO_FIELD_COUNT; field++) {
-        zend_update_property(
-            this_ce,
-            Z_OBJ_P(result),
-            php_amqp_connection_info_fields[field].name,
-            strlen(php_amqp_connection_info_fields[field].name),
-            &values[field]
-        );
+        zend_update_property_ex(this_ce, Z_OBJ_P(result), this_ce->properties_info_table[field]->name, &values[field]);
     }
 }
 
