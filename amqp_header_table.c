@@ -480,7 +480,7 @@ static void php_amqp_field_value_init(zval *result, const php_amqp_field_type *t
     object_init_ex(result, *type->ce);
 
     if (value) {
-        zend_update_property(*type->ce, Z_OBJ_P(result), ZEND_STRL("value"), value);
+        zend_update_property_ex(*type->ce, Z_OBJ_P(result), ZSTR_KNOWN(ZEND_STR_VALUE), value);
         zval_ptr_dtor(value);
     }
 }
