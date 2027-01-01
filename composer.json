@@ -24,7 +24,7 @@
     "ext-json": "*",
     "ext-dom": "*",
     "ext-simplexml": "*",
-    "symplify/easy-coding-standard": "13.3.28",
+    "symplify/easy-coding-standard": "13.4.3",
     "slevomat/coding-standard": "8.32.1"
   },
   "config": {
